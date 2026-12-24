@@ -31,12 +31,12 @@
         @csrf
         <div>
             <label for="email" class="block text-sm font-semibold text-navy-900 mb-1.5">Email address</label>
-            <input id="email" name="email" type="email" value="{{ old('email', 'admin@zamsmart.co.zm') }}" required autocomplete="email"
+            <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email"
                 class="w-full border border-slate-300 px-4 py-2.5 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15">
         </div>
         <div>
             <label for="password" class="block text-sm font-semibold text-navy-900 mb-1.5">Password</label>
-            <input id="password" name="password" type="password" value="password" required autocomplete="current-password"
+            <input id="password" name="password" type="password" required autocomplete="current-password"
                 class="w-full border border-slate-300 px-4 py-2.5 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15">
         </div>
         <label class="inline-flex items-center gap-2.5 text-sm text-slate-600 cursor-pointer">
@@ -47,20 +47,4 @@
             Sign in
         </button>
     </form>
-
-    <div class="mt-10 pt-6 border-t border-slate-200">
-        <p class="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">Local Demo Accounts</p>
-        <div class="grid sm:grid-cols-2 gap-3">
-            <button type="button" onclick="document.getElementById('email').value='admin@zamsmart.co.zm';document.getElementById('password').value='password';"
-                class="text-left p-3.5 border border-slate-200 hover:border-accent hover:bg-sky-50/60 transition">
-                <div class="text-sm font-bold text-navy-900">HR / Admin</div>
-                <div class="text-xs text-slate-500 truncate">admin@zamsmart.co.zm</div>
-            </button>
-            <button type="button" onclick="document.getElementById('email').value='mwansa@zamsmart.co.zm';document.getElementById('password').value='password';"
-                class="text-left p-3.5 border border-slate-200 hover:border-accent hover:bg-sky-50/60 transition">
-                <div class="text-sm font-bold text-navy-900">Employee ESS</div>
-                <div class="text-xs text-slate-500 truncate">mwansa@zamsmart.co.zm</div>
-            </button>
-        </div>
-    </div>
 @endsection
