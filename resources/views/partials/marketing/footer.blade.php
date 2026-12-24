@@ -14,6 +14,7 @@
                 <li><a href="{{ route('features') }}" class="hover:text-accent transition">Features</a></li>
                 <li><a href="{{ route('how-it-works') }}" class="hover:text-accent transition">How it Works</a></li>
                 <li><a href="{{ route('compliance') }}" class="hover:text-accent transition">Compliance</a></li>
+                <li><a href="{{ route('publications.index') }}" class="hover:text-accent transition">Publications</a></li>
                 <li><a href="{{ route('contact.show') }}" class="hover:text-accent transition">Contact Us</a></li>
             </ul>
         </div>

@@ -79,6 +79,7 @@
                 @php
                     $empActive = request()->routeIs('platform.employers.*');
                     $rulesActive = request()->routeIs('platform.statutory-rules.*');
+                    $pubActive = request()->routeIs('platform.publications.*');
                     $profActive = request()->routeIs('profile.*');
                 @endphp
                 <a href="{{ route('platform.employers.index') }}"
@@ -94,6 +95,13 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                     </svg>
                     <span>Statutory Rules</span>
+                </a>
+                <a href="{{ route('platform.publications.index') }}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ $pubActive ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="w-4 h-4 shrink-0 {{ $pubActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
+                    </svg>
+                    <span>Publications</span>
                 </a>
 
                 <div class="pt-4 px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">Account</div>

@@ -14,8 +14,10 @@ use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PayrollRunController;
 use App\Http\Controllers\Platform\EmployerController as PlatformEmployerController;
+use App\Http\Controllers\Platform\PublicationController as PlatformPublicationController;
 use App\Http\Controllers\Platform\StatutoryRuleController as PlatformStatutoryRuleController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicationController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SetPasswordController;
 use App\Http\Controllers\SettingsController;
@@ -34,6 +36,11 @@ Route::get('/how-it-works', [MarketingController::class, 'howItWorks'])->name('h
 Route::get('/compliance', [MarketingController::class, 'compliance'])->name('compliance');
 Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
 Route::post('/contact', [ContactController::class, 'send'])->name('contact.send')->middleware('throttle:5,1');
+
+// Publications: public News & Documents (published by the ZamSmart Super Admin)
+Route::get('/publications', [PublicationController::class, 'index'])->name('publications.index');
+Route::get('/publications/{publication}', [PublicationController::class, 'show'])->name('publications.show');
+Route::get('/publications/{publication}/download', [PublicationController::class, 'download'])->name('publications.download')->middleware('throttle:30,1');
 
 // Legal & Compliance Documentation
 Route::get('/terms', [MarketingController::class, 'terms'])->name('legal.terms');
@@ -100,6 +107,14 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
     Route::post('/employers/{employer}/reactivate', [PlatformEmployerController::class, 'reactivate'])->name('employers.reactivate');
     Route::post('/employers/{employer}/resend-invite', [PlatformEmployerController::class, 'resendInvite'])->name('employers.resend-invite');
     Route::get('/employers/{employer}/documents/{document}', [PlatformEmployerController::class, 'document'])->name('employers.document');
+
+    Route::get('/publications', [PlatformPublicationController::class, 'index'])->name('publications.index');
+    Route::get('/publications/create', [PlatformPublicationController::class, 'create'])->name('publications.create');
+    Route::post('/publications', [PlatformPublicationController::class, 'store'])->name('publications.store');
+    Route::get('/publications/{publication}/edit', [PlatformPublicationController::class, 'edit'])->name('publications.edit');
+    Route::put('/publications/{publication}', [PlatformPublicationController::class, 'update'])->name('publications.update');
+    Route::delete('/publications/{publication}', [PlatformPublicationController::class, 'destroy'])->name('publications.destroy');
+    Route::get('/publications/{publication}/file', [PlatformPublicationController::class, 'file'])->name('publications.file');
 
     Route::get('/statutory-rules', [PlatformStatutoryRuleController::class, 'index'])->name('statutory-rules.index');
     Route::post('/statutory-rules/install-defaults', [PlatformStatutoryRuleController::class, 'installDefaults'])->name('statutory-rules.install-defaults');
