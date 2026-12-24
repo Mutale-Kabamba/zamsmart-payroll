@@ -257,5 +257,40 @@ class EmployerOnboardingTest extends TestCase
         $user = User::where('email', 'ops@zamsmart.co.zm')->firstOrFail();
         $this->assertTrue($user->isSuperAdmin());
         $this->assertNull($user->company_profile_id);
+        $this->assertTrue($user->hasVerifiedEmail());
+    }
+
+    public function test_create_super_admin_defaults_to_the_zamsmart_gmail_and_can_invite(): void
+    {
+        $this->artisan('zamsmart:create-super-admin', ['--invite' => true])->assertSuccessful();
+
+        $user = User::where('email', 'zamsmartpayroll@gmail.com')->firstOrFail();
+        $this->assertTrue($user->isSuperAdmin());
+        $this->assertSame('ZamSmart Super Admin', $user->name);
+        $this->assertFalse($user->hasVerifiedEmail());
+
+        $url = null;
+        Mail::assertSent(\App\Mail\SuperAdminInvitedMail::class, function ($m) use (&$url) {
+            $url = $m->setPasswordUrl;
+
+            return $m->hasTo('zamsmartpayroll@gmail.com');
+        });
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+        $this->get($url)->assertOk();
+        $this->post(route('password.set.store'), [
+            'token' => basename(parse_url($url, PHP_URL_PATH)), 'email' => $query['email'],
+            'password' => 'platform2027', 'password_confirmation' => 'platform2027',
+        ])->assertRedirect(route('platform.employers.index'));
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+
+        // Running it again is safe: nothing new is created; --invite sends a fresh link.
+        $this->artisan('zamsmart:create-super-admin')->expectsOutputToContain('already a Super Admin')->assertSuccessful();
+        $this->artisan('zamsmart:create-super-admin', ['--invite' => true])->assertSuccessful();
+        Mail::assertSent(\App\Mail\SuperAdminInvitedMail::class, 2);
+        $this->assertSame(1, User::where('email', 'zamsmartpayroll@gmail.com')->count());
+
+        // An employer's email can't become the Super Admin.
+        $this->artisan('zamsmart:create-super-admin', ['--email' => 'admin@zamsmart.co.zm', '--invite' => true])->assertFailed();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Models\StatutoryRuleVersion;
+use Database\Seeders\StatutoryRulesSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,6 +24,16 @@ class StatutoryRuleController extends Controller
             ?? $currentRule;
 
         return view('platform.statutory-rules', compact('ruleVersions', 'currentRule', 'activeRule'));
+    }
+
+    /** Installs the official Zambian rule sets that are missing (never overwrites edited rates). */
+    public function installDefaults(): RedirectResponse
+    {
+        $created = (new StatutoryRulesSeeder)->run();
+
+        return redirect()->route('platform.statutory-rules.index')->with('success', $created
+            ? "Default Zambian rule sets installed ({$created}). Review the rates before employers run payroll."
+            : 'The default Zambian rule sets are already installed.');
     }
 
     public function update(Request $request, StatutoryRuleVersion $statutoryRuleVersion): RedirectResponse

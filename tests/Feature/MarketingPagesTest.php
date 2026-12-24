@@ -45,6 +45,8 @@ class MarketingPagesTest extends TestCase
 
     public function test_compliance_page_handles_missing_rule_set(): void
     {
+        \App\Models\StatutoryRuleVersion::query()->delete();
+
         $this->get(route('compliance'))
             ->assertOk()
             ->assertSee('No statutory rule set is configured yet');

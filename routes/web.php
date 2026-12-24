@@ -102,6 +102,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
     Route::get('/employers/{employer}/documents/{document}', [PlatformEmployerController::class, 'document'])->name('employers.document');
 
     Route::get('/statutory-rules', [PlatformStatutoryRuleController::class, 'index'])->name('statutory-rules.index');
+    Route::post('/statutory-rules/install-defaults', [PlatformStatutoryRuleController::class, 'installDefaults'])->name('statutory-rules.install-defaults');
     Route::post('/statutory-rules/{statutoryRuleVersion}', [PlatformStatutoryRuleController::class, 'update'])->name('statutory-rules.update');
 });
 

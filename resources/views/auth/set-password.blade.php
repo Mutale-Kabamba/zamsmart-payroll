@@ -4,7 +4,7 @@
 @section('panel-title', 'Welcome')
 @section('panel-subtitle', 'aboard.')
 @section('panel-body')
-    <p>Your company is set up on ZamSmart Payroll. Create a password to sign in as its administrator.</p>
+    <p>Your ZamSmart Payroll account is ready. Create a password to sign in.</p>
 @endsection
 
 @section('content')

@@ -16,6 +16,13 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+    | ZamSmart platform operator. `php artisan zamsmart:create-super-admin`
+    | creates the Super Admin with this email unless --email is given.
+    */
+    'super_admin_email' => env('ZAMSMART_SUPER_ADMIN_EMAIL', 'zamsmartpayroll@gmail.com'),
+    'super_admin_name' => env('ZAMSMART_SUPER_ADMIN_NAME', 'ZamSmart Super Admin'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------

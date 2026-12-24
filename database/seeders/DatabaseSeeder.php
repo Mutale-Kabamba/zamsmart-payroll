@@ -8,11 +8,9 @@ use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Models\LeaveRequest;
 use App\Models\PayComponent;
-use App\Models\StatutoryRuleVersion;
 use App\Models\User;
 use App\Support\Tenant;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
@@ -107,58 +105,7 @@ class DatabaseSeeder extends Seeder
             DocumentRequirement::updateOrCreate(['code' => $req['code']], $req);
         }
 
-        $rules2026 = StatutoryRuleVersion::updateOrCreate(
-            ['name' => 'Zambia Statutory Rules 2025/2026'],
-            [
-                'effective_from' => '2025-01-01',
-                'effective_to' => '2026-12-31',
-                'paye_bands' => [
-                    ['min' => 0, 'max' => 5100, 'rate' => 0.00],
-                    ['min' => 5100, 'max' => 7100, 'rate' => 0.20],
-                    ['min' => 7100, 'max' => 9200, 'rate' => 0.30],
-                    ['min' => 9200, 'max' => null, 'rate' => 0.37],
-                ],
-                'napsa_employee_rate' => 0.0500,
-                'napsa_employer_rate' => 0.0500,
-                'napsa_insurable_ceiling' => 37236.00,
-                'napsa_max_employee_contribution' => 1861.80,
-                'napsa_base' => 'gross',
-                'nhima_employee_rate' => 0.0100,
-                'nhima_employer_rate' => 0.0100,
-                'nhima_base' => 'basic',
-                'sdl_rate' => 0.0050,
-                'overtime_normal_multiplier' => 1.50,
-                'overtime_holiday_multiplier' => 2.00,
-                'standard_monthly_hours' => 195.00,
-                'annual_leave_days_per_month' => 2.00,
-                'minimum_wages' => [
-                    'domestic' => 1300.00,
-                    'general' => 2313.00,
-                    'shop' => 2500.00,
-                    'skilled' => 3500.00,
-                    'management' => 5000.00,
-                ],
-                'is_active' => true,
-            ]
-        );
-
-        // Proposed 2027 budget: income above K37,000/month taxed at 39.5% (was 37%).
-        // All other settings carry over from 2025/2026.
-        StatutoryRuleVersion::firstOrNew(['name' => 'Zambia Statutory Rules 2027 (Proposed)'])
-            ->forceFill(Arr::except($rules2026->attributesToArray(), ['id', 'name', 'created_at', 'updated_at']))
-            ->forceFill([
-                'effective_from' => '2027-01-01',
-                'effective_to' => null,
-                'paye_bands' => [
-                    ['min' => 0, 'max' => 5100, 'rate' => 0.00],
-                    ['min' => 5100, 'max' => 7100, 'rate' => 0.20],
-                    ['min' => 7100, 'max' => 9200, 'rate' => 0.30],
-                    ['min' => 9200, 'max' => 37000, 'rate' => 0.37],
-                    ['min' => 37000, 'max' => null, 'rate' => 0.395],
-                ],
-                'is_active' => true,
-            ])
-            ->save();
+        $this->call(StatutoryRulesSeeder::class);
 
         $empUser = User::updateOrCreate(
             ['email' => 'mwansa@zamsmart.co.zm'],
