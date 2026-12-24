@@ -122,7 +122,7 @@
             <div class="max-w-7xl mx-auto px-6 lg:px-12 py-16 grid lg:grid-cols-2 gap-16 items-center {{ $loop->last ? 'pb-24' : 'border-b border-slate-100' }}">
                 <div class="{{ $i % 2 ? 'lg:order-2' : '' }}">
                     <span class="text-6xl font-light text-accent tabular-nums">0{{ $i + 1 }}</span>
-                    <div class="mt-4 h-0.5 w-12 bg-accent"></div>
+                    <div class="mt-4 mx-auto md:mx-0 h-0.5 w-12 bg-accent"></div>
                     <h3 class="mt-6 text-3xl font-bold text-navy-900">{{ $step['title'] }}</h3>
                     <p class="mt-2 text-lg text-slate-600">{{ $step['lead'] }}</p>
                     <ul class="mt-6 space-y-3">
@@ -228,14 +228,14 @@
         <div class="max-w-4xl mx-auto px-6 lg:px-12 py-24">
             <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> FAQ</p>
             <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">Common <span class="font-light text-accent">questions.</span></h2>
-            <div class="mt-10 divide-y divide-slate-200 border-y border-slate-200">
+            <div class="keep-left mt-10 divide-y divide-slate-200 border-y border-slate-200">
                 @foreach($faqs as [$q, $a])
                     <details class="group py-6">
-                        <summary class="flex cursor-pointer items-center justify-between gap-6 text-lg font-semibold text-navy-900">
-                            {{ $q }}
+                        <summary class="flex cursor-pointer items-center justify-between gap-6 text-lg font-semibold text-navy-900 text-left">
+                            <span class="text-left">{{ $q }}</span>
                             <span class="faq-icon flex h-8 w-8 shrink-0 items-center justify-center bg-accent/10 text-accent text-xl transition-transform">+</span>
                         </summary>
-                        <p class="mt-4 text-slate-600 leading-relaxed">{{ $a }}</p>
+                        <p class="mt-4 text-slate-600 leading-relaxed text-left">{{ $a }}</p>
                     </details>
                 @endforeach
             </div>

@@ -26,6 +26,7 @@ class MarketingPagesTest extends TestCase
     public function test_compliance_page_shows_active_statutory_rates(): void
     {
         $this->seed(DatabaseSeeder::class);
+        $this->travelTo('2026-12-25');
 
         $this->get(route('compliance'))
             ->assertOk()
@@ -33,6 +34,13 @@ class MarketingPagesTest extends TestCase
             ->assertSee('K 37,236.00')
             ->assertSee('K 1,861.80')
             ->assertSee('37%');
+
+        $this->travelTo('2027-01-15');
+
+        $this->get(route('compliance'))
+            ->assertOk()
+            ->assertSee('Zambia Statutory Rules 2027 (Proposed)')
+            ->assertSee('39.5%');
     }
 
     public function test_compliance_page_handles_missing_rule_set(): void

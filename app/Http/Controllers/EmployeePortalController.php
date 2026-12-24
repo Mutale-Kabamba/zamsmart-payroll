@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CompanyProfile;
+use App\Support\Tenant;
 use App\Models\EmployeeDocument;
 use App\Models\LeaveRequest;
 use App\Models\PayrollItem;
@@ -124,7 +124,7 @@ class EmployeePortalController extends Controller
         }
 
         $year = $year ?: now()->format('Y');
-        $company = CompanyProfile::current();
+        $company = Tenant::company();
 
         $items = PayrollItem::query()
             ->where('employee_id', $employee->id)

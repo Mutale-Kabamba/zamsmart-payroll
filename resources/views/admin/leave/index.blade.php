@@ -2,7 +2,7 @@
 @section('title', 'Leave Requests — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6">
+<div class="mb-6 text-center sm:text-left">
     <h1 class="text-2xl font-bold text-slate-900">Leave Requests</h1>
     <p class="text-sm text-slate-500">Approved unpaid leave automatically feeds into the next payroll draft's pro-rata calculation.</p>
 </div>

@@ -12,7 +12,7 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route(Auth::user()->isAdmin() ? 'dashboard' : 'portal.index');
+            return redirect(Auth::user()->homeRoute());
         }
 
         return view('auth.login');
@@ -28,9 +28,7 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            return redirect()->intended(
-                Auth::user()->isAdmin() ? route('dashboard') : route('portal.index')
-            );
+            return redirect()->intended(Auth::user()->homeRoute());
         }
 
         return back()->withErrors([
@@ -44,6 +42,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('home');
     }
 }

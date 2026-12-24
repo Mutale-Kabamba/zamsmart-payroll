@@ -9,7 +9,7 @@
             </div>
             <div class="relative flex flex-wrap gap-6">
                 <a href="{{ $ctaSecondaryUrl ?? route('features') }}" class="border-2 border-accent px-8 py-3 text-lg font-semibold text-accent hover:bg-accent hover:text-white transition">{{ $ctaSecondaryLabel ?? 'More Info' }}</a>
-                <a href="{{ route('login') }}" class="bg-accent px-8 py-3 text-lg font-semibold text-white hover:bg-accent-light transition">Start Now</a>
+                <a href="{{ route('register') }}" class="bg-accent px-8 py-3 text-lg font-semibold text-white hover:bg-accent-light transition">Start Now</a>
             </div>
         </div>
     </div>

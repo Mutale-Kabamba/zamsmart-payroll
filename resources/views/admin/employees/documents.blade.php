@@ -10,15 +10,15 @@
     ])->values()->all();
 @endphp
 
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 text-center sm:text-left">
     <div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <h1 class="text-2xl font-bold text-slate-900">{{ $employee->full_name }} — Documents</h1>
             <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-semibold">{{ $employee->staff_no }}</span>
         </div>
         <p class="text-sm text-slate-500 mt-0.5">{{ $employee->job_title }} • {{ $employee->email ?: 'No email configured' }}</p>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
         <a href="{{ route('employees.index') }}" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">← Employees</a>
         <a href="{{ route('employees.edit', $employee) }}" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Edit Profile</a>
         <form method="POST" action="{{ route('employees.documents.assign-required', $employee) }}">

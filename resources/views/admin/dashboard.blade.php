@@ -2,18 +2,18 @@
 @section('title', 'Dashboard — ZamSmart Payroll')
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 text-center sm:text-left">
     <div>
         <h1 class="text-2xl font-bold text-slate-900">{{ $company->name }}</h1>
         <p class="text-sm text-slate-500">TPIN: {{ $company->tpin }} • Active Statutory Rules: <span class="font-medium text-teal-700">{{ $activeRules?->name }}</span></p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
         <a href="{{ route('employees.create') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50">+ Add Employee</a>
         <a href="{{ route('payroll.index') }}" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">Run Monthly Payroll</a>
     </div>
 </div>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 text-center sm:text-left">
     <div class="bg-white rounded-xl border border-slate-200 p-5">
         <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Active Employees</div>
         <div class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{{ $activeEmployees->count() }}</div>
@@ -39,8 +39,8 @@
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6">
-        <div class="flex items-center justify-between mb-4">
+    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row items-center sm:justify-between gap-2 mb-4 text-center sm:text-left">
             <h2 class="text-base font-bold text-slate-900">Recent Payroll Runs</h2>
             <a href="{{ route('payroll.index') }}" class="text-sm font-medium text-teal-700 hover:underline">View all</a>
         </div>
@@ -81,10 +81,10 @@
         @endif
     </div>
 
-    <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 text-center sm:text-left">
         <h2 class="text-base font-bold text-slate-900 mb-3">Quick Start Payroll</h2>
         <p class="text-xs text-slate-500 mb-4">Generates a draft run for all active staff, pulls approved unpaid leave, calculates ZRA PAYE / NAPSA / NHIMA, and scans for anomalies.</p>
-        <form method="POST" action="{{ route('payroll.store') }}" class="space-y-3">
+        <form method="POST" action="{{ route('payroll.store') }}" class="space-y-3 text-left">
             @csrf
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Payroll Month (YYYY-MM)</label>

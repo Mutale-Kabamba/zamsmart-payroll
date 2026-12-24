@@ -7,9 +7,9 @@
     ];
 @endphp
 <header class="relative z-20">
-    <div class="max-w-7xl mx-auto px-6 lg:px-12 h-24 flex items-center justify-between">
-        <a href="{{ route('home') }}" class="flex items-center gap-3 text-xl font-bold tracking-tight">
-            <span class="h-7 w-7 bg-accent"></span>
+    <div class="max-w-7xl mx-auto px-6 lg:px-12 h-24 flex items-center justify-between gap-4">
+        <a href="{{ route('home') }}" class="flex items-center gap-3 text-xl font-bold tracking-tight shrink-0">
+            <span class="h-7 w-7 bg-accent shrink-0"></span>
             <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
         </a>
         <nav class="hidden md:flex items-center gap-10 text-[15px] text-white/90">
@@ -22,9 +22,9 @@
             @endforeach
             <a href="{{ route('login') }}" class="border border-white/70 px-5 py-2 font-semibold hover:bg-white hover:text-navy-900 transition">Sign in</a>
         </nav>
-        <details class="md:hidden relative">
+        <details class="md:hidden relative" data-mobile-menu>
             <summary class="cursor-pointer border border-white/70 px-4 py-1.5 text-sm font-semibold">Menu</summary>
-            <div class="absolute right-0 mt-3 w-48 bg-white text-navy-900 shadow-xl py-2">
+            <div class="keep-right absolute right-0 mt-3 w-48 bg-white text-navy-900 shadow-xl py-2 text-right">
                 @foreach($links as $link)
                     <a href="{{ route($link['route']) }}" class="block px-4 py-2 hover:bg-slate-50 {{ request()->routeIs($link['route']) ? 'text-accent font-semibold' : '' }}">{{ $link['label'] }}</a>
                 @endforeach
@@ -33,3 +33,23 @@
         </details>
     </div>
 </header>
+@once
+@push('scripts')
+<script>
+    document.addEventListener('click', function (e) {
+        document.querySelectorAll('details[data-mobile-menu][open]').forEach(function (menu) {
+            if (!menu.contains(e.target)) {
+                menu.removeAttribute('open');
+            }
+        });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('details[data-mobile-menu][open]').forEach(function (menu) {
+                menu.removeAttribute('open');
+            });
+        }
+    });
+</script>
+@endpush
+@endonce

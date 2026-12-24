@@ -9,12 +9,26 @@ use App\Models\StatutoryRuleVersion;
 use App\Services\Payroll\AnomalyDetectionService;
 use App\Services\Payroll\PayrollCalculatorService;
 use App\Services\Payroll\PayrollRunService;
+use App\Support\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PayrollCalculatorServiceTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function makeCompany(): CompanyProfile
+    {
+        $company = CompanyProfile::create([
+            'name' => 'Test Employer Ltd',
+            'status' => CompanyProfile::STATUS_APPROVED,
+            'pay_day' => 28,
+            'wcfcb_rate' => 0.015,
+        ]);
+        Tenant::set($company);
+
+        return $company;
+    }
 
     private function makeRules(): StatutoryRuleVersion
     {
@@ -67,7 +81,7 @@ class PayrollCalculatorServiceTest extends TestCase
     {
         $calc = new PayrollCalculatorService();
         $rules = $this->makeRules();
-        $company = CompanyProfile::current();
+        $company = $this->makeCompany();
 
         $contract = new EmployeeContract([
             'contract_type' => 'fixed_term',
@@ -99,7 +113,7 @@ class PayrollCalculatorServiceTest extends TestCase
     {
         $calc = new PayrollCalculatorService();
         $rules = $this->makeRules();
-        $company = CompanyProfile::current();
+        $company = $this->makeCompany();
 
         $contract = new EmployeeContract([
             'contract_type' => 'permanent',
@@ -127,7 +141,7 @@ class PayrollCalculatorServiceTest extends TestCase
     public function test_anomaly_detection_flags_minimum_wage_and_missing_consent(): void
     {
         $this->makeRules();
-        CompanyProfile::current();
+        $this->makeCompany();
 
         $emp = Employee::create([
             'staff_no' => 'TEST-01',

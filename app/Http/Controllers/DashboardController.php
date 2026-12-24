@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Tenant;
 use App\Models\AnomalyFlag;
-use App\Models\CompanyProfile;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\PayrollRun;
@@ -20,7 +20,7 @@ class DashboardController extends Controller
             return redirect()->route('portal.index');
         }
 
-        $company = CompanyProfile::current();
+        $company = Tenant::company();
         $activeEmployees = Employee::where('status', 'active')->with('activeContract')->get();
         $latestRun = PayrollRun::with('anomalyFlags')->orderByDesc('period')->first();
         $recentRuns = PayrollRun::orderByDesc('period')->take(5)->get();

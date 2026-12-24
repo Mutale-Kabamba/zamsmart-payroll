@@ -15,4 +15,11 @@ class ExampleTest extends TestCase
 
         $this->get('/login')->assertStatus(200);
     }
+
+    public function test_legal_documentation_pages_render_cleanly(): void
+    {
+        foreach (['/terms', '/privacy', '/data-policy', '/cookies', '/dpa'] as $uri) {
+            $this->get($uri)->assertOk()->assertSee('ZamSmart Payroll');
+        }
+    }
 }

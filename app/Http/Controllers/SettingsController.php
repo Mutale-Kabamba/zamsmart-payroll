@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CompanyProfile;
+use App\Support\Tenant;
 use App\Models\DocumentRequirement;
 use App\Models\PayComponent;
 use App\Models\StatutoryRuleVersion;
+use App\Services\MailTestService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -13,18 +14,35 @@ use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
-    public function index(): View
+    public function index(MailTestService $mail): View
     {
         PayComponent::ensureDefaultsSeeded();
         DocumentRequirement::ensureDefaultsSeeded();
 
-        $company = CompanyProfile::current();
-        $ruleVersions = StatutoryRuleVersion::orderByDesc('effective_from')->get();
-        $activeRule = $ruleVersions->first();
+        $company = Tenant::company();
+        // National rates are maintained by the ZamSmart Super Admin; employers see the version in force.
+        $activeRule = StatutoryRuleVersion::activeForDate(now()->toDateString());
         $payComponents = PayComponent::orderBy('category')->orderBy('sort_order')->orderBy('name')->get();
         $documentRequirements = DocumentRequirement::orderBy('sort_order')->orderBy('name')->get();
 
-        return view('admin.settings.index', compact('company', 'ruleVersions', 'activeRule', 'payComponents', 'documentRequirements'));
+        $mailStatus = $mail->status();
+
+        return view('admin.settings.index', compact('company', 'activeRule', 'payComponents', 'documentRequirements', 'mailStatus'));
+    }
+
+    public function sendTestMail(Request $request, MailTestService $mail): RedirectResponse
+    {
+        $data = $request->validate([
+            'test_email' => ['required', 'email', 'max:150'],
+        ]);
+
+        if ($error = $mail->send($data['test_email'])) {
+            return back()->withInput()->withErrors(['test_email' => 'Test email failed: '.$error]);
+        }
+
+        $note = config('mail.default') === 'log' ? ' (written to the log only — MAIL_MAILER is set to log)' : '';
+
+        return back()->with('success', "Test email sent to {$data['test_email']}{$note}.");
     }
 
     public function updateCompany(Request $request): RedirectResponse
@@ -44,80 +62,12 @@ class SettingsController extends Controller
             'bank_account_no' => ['nullable', 'string', 'max:60'],
         ]);
 
-        $company = CompanyProfile::current();
+        $company = Tenant::company();
         $company->update(array_merge($data, [
             'sdl_applicable' => $request->boolean('sdl_applicable'),
         ]));
 
         return back()->with('success', 'Company profile updated.');
-    }
-
-    public function updateStatutory(Request $request, StatutoryRuleVersion $statutoryRuleVersion): RedirectResponse
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'napsa_employee_rate' => ['required', 'numeric', 'min:0', 'max:0.5'],
-            'napsa_employer_rate' => ['required', 'numeric', 'min:0', 'max:0.5'],
-            'napsa_insurable_ceiling' => ['required', 'numeric', 'min:0'],
-            'napsa_max_employee_contribution' => ['required', 'numeric', 'min:0'],
-            'nhima_employee_rate' => ['required', 'numeric', 'min:0', 'max:0.5'],
-            'nhima_employer_rate' => ['required', 'numeric', 'min:0', 'max:0.5'],
-            'sdl_rate' => ['required', 'numeric', 'min:0', 'max:0.2'],
-            'paye_bands' => ['nullable', 'array'],
-            'paye_bands.*.min' => ['required_with:paye_bands', 'numeric', 'min:0'],
-            'paye_bands.*.max' => ['nullable', 'numeric', 'min:0'],
-            'paye_bands.*.rate_percent' => ['required_with:paye_bands', 'numeric', 'min:0', 'max:100'],
-            'minimum_wages' => ['nullable', 'array'],
-            'minimum_wages.*.category' => ['required_with:minimum_wages', 'string', 'max:50'],
-            'minimum_wages.*.amount' => ['required_with:minimum_wages', 'numeric', 'min:0'],
-            'paye_bands_json' => ['nullable', 'json'],
-            'minimum_wages_json' => ['nullable', 'json'],
-        ]);
-
-        if (! empty($data['paye_bands'])) {
-            $payeBands = collect($data['paye_bands'])
-                ->map(fn ($band) => [
-                    'min' => (float) $band['min'],
-                    'max' => ($band['max'] === '' || $band['max'] === null) ? null : (float) $band['max'],
-                    'rate' => round(((float) $band['rate_percent']) / 100, 4),
-                ])
-                ->sortBy('min')
-                ->values()
-                ->all();
-        } elseif (! empty($data['paye_bands_json'])) {
-            $payeBands = json_decode($data['paye_bands_json'], true);
-        } else {
-            $payeBands = $statutoryRuleVersion->paye_bands ?? [];
-        }
-
-        if (array_key_exists('minimum_wages', $data) && is_array($data['minimum_wages'])) {
-            $minimumWages = [];
-            foreach ($data['minimum_wages'] as $row) {
-                $key = strtolower(trim((string) ($row['category'] ?? '')));
-                if ($key !== '') {
-                    $minimumWages[$key] = (float) ($row['amount'] ?? 0);
-                }
-            }
-        } elseif (! empty($data['minimum_wages_json'])) {
-            $minimumWages = json_decode($data['minimum_wages_json'], true);
-        } else {
-            $minimumWages = $statutoryRuleVersion->minimum_wages ?? [];
-        }
-
-        $statutoryRuleVersion->update([
-            'name' => $data['name'],
-            'napsa_employee_rate' => $data['napsa_employee_rate'],
-            'napsa_employer_rate' => $data['napsa_employer_rate'],
-            'napsa_insurable_ceiling' => $data['napsa_insurable_ceiling'],
-            'napsa_max_employee_contribution' => $data['napsa_max_employee_contribution'],
-            'nhima_employee_rate' => $data['nhima_employee_rate'],
-            'nhima_employer_rate' => $data['nhima_employer_rate'],
-            'sdl_rate' => $data['sdl_rate'],
-            'paye_bands' => $payeBands,
-            'minimum_wages' => $minimumWages,
-        ]);
-
-        return back()->with('success', 'Zambia statutory rules updated.');
     }
 
     public function storeComponent(Request $request): RedirectResponse

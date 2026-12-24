@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Validation\ValidationException;
+use App\Support\Tenant;
+use Illuminate\Validation\Rule;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Models\PayComponent;
@@ -45,14 +48,7 @@ class EmployeeController extends Controller
         DB::transaction(function () use ($data, $request) {
             $userId = null;
             if ($request->boolean('create_portal_account') && ! empty($data['email'])) {
-                $user = User::firstOrCreate(
-                    ['email' => $data['email']],
-                    [
-                        'name' => "{$data['first_name']} {$data['last_name']}",
-                        'password' => Hash::make('password'),
-                        'role' => 'employee',
-                    ]
-                );
+                $user = $this->portalUserFor($data);
                 $userId = $user->id;
             }
 
@@ -106,14 +102,7 @@ class EmployeeController extends Controller
 
         DB::transaction(function () use ($data, $employee, $request) {
             if ($request->boolean('create_portal_account') && ! $employee->user_id && ! empty($data['email'])) {
-                $user = User::firstOrCreate(
-                    ['email' => $data['email']],
-                    [
-                        'name' => "{$data['first_name']} {$data['last_name']}",
-                        'password' => Hash::make('password'),
-                        'role' => 'employee',
-                    ]
-                );
+                $user = $this->portalUserFor($data);
                 $employee->user_id = $user->id;
             }
 
@@ -244,10 +233,38 @@ class EmployeeController extends Controller
     /**
      * @return array<string, mixed>
      */
+    /**
+     * Finds or creates the employee's portal login. An existing account is only
+     * reused if it is an employee login of this same employer, so one employer
+     * can never attach another employer's (or ZamSmart's) account.
+     */
+    private function portalUserFor(array $data): User
+    {
+        $existing = User::where('email', $data['email'])->first();
+
+        if ($existing) {
+            if ($existing->company_profile_id !== Tenant::id() || ! in_array($existing->role, [User::ROLE_EMPLOYEE], true)) {
+                throw ValidationException::withMessages([
+                    'email' => 'This email is already used by another account. Use a different email for the portal login.',
+                ]);
+            }
+
+            return $existing;
+        }
+
+        return User::create([
+            'name' => "{$data['first_name']} {$data['last_name']}",
+            'email' => $data['email'],
+            'password' => Hash::make('password'),
+            'role' => User::ROLE_EMPLOYEE,
+            'company_profile_id' => Tenant::id(),
+        ]);
+    }
+
     private function validateEmployee(Request $request, ?int $ignoreId = null): array
     {
         return $request->validate([
-            'staff_no' => ['required', 'string', 'max:32', 'unique:employees,staff_no,'.($ignoreId ?? 'NULL')],
+            'staff_no' => ['required', 'string', 'max:32', Rule::unique('employees', 'staff_no')->where('company_profile_id', Tenant::id())->ignore($ignoreId)],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'nrc_number' => ['nullable', 'string', 'max:50'],

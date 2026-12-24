@@ -2,7 +2,7 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\CompanyProfile;
+use App\Support\Tenant;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Models\LeaveRequest;
@@ -29,7 +29,7 @@ class PayrollRunService
 
             $periodStart = Carbon::createFromFormat('Y-m', $period)->startOfMonth();
             $periodEnd = $periodStart->copy()->endOfMonth();
-            $company = CompanyProfile::current();
+            $company = Tenant::company();
 
             $resolvedPayDate = $payDate
                 ? Carbon::parse($payDate)
@@ -112,7 +112,7 @@ class PayrollRunService
         $employee = $item->employee()->with('activeContract')->firstOrFail();
         $contract = $employee->activeContract;
         $rules = $run->statutoryRuleVersion;
-        $company = CompanyProfile::current();
+        $company = $run->company;
 
         $calculated = $this->calculator->calculate($contract, $rules, $company, $inputs);
 
@@ -164,7 +164,7 @@ class PayrollRunService
             $employee = $item->employee()->with('activeContract')->firstOrFail();
             $contract = $employee->activeContract;
             $rules = $run->statutoryRuleVersion;
-            $company = CompanyProfile::current();
+            $company = $run->company;
 
             // Support legacy 4-field PATCH requests gracefully while keeping item lines in sync
             if (! array_key_exists('lines', $inputs)) {
@@ -397,7 +397,7 @@ class PayrollRunService
 
         return DB::transaction(function () use ($run, $approver) {
             $run->load(['items.employee.activeContract', 'items.lines', 'statutoryRuleVersion']);
-            $company = CompanyProfile::current();
+            $company = $run->company;
             $leaveAccrual = (float) $run->statutoryRuleVersion->annual_leave_days_per_month;
 
             foreach ($run->items as $item) {

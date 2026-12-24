@@ -2,7 +2,6 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\CompanyProfile;
 use App\Models\PayrollItem;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
@@ -11,15 +10,15 @@ class PayslipPdfService
 {
     public function generate(PayrollItem $item, bool $force = false): string
     {
-        $item->loadMissing(['payrollRun.statutoryRuleVersion', 'employee.activeContract', 'lines']);
+        $item->loadMissing(['payrollRun.statutoryRuleVersion', 'payrollRun.company', 'employee.activeContract', 'lines']);
 
-        $relativePath = "payslips/{$item->payrollRun->period}/{$item->employee->staff_no}-{$item->payrollRun->period}.pdf";
+        $relativePath = $item->payrollRun->company->storagePath("payslips/{$item->payrollRun->period}/{$item->employee->staff_no}-{$item->payrollRun->period}.pdf");
 
         if (! $force && $item->pdf_path && Storage::disk('local')->exists($item->pdf_path)) {
             return $item->pdf_path;
         }
 
-        $company = CompanyProfile::current();
+        $company = $item->payrollRun->company;
         $year = substr($item->payrollRun->period, 0, 4);
 
         $ytdItems = PayrollItem::query()

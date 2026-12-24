@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Tenant;
+use Illuminate\Validation\Rule;
 use App\Models\AnomalyFlag;
 use App\Models\PayComponent;
 use App\Models\PayrollItem;
@@ -43,7 +45,7 @@ class PayrollRunController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'period' => ['required', 'regex:/^\d{4}-\d{2}$/', 'unique:payroll_runs,period'],
+            'period' => ['required', 'regex:/^\d{4}-\d{2}$/', Rule::unique('payroll_runs', 'period')->where('company_profile_id', Tenant::id())],
             'pay_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
@@ -197,7 +199,7 @@ class PayrollRunController extends Controller
             'overtime_holiday_hours' => ['required', 'numeric', 'min:0', 'max:200'],
             'bonus' => ['nullable', 'numeric', 'min:0'],
             'lines' => ['nullable', 'array'],
-            'lines.*.pay_component_id' => ['nullable', 'integer', 'exists:pay_components,id'],
+            'lines.*.pay_component_id' => ['nullable', 'integer', Rule::exists('pay_components', 'id')->where('company_profile_id', Tenant::id())],
             'lines.*.category' => ['required_with:lines', 'in:earning,deduction'],
             'lines.*.code' => ['nullable', 'string', 'max:50'],
             'lines.*.name' => ['required_with:lines', 'string', 'max:120'],

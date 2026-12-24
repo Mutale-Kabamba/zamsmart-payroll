@@ -31,4 +31,29 @@ class MarketingController extends Controller
 
         return view('marketing.compliance', ['rules' => $rules]);
     }
+
+    public function terms(): View
+    {
+        return view('marketing.legal.terms');
+    }
+
+    public function privacy(): View
+    {
+        return view('marketing.legal.privacy');
+    }
+
+    public function dataPolicy(): View
+    {
+        return view('marketing.legal.data-policy');
+    }
+
+    public function cookies(): View
+    {
+        return view('marketing.legal.cookies');
+    }
+
+    public function dpa(): View
+    {
+        return view('marketing.legal.dpa');
+    }
 }

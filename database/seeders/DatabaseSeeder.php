@@ -10,27 +10,33 @@ use App\Models\LeaveRequest;
 use App\Models\PayComponent;
 use App\Models\StatutoryRuleVersion;
 use App\Models\User;
+use App\Support\Tenant;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::updateOrCreate(
-            ['email' => 'admin@zamsmart.co.zm'],
+        // ZamSmart platform operator: verifies employers, never sees employer data.
+        User::updateOrCreate(
+            ['email' => 'superadmin@zamsmart.co.zm'],
             [
-                'name' => 'HR & Payroll Admin',
+                'name' => 'ZamSmart Super Admin',
                 'password' => Hash::make('password'),
-                'role' => 'admin',
+                'role' => User::ROLE_SUPER_ADMIN,
+                'company_profile_id' => null,
             ]
         );
 
-        CompanyProfile::updateOrCreate(
+        // Demo employer (already verified) with sample employees and payroll data.
+        $company = CompanyProfile::updateOrCreate(
             ['id' => 1],
             [
                 'name' => 'ZamSmart SME Limited',
                 'tpin' => '1002345678',
+                'pacra_number' => '120190012345',
                 'napsa_employer_no' => 'NAP-ZM-004821',
                 'nhima_employer_no' => 'NHI-ZM-009142',
                 'wcfcb_rate' => 0.0150,
@@ -41,9 +47,55 @@ class DatabaseSeeder extends Seeder
                 'phone' => '+260 211 223344',
                 'bank_name' => 'Zanaco Bank',
                 'bank_account_no' => '0123456789012',
+                'status' => CompanyProfile::STATUS_APPROVED,
+                'submitted_at' => now()->subMonth(),
+                'verified_at' => now()->subMonth(),
             ]
         );
 
+        User::updateOrCreate(
+            ['email' => 'admin@zamsmart.co.zm'],
+            [
+                'name' => 'HR & Payroll Admin',
+                'password' => Hash::make('password'),
+                'role' => User::ROLE_ADMIN,
+                'company_profile_id' => $company->id,
+            ]
+        );
+
+        // Demo employer waiting for verification (no operational data).
+        $pending = CompanyProfile::updateOrCreate(
+            ['name' => 'Kafue Valley Agro Supplies Ltd'],
+            [
+                'tpin' => '1004455667',
+                'pacra_number' => '120240067890',
+                'napsa_employer_no' => 'NAP-ZM-007733',
+                'nhima_employer_no' => 'NHI-ZM-005521',
+                'address' => 'Plot 12 Industrial Area, Kafue, Zambia',
+                'email' => 'accounts@kafuevalley.example',
+                'phone' => '+260 211 000111',
+                'pay_day' => 25,
+                'wcfcb_rate' => 0.0150,
+                'status' => CompanyProfile::STATUS_PENDING,
+                'submitted_at' => now()->subDay(),
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'owner@kafuevalley.example'],
+            [
+                'name' => 'Chanda Mulenga',
+                'password' => Hash::make('password'),
+                'role' => User::ROLE_ADMIN,
+                'company_profile_id' => $pending->id,
+            ]
+        );
+
+        Tenant::run($company, fn () => $this->seedDemoEmployerData($company));
+    }
+
+    private function seedDemoEmployerData(CompanyProfile $company): void
+    {
         foreach (PayComponent::defaultCatalog() as $component) {
             PayComponent::updateOrCreate(['code' => $component['code']], $component);
         }
@@ -52,11 +104,11 @@ class DatabaseSeeder extends Seeder
             DocumentRequirement::updateOrCreate(['code' => $req['code']], $req);
         }
 
-        StatutoryRuleVersion::updateOrCreate(
+        $rules2026 = StatutoryRuleVersion::updateOrCreate(
             ['name' => 'Zambia Statutory Rules 2025/2026'],
             [
                 'effective_from' => '2025-01-01',
-                'effective_to' => null,
+                'effective_to' => '2026-12-31',
                 'paye_bands' => [
                     ['min' => 0, 'max' => 5100, 'rate' => 0.00],
                     ['min' => 5100, 'max' => 7100, 'rate' => 0.20],
@@ -87,12 +139,31 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        // Proposed 2027 budget: income above K37,000/month taxed at 39.5% (was 37%).
+        // All other settings carry over from 2025/2026.
+        StatutoryRuleVersion::firstOrNew(['name' => 'Zambia Statutory Rules 2027 (Proposed)'])
+            ->forceFill(Arr::except($rules2026->attributesToArray(), ['id', 'name', 'created_at', 'updated_at']))
+            ->forceFill([
+                'effective_from' => '2027-01-01',
+                'effective_to' => null,
+                'paye_bands' => [
+                    ['min' => 0, 'max' => 5100, 'rate' => 0.00],
+                    ['min' => 5100, 'max' => 7100, 'rate' => 0.20],
+                    ['min' => 7100, 'max' => 9200, 'rate' => 0.30],
+                    ['min' => 9200, 'max' => 37000, 'rate' => 0.37],
+                    ['min' => 37000, 'max' => null, 'rate' => 0.395],
+                ],
+                'is_active' => true,
+            ])
+            ->save();
+
         $empUser = User::updateOrCreate(
             ['email' => 'mwansa@zamsmart.co.zm'],
             [
                 'name' => 'Mwansa Banda',
                 'password' => Hash::make('password'),
-                'role' => 'employee',
+                'role' => User::ROLE_EMPLOYEE,
+                'company_profile_id' => $company->id,
             ]
         );
 

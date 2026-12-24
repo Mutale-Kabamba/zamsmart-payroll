@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PayComponent extends Model
 {
+    use BelongsToCompany;
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -74,9 +77,12 @@ class PayComponent extends Model
         ];
     }
 
+    /**
+     * Gives the current employer the default catalog the first time it is needed.
+     */
     public static function ensureDefaultsSeeded(): void
     {
-        if (static::query()->exists()) {
+        if (! \App\Support\Tenant::id() || static::query()->exists()) {
             return;
         }
 

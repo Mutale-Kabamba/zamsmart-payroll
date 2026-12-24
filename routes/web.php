@@ -1,19 +1,25 @@
 <?php
 
+use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmailPreviewController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PayrollRunController;
+use App\Http\Controllers\Platform\EmployerController as PlatformEmployerController;
+use App\Http\Controllers\Platform\StatutoryRuleController as PlatformStatutoryRuleController;
+use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\SetPasswordController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     if (auth()->check()) {
-        return redirect()->route(auth()->user()->isAdmin() ? 'dashboard' : 'portal.index');
+        return redirect(auth()->user()->homeRoute());
     }
 
     return view('landing');
@@ -23,16 +29,56 @@ Route::get('/features', [MarketingController::class, 'features'])->name('feature
 Route::get('/how-it-works', [MarketingController::class, 'howItWorks'])->name('how-it-works');
 Route::get('/compliance', [MarketingController::class, 'compliance'])->name('compliance');
 
+// Legal & Compliance Documentation
+Route::get('/terms', [MarketingController::class, 'terms'])->name('legal.terms');
+Route::get('/privacy', [MarketingController::class, 'privacy'])->name('legal.privacy');
+Route::get('/data-policy', [MarketingController::class, 'dataPolicy'])->name('legal.data-policy');
+Route::get('/cookies', [MarketingController::class, 'cookies'])->name('legal.cookies');
+Route::get('/dpa', [MarketingController::class, 'dpa'])->name('legal.dpa');
+
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+// Employer sign-up (verified by the ZamSmart Super Admin before use)
+Route::get('/register', [RegistrationController::class, 'create'])->name('register');
+Route::post('/register', [RegistrationController::class, 'store'])->name('register.store')->middleware('throttle:10,1');
+
+// Set-password link for employer admins registered by the Super Admin
+Route::get('/set-password/{token}', [SetPasswordController::class, 'create'])->name('password.set');
+Route::post('/set-password', [SetPasswordController::class, 'store'])->name('password.set.store')->middleware('throttle:10,1');
 
 // Signed temporary download URL for zero-setup WhatsApp payslip links
 Route::get('/payslips/signed/{payrollItem}', [PayrollRunController::class, 'signedDownloadPayslip'])
     ->name('payslips.signed-download')
     ->middleware('signed');
 
+// Employer account status (pending / rejected / suspended)
 Route::middleware('auth')->group(function () {
+    Route::get('/account/status', [AccountStatusController::class, 'show'])->name('account.status');
+    Route::post('/account/resubmit', [AccountStatusController::class, 'resubmit'])->name('account.resubmit');
+});
+
+// ZamSmart Super Admin console: employer verification and national statutory rules only.
+Route::middleware(['auth', 'super_admin'])->prefix('platform')->name('platform.')->group(function () {
+    Route::get('/', fn () => redirect()->route('platform.employers.index'))->name('home');
+    Route::get('/employers', [PlatformEmployerController::class, 'index'])->name('employers.index');
+    Route::get('/employers/create', [PlatformEmployerController::class, 'create'])->name('employers.create');
+    Route::post('/employers', [PlatformEmployerController::class, 'store'])->name('employers.store');
+    Route::get('/employers/{employer}', [PlatformEmployerController::class, 'show'])->name('employers.show');
+    Route::post('/employers/{employer}/approve', [PlatformEmployerController::class, 'approve'])->name('employers.approve');
+    Route::post('/employers/{employer}/reject', [PlatformEmployerController::class, 'reject'])->name('employers.reject');
+    Route::post('/employers/{employer}/suspend', [PlatformEmployerController::class, 'suspend'])->name('employers.suspend');
+    Route::post('/employers/{employer}/reactivate', [PlatformEmployerController::class, 'reactivate'])->name('employers.reactivate');
+    Route::post('/employers/{employer}/resend-invite', [PlatformEmployerController::class, 'resendInvite'])->name('employers.resend-invite');
+    Route::get('/employers/{employer}/documents/{document}', [PlatformEmployerController::class, 'document'])->name('employers.document');
+
+    Route::get('/statutory-rules', [PlatformStatutoryRuleController::class, 'index'])->name('statutory-rules.index');
+    Route::post('/statutory-rules/{statutoryRuleVersion}', [PlatformStatutoryRuleController::class, 'update'])->name('statutory-rules.update');
+});
+
+// Employer features: only for users of an approved employer (never the Super Admin).
+Route::middleware(['auth', 'company.approved'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/payslips/{payrollItem}/download', [PayrollRunController::class, 'downloadPayslip'])->name('payslips.download');
     Route::get('/documents/{employeeDocument}/download', [EmployeeDocumentController::class, 'download'])->name('documents.download');
@@ -76,7 +122,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings/company', [SettingsController::class, 'updateCompany'])->name('settings.company.update');
-        Route::post('/settings/statutory/{statutoryRuleVersion}', [SettingsController::class, 'updateStatutory'])->name('settings.statutory.update');
+        Route::post('/settings/mail/test', [SettingsController::class, 'sendTestMail'])->name('settings.mail.test');
+        Route::get('/settings/mail/preview/{template}', [EmailPreviewController::class, 'show'])->name('settings.mail.preview');
         Route::post('/settings/components', [SettingsController::class, 'storeComponent'])->name('settings.components.store');
         Route::patch('/settings/components/{payComponent}/toggle', [SettingsController::class, 'toggleComponent'])->name('settings.components.toggle');
         Route::post('/settings/document-requirements', [SettingsController::class, 'storeDocumentRequirement'])->name('settings.document-requirements.store');

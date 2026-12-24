@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Tenant;
+use Illuminate\Validation\Rule;
 use App\Models\DocumentRequirement;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
@@ -73,7 +75,7 @@ class EmployeeDocumentController extends Controller
     public function prompt(Request $request, Employee $employee): RedirectResponse
     {
         $data = $request->validate([
-            'document_requirement_id' => ['nullable', 'integer', 'exists:document_requirements,id'],
+            'document_requirement_id' => ['nullable', 'integer', Rule::exists('document_requirements', 'id')->where('company_profile_id', Tenant::id())],
             'title' => ['required_without:document_requirement_id', 'nullable', 'string', 'max:160'],
             'instructions' => ['nullable', 'string', 'max:1000'],
             'due_date' => ['nullable', 'date'],
@@ -104,13 +106,13 @@ class EmployeeDocumentController extends Controller
     public function bulkPrompt(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'document_requirement_id' => ['nullable', 'integer', 'exists:document_requirements,id'],
+            'document_requirement_id' => ['nullable', 'integer', Rule::exists('document_requirements', 'id')->where('company_profile_id', Tenant::id())],
             'title' => ['required_without:document_requirement_id', 'nullable', 'string', 'max:160'],
             'instructions' => ['nullable', 'string', 'max:1000'],
             'due_date' => ['nullable', 'date'],
             'target' => ['required', 'in:all_active,selected'],
             'employee_ids' => ['required_if:target,selected', 'array'],
-            'employee_ids.*' => ['integer', 'exists:employees,id'],
+            'employee_ids.*' => ['integer', Rule::exists('employees', 'id')->where('company_profile_id', Tenant::id())],
             'skip_existing' => ['nullable', 'boolean'],
         ]);
 

@@ -2,10 +2,26 @@
 
 namespace App\Models;
 
+use App\Support\Tenant;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * An employer on the ZamSmart platform (the tenant).
+ */
 class CompanyProfile extends Model
 {
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_APPROVED = 'approved';
+
+    public const STATUS_REJECTED = 'rejected';
+
+    public const STATUS_SUSPENDED = 'suspended';
+
+    public const STATUSES = [self::STATUS_PENDING, self::STATUS_APPROVED, self::STATUS_REJECTED, self::STATUS_SUSPENDED];
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -14,24 +30,66 @@ class CompanyProfile extends Model
             'wcfcb_rate' => 'float',
             'sdl_applicable' => 'boolean',
             'pay_day' => 'integer',
+            'submitted_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 
-    public static function current(): self
+    public function isApproved(): bool
     {
-        return self::firstOrCreate([], [
-            'name' => 'ZamSmart SME Limited',
-            'tpin' => '1002345678',
-            'napsa_employer_no' => 'NAP-ZM-004821',
-            'nhima_employer_no' => 'NHI-ZM-009142',
-            'wcfcb_rate' => 0.0150,
-            'sdl_applicable' => false,
-            'pay_day' => 28,
-            'address' => 'Plot 1420 Cairo Road, Lusaka, Zambia',
-            'email' => 'payroll@zamsmart.co.zm',
-            'phone' => '+260 211 223344',
-            'bank_name' => 'Zanaco Bank',
-            'bank_account_no' => '0123456789012',
-        ]);
+        return $this->status === self::STATUS_APPROVED;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->status === self::STATUS_REJECTED;
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->status === self::STATUS_SUSPENDED;
+    }
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    /** The employer's HR administrators (account owners). */
+    public function admins(): HasMany
+    {
+        return $this->users()->where('role', User::ROLE_ADMIN);
+    }
+
+    public function verificationDocuments(): HasMany
+    {
+        return $this->hasMany(CompanyVerificationDocument::class);
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    /**
+     * Gives a newly approved employer its default pay components and document checklist.
+     */
+    public function seedDefaults(): void
+    {
+        Tenant::run($this, function () {
+            PayComponent::ensureDefaultsSeeded();
+            DocumentRequirement::ensureDefaultsSeeded();
+        });
+    }
+
+    /** Folder (on the local disk) holding this employer's private files. */
+    public function storagePath(string $sub = ''): string
+    {
+        return trim("companies/{$this->id}/".trim($sub, '/'), '/');
     }
 }

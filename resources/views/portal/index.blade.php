@@ -2,17 +2,19 @@
 @section('title', 'My Self-Service Portal — ZamSmart Payroll')
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 text-center sm:text-left">
     <div>
         <h1 class="text-2xl font-bold text-slate-900">Welcome, {{ $employee->first_name }}</h1>
         <p class="text-sm text-slate-500">{{ $employee->job_title }} ({{ $employee->staff_no }}) • Annual Leave Balance: <strong class="text-teal-700">{{ number_format($employee->annual_leave_balance, 1) }} days</strong></p>
     </div>
-    <a href="{{ route('portal.p9', $ytd['year']) }}" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
-        ↓ Download {{ $ytd['year'] }} P9 Tax Summary
-    </a>
+    <div class="flex justify-center sm:justify-end">
+        <a href="{{ route('portal.p9', $ytd['year']) }}" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
+            ↓ Download {{ $ytd['year'] }} P9 Tax Summary
+        </a>
+    </div>
 </div>
 
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 text-center sm:text-left">
     <div class="bg-white rounded-xl border border-slate-200 p-4">
         <div class="text-xs font-semibold uppercase text-slate-500">{{ $ytd['year'] }} YTD Gross</div>
         <div class="text-xl font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($ytd['gross_pay'], 2) }}</div>
@@ -35,9 +37,9 @@
 @php
     $pendingDocsCount = $documents->filter(fn ($d) => $d->isPendingAction())->count();
 @endphp
-<div class="bg-white rounded-xl border {{ $pendingDocsCount > 0 ? 'border-amber-300' : 'border-slate-200' }} p-6 mb-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-        <div class="flex items-center gap-2.5">
+<div class="bg-white rounded-xl border {{ $pendingDocsCount > 0 ? 'border-amber-300' : 'border-slate-200' }} p-5 sm:p-6 mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 text-center sm:text-left">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
             <h2 class="text-base font-bold text-slate-900">My Documents</h2>
             @if($pendingDocsCount > 0)
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
@@ -54,9 +56,9 @@
         <div class="space-y-3">
             @foreach($documents as $doc)
                 <div class="rounded-xl border p-4 {{ $doc->status === 'rejected' ? 'border-rose-200 bg-rose-50/40' : ($doc->status === 'requested' ? 'border-amber-200 bg-amber-50/30' : 'border-slate-200 bg-slate-50/40') }}">
-                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-center lg:text-left">
                         <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
                                 <span class="font-semibold text-sm text-slate-900">{{ $doc->title }}</span>
                                 @php
                                     $badge = match($doc->status) {
@@ -93,13 +95,13 @@
                             @endif
                         </div>
 
-                        <div class="shrink-0">
+                        <div class="shrink-0 flex justify-center lg:justify-end">
                             @if($doc->status === 'approved')
                                 @if($doc->file_path)
                                     <a href="{{ route('documents.download', $doc) }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700">Download</a>
                                 @endif
                             @else
-                                <form method="POST" action="{{ route('portal.documents.upload', $doc) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                                <form method="POST" action="{{ route('portal.documents.upload', $doc) }}" enctype="multipart/form-data" class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
                                     @csrf
                                     <input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
                                            class="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 max-w-[230px]">

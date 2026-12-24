@@ -3,7 +3,6 @@
 namespace App\Services\Payroll;
 
 use App\Mail\PayslipMail;
-use App\Models\CompanyProfile;
 use App\Models\PayrollItem;
 use App\Models\PayslipDelivery;
 use Illuminate\Support\Facades\Mail;
@@ -39,12 +38,10 @@ class PayslipDeliveryService
 
         try {
             $pdfPath = $this->pdfService->generate($item);
-            $company = CompanyProfile::current();
+            $company = $item->payrollRun->company;
 
-            // Use Resend mailer when RESEND_API_KEY is configured; otherwise fall back to default mailer (log locally)
-            $mailer = config('services.resend.key') || env('RESEND_API_KEY') ? 'resend' : config('mail.default');
-
-            Mail::mailer($mailer)->to($recipient)->send(new PayslipMail($item, $company, $pdfPath));
+            // Sent through the default mailer (MAIL_MAILER), e.g. Gmail SMTP.
+            Mail::to($recipient)->send(new PayslipMail($item, $company, $pdfPath));
 
             $delivery->update([
                 'status' => 'sent',
@@ -73,7 +70,7 @@ class PayslipDeliveryService
             return null;
         }
 
-        $company = CompanyProfile::current();
+        $company = $item->payrollRun->company;
         $signedUrl = URL::temporarySignedRoute(
             'payslips.signed-download',
             now()->addDays(14),

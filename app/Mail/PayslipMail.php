@@ -6,6 +6,7 @@ use App\Models\CompanyProfile;
 use App\Models\PayrollItem;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -25,6 +26,7 @@ class PayslipMail extends Mailable
     {
         return new Envelope(
             subject: "Payslip for {$this->item->payrollRun->period} — {$this->company->name}",
+            replyTo: $this->company->email ? [new Address($this->company->email, $this->company->name)] : [],
         );
     }
 
@@ -32,6 +34,7 @@ class PayslipMail extends Mailable
     {
         return new Content(
             view: 'emails.payslip',
+            text: 'emails.text.payslip',
         );
     }
 

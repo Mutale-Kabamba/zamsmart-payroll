@@ -2,13 +2,13 @@
 @section('title', 'Payroll Runs — ZamSmart Payroll')
 
 @section('content')
-<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 text-center md:text-left">
     <div>
         <h1 class="text-2xl font-bold text-slate-900">Monthly Payroll Runs</h1>
         <p class="text-sm text-slate-500">Draft, audit anomalies, approve, dispatch payslips, and export statutory returns.</p>
     </div>
 
-    <form method="POST" action="{{ route('payroll.store') }}" class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-xl border border-slate-200">
+    <form method="POST" action="{{ route('payroll.store') }}" class="flex flex-wrap items-center justify-center gap-2 bg-white p-2 rounded-xl border border-slate-200 mx-auto md:mx-0">
         @csrf
         <input type="month" name="period" value="{{ now()->format('Y-m') }}" required class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
         <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">+ Generate Draft</button>

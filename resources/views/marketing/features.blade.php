@@ -69,42 +69,94 @@
                 <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> Calculation engine</p>
                 <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">Statutory deductions, <span class="font-light text-accent">calculated for you.</span></h2>
                 <p class="mt-4 text-lg text-slate-600 leading-relaxed">Every payslip is worked out from a versioned set of statutory rules, so past runs always reflect the rates that applied at the time.</p>
-                <ul class="mt-8 space-y-4">
+                <div class="mt-8 grid sm:grid-cols-2 gap-px bg-sky-200 border border-sky-200">
                     @foreach([
-                        ['Progressive PAYE', 'Taxable pay is run through each ZRA tax band in turn.'],
-                        ['NAPSA with ceiling', 'Employee and employer contributions, capped at the insurable earnings ceiling.'],
-                        ['NHIMA', 'Employee and employer contributions on basic salary.'],
-                        ['Overtime', 'Normal and public-holiday overtime at configurable multipliers of the hourly rate.'],
-                        ['Pro-rata pay', 'Partial months for new starters and leavers, applied only to the components you choose.'],
-                        ['Gratuity accrual', 'Tracked automatically for fixed-term contracts at the contract\'s gratuity rate.'],
-                    ] as [$t, $b])
-                        <li class="flex gap-4">
-                            <span class="mt-1.5 h-2.5 w-2.5 shrink-0 bg-accent"></span>
-                            <div><p class="font-semibold text-navy-900">{{ $t }}</p><p class="text-slate-600">{{ $b }}</p></div>
-                        </li>
+                        ['ZRA', 'Progressive PAYE', 'Taxable pay is run through each ZRA tax band in turn.'],
+                        ['5% + 5%', 'NAPSA with ceiling', 'Employee and employer contributions, capped at the insurable earnings ceiling.'],
+                        ['1% + 1%', 'NHIMA', 'Employee and employer contributions on basic salary.'],
+                        ['1.5x / 2x', 'Overtime', 'Normal and public-holiday overtime at configurable multipliers of the hourly rate.'],
+                        ['Auto', 'Pro-rata pay', 'Partial months for new starters and leavers, applied only to the components you choose.'],
+                        ['ECA', 'Gratuity accrual', 'Tracked automatically for fixed-term contracts at the contract\'s gratuity rate.'],
+                    ] as [$tag, $t, $b])
+                        <div class="group bg-sky-50 p-6 hover:bg-navy-900 transition-colors duration-300">
+                            <span class="inline-block bg-accent text-white text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5">{{ $tag }}</span>
+                            <h3 class="mt-3 text-lg font-semibold text-navy-900 group-hover:text-white transition">{{ $t }}</h3>
+                            <p class="mt-1.5 text-sm text-slate-600 leading-relaxed group-hover:text-white/75 transition">{{ $b }}</p>
+                        </div>
                     @endforeach
-                </ul>
+                </div>
             </div>
             <div class="relative">
                 <div class="absolute -inset-4 bg-gradient-to-br from-accent/20 to-transparent clip-shard-b"></div>
-                <div class="relative bg-navy-900 text-white p-8 shadow-2xl shadow-navy-900/30">
-                    <p class="text-xs uppercase tracking-widest text-accent-light">PAYE breakdown · K 15,000 taxable</p>
-                    <table class="mt-6 w-full text-[15px] tabular-nums">
-                        <thead class="text-left text-white/50 text-xs uppercase tracking-wider">
-                            <tr><th class="pb-3 font-semibold">Band</th><th class="pb-3 font-semibold">Rate</th><th class="pb-3 font-semibold text-right">Tax</th></tr>
+                <div class="keep-left relative bg-navy-900 text-white p-5 sm:p-8 rounded-xl shadow-2xl shadow-navy-900/30" id="paye-calculator">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs uppercase tracking-widest text-accent-light">Interactive PAYE Calculator</p>
+                        <span class="px-2 py-0.5 rounded bg-white/10 text-[10px] font-semibold uppercase tracking-wider text-accent-light">2025/2026 ZRA</span>
+                    </div>
+
+                    {{-- Taxable Pay Input + Presets --}}
+                    <div class="mt-4">
+                        <label for="paye-taxable-input" class="block text-xs text-white/70 mb-1.5">Monthly Taxable Pay (ZMW)</label>
+                        <div class="relative flex items-center">
+                            <span class="absolute left-3.5 text-sm font-bold text-accent-light">K</span>
+                            <input id="paye-taxable-input" type="number" min="0" max="500000" step="100" value="15000"
+                                class="w-full rounded-lg bg-white/10 border border-white/20 focus:border-accent focus:outline-none pl-8 pr-3 py-2 text-base font-bold text-white tabular-nums">
+                        </div>
+                        <input id="paye-taxable-range" type="range" min="0" max="60000" step="500" value="15000"
+                            class="mt-2.5 w-full accent-[#4aa8ff] cursor-pointer">
+                        <div class="mt-2 flex flex-wrap gap-1.5" style="justify-content: flex-start !important;">
+                            @foreach([5000, 10000, 15000, 25000, 40000] as $preset)
+                                <button type="button" data-paye-preset="{{ $preset }}"
+                                    class="px-2 py-0.5 rounded text-[11px] font-semibold border border-white/15 bg-white/5 hover:bg-accent hover:border-accent hover:text-white text-white/80 tabular-nums transition">
+                                    K {{ number_format($preset) }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <table class="mt-5 w-full text-xs sm:text-[15px] tabular-nums">
+                        <thead class="text-white/50 text-[11px] sm:text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="pb-2.5 pr-2 font-semibold text-left">Band</th>
+                                <th class="pb-2.5 px-2 font-semibold text-center">Rate</th>
+                                <th class="pb-2.5 pl-2 font-semibold text-right">Tax</th>
+                            </tr>
                         </thead>
                         <tbody class="divide-y divide-white/10">
-                            <tr><td class="py-3">K 0 – 5,100</td><td>0%</td><td class="text-right">K 0.00</td></tr>
-                            <tr><td class="py-3">K 5,100 – 7,100</td><td>20%</td><td class="text-right">K 400.00</td></tr>
-                            <tr><td class="py-3">K 7,100 – 9,200</td><td>30%</td><td class="text-right">K 630.00</td></tr>
-                            <tr><td class="py-3">Above K 9,200</td><td>37%</td><td class="text-right">K 2,146.00</td></tr>
+                            <tr data-band-row="0" class="transition-opacity"><td class="py-2.5 pr-2 whitespace-nowrap">K 0 – 5,100</td><td class="px-2 text-center text-white/75">0%</td><td class="pl-2 text-right whitespace-nowrap" data-band-tax="0">K 0.00</td></tr>
+                            <tr data-band-row="1" class="transition-opacity"><td class="py-2.5 pr-2 whitespace-nowrap">K 5,100 – 7,100</td><td class="px-2 text-center text-white/75">20%</td><td class="pl-2 text-right whitespace-nowrap" data-band-tax="1">K 400.00</td></tr>
+                            <tr data-band-row="2" class="transition-opacity"><td class="py-2.5 pr-2 whitespace-nowrap">K 7,100 – 9,200</td><td class="px-2 text-center text-white/75">30%</td><td class="pl-2 text-right whitespace-nowrap" data-band-tax="2">K 630.00</td></tr>
+                            <tr data-band-row="3" class="transition-opacity"><td class="py-2.5 pr-2 whitespace-nowrap">Above K 9,200</td><td class="px-2 text-center text-white/75">37%</td><td class="pl-2 text-right whitespace-nowrap" data-band-tax="3">K 2,146.00</td></tr>
                         </tbody>
                     </table>
-                    <div class="mt-4 flex justify-between items-baseline border-t-2 border-accent pt-4">
-                        <span class="font-semibold text-accent-light uppercase tracking-wider text-sm">Total PAYE</span>
-                        <span class="text-3xl font-bold tabular-nums">K 3,176.00</span>
+
+                    <div class="mt-4 flex justify-between items-baseline gap-4 border-t-2 border-accent pt-4">
+                        <div>
+                            <span class="font-semibold text-accent-light uppercase tracking-wider text-xs sm:text-sm whitespace-nowrap block">Total PAYE</span>
+                            <span class="text-[11px] text-white/60 tabular-nums" id="paye-effective-rate">Effective rate: 21.2%</span>
+                        </div>
+                        <span class="text-2xl sm:text-3xl font-bold tabular-nums whitespace-nowrap" id="paye-total">K 3,176.00</span>
                     </div>
-                    <p class="mt-4 text-xs text-white/50">Example using the default 2025/2026 bands. <a href="{{ route('compliance') }}" class="underline hover:text-accent">See current rates</a>.</p>
+
+                    {{-- Live Statutory & Net Pay Table --}}
+                    <table class="mt-4 w-full text-xs sm:text-sm tabular-nums border-t border-white/10">
+                        <tbody class="divide-y divide-white/10">
+                            <tr>
+                                <td class="py-2 pr-2 text-white/70">NAPSA (Employee 5%, capped)</td>
+                                <td class="py-2 pl-2 text-right font-semibold text-white whitespace-nowrap" id="paye-napsa">K 750.00</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 pr-2 text-white/70">NHIMA (Employee 1%)</td>
+                                <td class="py-2 pl-2 text-right font-semibold text-white whitespace-nowrap" id="paye-nhima">K 150.00</td>
+                            </tr>
+                            <tr class="bg-accent/15">
+                                <td class="py-2.5 px-2.5 font-semibold uppercase tracking-wider text-xs text-accent-light">Estimated Net Pay</td>
+                                <td class="py-2.5 px-2.5 text-right text-base sm:text-lg font-bold text-white whitespace-nowrap" id="paye-net">K 10,924.00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p class="mt-4 text-xs text-white/50">Uses default 2025/2026 Zambia statutory rules (NAPSA capped at K 1,861.80). <a href="{{ route('compliance') }}" class="underline hover:text-accent">See current rates</a>.</p>
                 </div>
             </div>
         </div>
@@ -243,16 +295,16 @@
                 <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> Document management</p>
                 <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">Every employee file, <span class="font-light text-accent">complete and current.</span></h2>
                 <p class="mt-4 text-lg text-slate-600 leading-relaxed">Decide which documents each employee must provide, request them by email, and keep track of what's missing, pending review or about to expire.</p>
-                <ol class="mt-8 space-y-6">
+                <ol class="mt-8 space-y-3.5">
                     @foreach([
                         ['Request', 'Ask one employee or many at once. They receive an email and see the request in their portal.'],
                         ['Upload', 'Employees upload from the portal, or HR uploads on their behalf.'],
                         ['Review', 'Approve or reject each document, with a note explaining what needs to change.'],
                         ['Track expiry', 'Documents such as work permits are flagged 30 days before they expire.'],
                     ] as $i => [$t, $b])
-                        <li class="flex gap-5">
-                            <span class="text-3xl font-light text-accent tabular-nums leading-none">0{{ $i + 1 }}</span>
-                            <div><p class="font-semibold text-navy-900">{{ $t }}</p><p class="text-slate-600">{{ $b }}</p></div>
+                        <li class="keep-left flex items-start gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-white p-4 shadow-sm transition">
+                            <span class="text-2xl font-light text-accent tabular-nums leading-none shrink-0">0{{ $i + 1 }}</span>
+                            <div class="flex-1"><p class="font-bold text-navy-900">{{ $t }}</p><p class="mt-0.5 text-sm text-slate-600 leading-relaxed">{{ $b }}</p></div>
                         </li>
                     @endforeach
                 </ol>
@@ -294,3 +346,84 @@
 
     @include('partials.marketing.cta', ['ctaSecondaryUrl' => route('how-it-works'), 'ctaSecondaryLabel' => 'How it Works'])
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    const input = document.getElementById('paye-taxable-input');
+    const range = document.getElementById('paye-taxable-range');
+    if (!input || !range) return;
+
+    const bands = [
+        { min: 0, max: 5100, rate: 0.00 },
+        { min: 5100, max: 7100, rate: 0.20 },
+        { min: 7100, max: 9200, rate: 0.30 },
+        { min: 9200, max: null, rate: 0.37 },
+    ];
+    const NAPSA_RATE = 0.05;
+    const NAPSA_MAX = 1861.80;
+    const NHIMA_RATE = 0.01;
+
+    const fmt = (n) => 'K ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function update(val) {
+        const taxable = Math.max(0, Number(val) || 0);
+        let totalPaye = 0;
+
+        bands.forEach((b, idx) => {
+            const upper = b.max === null ? taxable : Math.min(taxable, b.max);
+            const inBand = Math.max(0, upper - b.min);
+            const tax = Math.round(inBand * b.rate * 100) / 100;
+            totalPaye += tax;
+
+            const cell = document.querySelector(`[data-band-tax="${idx}"]`);
+            const row = document.querySelector(`[data-band-row="${idx}"]`);
+            if (cell) cell.textContent = fmt(tax);
+            if (row) row.style.opacity = taxable > b.min ? '1' : '0.4';
+        });
+
+        totalPaye = Math.round(totalPaye * 100) / 100;
+        const napsa = Math.round(Math.min(taxable * NAPSA_RATE, NAPSA_MAX) * 100) / 100;
+        const nhima = Math.round(taxable * NHIMA_RATE * 100) / 100;
+        const net = Math.max(0, Math.round((taxable - totalPaye - napsa - nhima) * 100) / 100);
+        const effRate = taxable > 0 ? ((totalPaye / taxable) * 100).toFixed(1) : '0.0';
+
+        document.getElementById('paye-total').textContent = fmt(totalPaye);
+        document.getElementById('paye-effective-rate').textContent = `Effective rate: ${effRate}%`;
+        document.getElementById('paye-napsa').textContent = fmt(napsa);
+        document.getElementById('paye-nhima').textContent = fmt(nhima);
+        document.getElementById('paye-net').textContent = fmt(net);
+
+        document.querySelectorAll('[data-paye-preset]').forEach((btn) => {
+            const isMatch = Number(btn.getAttribute('data-paye-preset')) === taxable;
+            btn.classList.toggle('bg-accent', isMatch);
+            btn.classList.toggle('border-accent', isMatch);
+            btn.classList.toggle('text-white', isMatch);
+            btn.classList.toggle('bg-white/5', !isMatch);
+            btn.classList.toggle('border-white/15', !isMatch);
+        });
+    }
+
+    input.addEventListener('input', () => {
+        range.value = Math.min(Number(range.max), Math.max(0, Number(input.value) || 0));
+        update(input.value);
+    });
+
+    range.addEventListener('input', () => {
+        input.value = range.value;
+        update(range.value);
+    });
+
+    document.querySelectorAll('[data-paye-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const v = btn.getAttribute('data-paye-preset');
+            input.value = v;
+            range.value = v;
+            update(v);
+        });
+    });
+
+    update(input.value);
+})();
+</script>
+@endpush

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Mail\DocumentRequestedMail;
-use App\Models\CompanyProfile;
 use App\Models\DocumentRequirement;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
@@ -157,7 +156,7 @@ class EmployeeDocumentService
         $safeStaffNo = Str::slug($document->employee->staff_no ?: 'emp-'.$document->employee_id);
         $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin');
         $filename = Str::slug($document->title).'-'.now()->format('YmdHis').'-'.Str::random(6).'.'.$ext;
-        $path = $file->storeAs("employee-documents/{$safeStaffNo}", $filename, 'local');
+        $path = $file->storeAs($document->employee->company->storagePath("employee-documents/{$safeStaffNo}"), $filename, 'local');
 
         $update = [
             'file_path' => $path,
@@ -216,7 +215,7 @@ class EmployeeDocumentService
         }
 
         try {
-            $company = CompanyProfile::current();
+            $company = $employee->company;
             Mail::to($employee->email)->send(new DocumentRequestedMail($employee, $documents, $company));
         } catch (Throwable $e) {
             Log::warning('Failed to send document request email', [

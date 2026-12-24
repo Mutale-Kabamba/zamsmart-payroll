@@ -34,12 +34,12 @@
     ])->values()->all();
 @endphp
 
-<div class="mb-6 flex items-center justify-between">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-center sm:text-left">
     <div>
         <h1 class="text-2xl font-bold text-slate-900">{{ $employee->exists ? "Edit {$employee->full_name}" : 'Add New Employee' }}</h1>
         <p class="text-sm text-slate-500">Profile, statutory identifiers, salary contract, and Section 68 deduction consent.</p>
     </div>
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center justify-center sm:justify-end gap-3">
         @if($employee->exists)
             <a href="{{ route('employees.documents.index', $employee) }}" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Manage Documents →</a>
         @endif
@@ -296,7 +296,7 @@
         </div>
     </div>
 
-    <div class="flex justify-end gap-3">
+    <div class="flex justify-center sm:justify-end gap-3">
         <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700">Cancel</a>
         <button type="submit" class="px-6 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Save Employee</button>
     </div>

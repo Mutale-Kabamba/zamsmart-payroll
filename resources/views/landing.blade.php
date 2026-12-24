@@ -58,33 +58,33 @@
 
                 <div class="relative mt-10 flex flex-wrap gap-6">
                     <a href="{{ route('features') }}" class="border-2 border-accent px-8 py-3 text-lg font-semibold text-accent hover:bg-accent hover:text-white transition">More Info</a>
-                    <a href="{{ route('login') }}" class="bg-accent px-8 py-3 text-lg font-semibold text-white hover:bg-accent-light transition">Start Now</a>
+                    <a href="{{ route('register') }}" class="bg-accent px-8 py-3 text-lg font-semibold text-white hover:bg-accent-light transition">Start Now</a>
                 </div>
             </div>
 
             {{-- Payslip card sitting inside the angled panel --}}
-            <div class="relative lg:justify-self-end lg:mt-6 lg:mr-4 w-full max-w-sm">
-                <div class="bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6">
-                    <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div class="relative mx-auto lg:mx-0 lg:justify-self-end lg:mt-6 lg:mr-4 w-full max-w-sm">
+                <div class="keep-left bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6">
+                    <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-100">
                         <div>
                             <p class="text-xs uppercase tracking-widest text-slate-400">Payslip</p>
                             <p class="text-lg font-semibold text-navy-900">Sample Employee</p>
                         </div>
-                        <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1">Approved</span>
+                        <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1 shrink-0">Approved</span>
                     </div>
                     <dl class="divide-y divide-slate-100 text-[15px] tabular-nums">
-                        <div class="flex justify-between py-2.5"><dt class="text-slate-500">Basic salary</dt><dd class="font-semibold">K 12,000.00</dd></div>
-                        <div class="flex justify-between py-2.5"><dt class="text-slate-500">Housing allowance</dt><dd class="font-semibold">K 3,000.00</dd></div>
-                        <div class="flex justify-between py-2.5"><dt class="text-slate-500">PAYE</dt><dd class="text-rose-600">− K 3,176.00</dd></div>
-                        <div class="flex justify-between py-2.5"><dt class="text-slate-500">NAPSA (5%)</dt><dd class="text-rose-600">− K 750.00</dd></div>
-                        <div class="flex justify-between py-2.5"><dt class="text-slate-500">NHIMA (1%)</dt><dd class="text-rose-600">− K 120.00</dd></div>
+                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">Basic salary</dt><dd class="font-semibold">K 12,000.00</dd></div>
+                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">Housing allowance</dt><dd class="font-semibold">K 3,000.00</dd></div>
+                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">PAYE</dt><dd class="text-rose-600">− K 3,176.00</dd></div>
+                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">NAPSA (5%)</dt><dd class="text-rose-600">− K 750.00</dd></div>
+                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">NHIMA (1%)</dt><dd class="text-rose-600">− K 120.00</dd></div>
                     </dl>
-                    <div class="mt-2 flex justify-between items-baseline bg-navy-900 text-white px-4 py-4">
+                    <div class="mt-2 flex justify-between items-baseline gap-4 bg-navy-900 text-white px-4 py-4">
                         <span class="text-sm font-semibold text-accent-light uppercase tracking-wider">Net pay</span>
                         <span class="text-2xl font-bold tabular-nums">K 10,954.00</span>
                     </div>
                 </div>
-                <div class="absolute -bottom-5 -left-5 flex items-center gap-3 bg-white px-4 py-3 shadow-xl text-slate-800">
+                <div class="keep-left absolute -bottom-5 left-2 sm:-left-5 flex items-center gap-3 bg-white px-4 py-3 shadow-xl text-slate-800">
                     <span class="inline-flex h-8 w-8 items-center justify-center bg-accent text-white">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     </span>
@@ -149,7 +149,7 @@
                 ] as $i => [$title, $body])
                     <li>
                         <span class="text-5xl font-light text-accent tabular-nums">0{{ $i + 1 }}</span>
-                        <div class="mt-4 h-0.5 w-12 bg-accent"></div>
+                        <div class="mt-4 mx-auto md:mx-0 h-0.5 w-12 bg-accent"></div>
                         <h3 class="mt-6 text-xl font-semibold">{{ $title }}</h3>
                         <p class="mt-2 text-white/75 leading-relaxed">{{ $body }}</p>
                     </li>
@@ -163,16 +163,16 @@
     <section id="compliance" class="bg-slate-50">
         <div class="max-w-7xl mx-auto px-6 lg:px-12 py-20">
             <p class="text-center text-sm font-semibold uppercase tracking-widest text-slate-400">Designed around Zambian requirements</p>
-            <div class="mt-10 grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div class="mt-10 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
                 @foreach([
                     ['ZRA', 'PAYE returns'],
                     ['NAPSA', 'Pension contributions'],
                     ['NHIMA', 'Health insurance'],
                     ['Employment Code', 'Act No. 3 of 2019'],
                 ] as [$name, $label])
-                    <div class="border-l-4 border-accent bg-white px-6 py-6 shadow-sm">
-                        <p class="text-xl font-bold text-navy-900">{{ $name }}</p>
-                        <p class="mt-1 text-sm text-slate-500">{{ $label }}</p>
+                    <div class="keep-left border-l-4 border-accent bg-white px-3.5 sm:px-6 py-4 sm:py-6 shadow-sm">
+                        <p class="text-base sm:text-xl font-bold text-navy-900 leading-snug">{{ $name }}</p>
+                        <p class="mt-1 text-xs sm:text-sm text-slate-500">{{ $label }}</p>
                     </div>
                 @endforeach
             </div>

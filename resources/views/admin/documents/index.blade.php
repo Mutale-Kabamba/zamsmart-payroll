@@ -27,12 +27,12 @@
     }"
     @keydown.escape.window="showBulkModal = false"
 >
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 text-center sm:text-left">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">Employee Documents & Compliance</h1>
             <p class="text-sm text-slate-500">Prompt staff to upload required HR/statutory documents, review submissions, and track expiries.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
             <a href="{{ route('settings.index') }}#document-requirements" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
                 Manage Templates
             </a>
@@ -43,7 +43,7 @@
     </div>
 
     {{-- KPI Cards --}}
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6 text-center sm:text-left">
         <a href="{{ route('documents.index', ['status' => 'uploaded']) }}" class="bg-white rounded-xl border {{ $filter === 'uploaded' ? 'border-sky-400 ring-2 ring-sky-100' : 'border-slate-200' }} p-4 hover:border-sky-300">
             <div class="text-[11px] uppercase font-semibold text-sky-700">Pending HR Review</div>
             <div class="text-2xl font-bold text-slate-900 tabular-nums mt-1">{{ $counts['uploaded'] }}</div>
@@ -67,7 +67,7 @@
     </div>
 
     {{-- Filter Pills --}}
-    <div class="flex flex-wrap items-center gap-2 mb-4 text-xs font-semibold">
+    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-4 text-xs font-semibold">
         @foreach(['all' => "All ({$counts['all']})", 'uploaded' => "Pending Review ({$counts['uploaded']})", 'requested' => "Requested ({$counts['requested']})", 'rejected' => "Rejected ({$counts['rejected']})", 'approved' => "Approved ({$counts['approved']})", 'expiring' => "Expiring Soon ({$counts['expiring']})"] as $key => $label)
             <a href="{{ route('documents.index', $key === 'all' ? [] : ['status' => $key]) }}"
                class="px-3 py-1.5 rounded-full {{ $filter === $key ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}">

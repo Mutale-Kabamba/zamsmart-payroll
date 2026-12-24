@@ -11,9 +11,9 @@
     })"
     @keydown.escape.window="close()"
 >
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6 text-center lg:text-left">
         <div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3">
                 <h1 class="text-2xl font-bold text-slate-900">Payroll Run: {{ $run->period }}</h1>
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold
                     {{ $run->status === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($run->status === 'approved' ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700') }}">
@@ -23,7 +23,7 @@
             <p class="text-sm text-slate-500 mt-1">Pay Date: {{ $run->pay_date->format('d M Y') }} • Rule Set: {{ $run->statutoryRuleVersion->name }}</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
             @if(!$run->isLocked())
                 <form method="POST" action="{{ route('payroll.approve', $run) }}">
                     @csrf
@@ -50,7 +50,7 @@
     </div>
 
     {{-- Totals KPI Strip --}}
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6 text-center sm:text-left">
         <div class="bg-white rounded-xl border border-slate-200 p-4">
             <div class="text-[11px] uppercase font-semibold text-slate-500">Total Gross</div>
             <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_gross, 2) }}</div>
@@ -78,9 +78,9 @@
     </div>
 
     {{-- Statutory Exports Bar --}}
-    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-center sm:text-left">
         <div class="text-sm font-semibold text-slate-800">Statutory Return & Bank Exports (Excel-ready CSV)</div>
-        <div class="flex flex-wrap gap-2 text-xs font-semibold">
+        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-xs font-semibold">
             <a href="{{ route('payroll.export', [$run, 'zra-paye']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ ZRA PAYE Return</a>
             <a href="{{ route('payroll.export', [$run, 'napsa']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NAPSA Schedule</a>
             <a href="{{ route('payroll.export', [$run, 'nhima']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NHIMA Schedule</a>
@@ -231,9 +231,9 @@
             class="relative z-10 w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200">
 
                 {{-- Drawer Header --}}
-                <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
+                <div class="px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0 text-center sm:text-left">
                     <div class="min-w-0">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                             <h2 class="text-lg font-bold text-slate-900 truncate" x-text="activeItem?.employee_name"></h2>
                             <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-semibold" x-text="activeItem?.staff_no"></span>
                         </div>
@@ -243,7 +243,7 @@
                             • Hourly: <span x-text="'K ' + fmt(activeItem?.hourly_rate)"></span>/h
                         </p>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex items-center justify-center sm:justify-end gap-1.5 shrink-0">
                         <button type="button" @click="navigate(-1)" :disabled="!canPrev()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40" title="Previous Employee">← Prev</button>
                         <button type="button" @click="navigate(1)" :disabled="!canNext()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40" title="Next Employee">Next →</button>
                         <button type="button" @click="close()" class="ml-1 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 text-lg leading-none" aria-label="Close">✕</button>
@@ -281,7 +281,7 @@
                                 • OT Pay: <strong class="text-teal-700 tabular-nums" x-text="'K ' + fmt(preview.overtime_pay)"></strong>
                             </span>
                         </div>
-                        <div class="grid grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Unpaid Leave (days)</label>
                                 <input type="number" step="0.5" min="0" max="31"
@@ -520,8 +520,8 @@
                 </div>
 
                 {{-- Sticky Live Summary Footer --}}
-                <div class="border-t border-slate-200 bg-slate-50 px-6 py-4 shrink-0">
-                    <div class="grid grid-cols-4 gap-3 mb-3 text-center">
+                <div class="border-t border-slate-200 bg-slate-50 px-4 sm:px-6 py-4 shrink-0">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-3 text-center">
                         <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
                             <div class="text-[10px] uppercase font-semibold text-slate-500">Gross</div>
                             <div class="text-xs font-bold text-slate-900 tabular-nums" x-text="'K ' + fmt(preview.gross_pay)"></div>
@@ -540,7 +540,7 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between gap-3">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
                         <div class="text-[11px] text-slate-500">
                             <span x-show="previewing" class="text-teal-700 font-medium">Calculating ZRA / NAPSA / NHIMA...</span>
                             <template x-if="!previewing && !locked">
