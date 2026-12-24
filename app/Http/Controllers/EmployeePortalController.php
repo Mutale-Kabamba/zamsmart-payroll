@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\CompanyProfile;
+use App\Models\EmployeeDocument;
 use App\Models\LeaveRequest;
 use App\Models\PayrollItem;
+use App\Services\EmployeeDocumentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +16,10 @@ use Illuminate\View\View;
 
 class EmployeePortalController extends Controller
 {
+    public function __construct(
+        private readonly EmployeeDocumentService $documentService,
+    ) {}
+
     public function index(): View
     {
         $employee = Auth::user()->employee()->with('activeContract')->first();
@@ -44,7 +50,41 @@ class EmployeePortalController extends Controller
 
         $leaveRequests = LeaveRequest::where('employee_id', $employee->id)->latest()->get();
 
-        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests'));
+        $documents = $employee->documents()
+            ->with('requirement')
+            ->get()
+            ->sortBy(fn (EmployeeDocument $d) => match ($d->status) {
+                'rejected' => 0,
+                'requested' => 1,
+                'uploaded' => 2,
+                default => 3,
+            })
+            ->values();
+
+        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents'));
+    }
+
+    public function uploadDocument(Request $request, EmployeeDocument $employeeDocument): RedirectResponse
+    {
+        $employee = Auth::user()->employee;
+        if (! $employee || $employeeDocument->employee_id !== $employee->id) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:5120'],
+            'expires_at' => ['nullable', 'date'],
+        ]);
+
+        $this->documentService->uploadFile(
+            $employeeDocument,
+            $request->file('file'),
+            Auth::user(),
+            $data['expires_at'] ?? null,
+            false
+        );
+
+        return back()->with('success', "Uploaded \"{$employeeDocument->title}\". HR will review and verify it shortly.");
     }
 
     public function storeLeave(Request $request): RedirectResponse

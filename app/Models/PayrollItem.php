@@ -57,4 +57,19 @@ class PayrollItem extends Model
     {
         return $this->hasMany(PayslipDelivery::class);
     }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(PayrollItemLine::class)->orderBy('id');
+    }
+
+    public function earningLines(): HasMany
+    {
+        return $this->hasMany(PayrollItemLine::class)->where('category', 'earning')->orderBy('id');
+    }
+
+    public function deductionLines(): HasMany
+    {
+        return $this->hasMany(PayrollItemLine::class)->where('category', 'deduction')->orderBy('id');
+    }
 }

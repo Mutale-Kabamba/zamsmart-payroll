@@ -65,15 +65,32 @@
         <tr>
             <td style="width: 49%; vertical-align: top; padding-right: 6px;">
                 <div class="section-title">Earnings (ZMW)</div>
+                @php
+                    $earningLines = $item->lines->where('category', 'earning');
+                @endphp
                 <table class="grid">
                     <tr><th>Description</th><th class="num">Amount</th></tr>
                     <tr><td>Basic Salary @if($item->pro_rata_factor < 1)<span class="muted">({{ number_format($item->pro_rata_factor * 100, 1) }}% pro-rata)</span>@endif</td><td class="num">{{ number_format($item->basic_salary, 2) }}</td></tr>
-                    @if($item->housing_allowance > 0)<tr><td>Housing Allowance</td><td class="num">{{ number_format($item->housing_allowance, 2) }}</td></tr>@endif
-                    @if($item->transport_allowance > 0)<tr><td>Transport Allowance</td><td class="num">{{ number_format($item->transport_allowance, 2) }}</td></tr>@endif
-                    @if($item->other_taxable_allowances > 0)<tr><td>Other Taxable Allowances</td><td class="num">{{ number_format($item->other_taxable_allowances, 2) }}</td></tr>@endif
                     @if($item->overtime_pay > 0)<tr><td>Overtime ({{ $item->overtime_normal_hours }}h @ 1.5x, {{ $item->overtime_holiday_hours }}h @ 2x)</td><td class="num">{{ number_format($item->overtime_pay, 2) }}</td></tr>@endif
-                    @if($item->bonus > 0)<tr><td>Bonus / Commission</td><td class="num">{{ number_format($item->bonus, 2) }}</td></tr>@endif
-                    @if($item->non_taxable_allowances > 0)<tr><td>Non-Taxable Allowances</td><td class="num">{{ number_format($item->non_taxable_allowances, 2) }}</td></tr>@endif
+                    @if($earningLines->isNotEmpty())
+                        @foreach($earningLines as $eLine)
+                            @if($eLine->amount > 0)
+                                <tr>
+                                    <td>
+                                        {{ $eLine->name }}
+                                        @if(!$eLine->is_taxable)<span class="muted">(Non-Taxable)</span>@endif
+                                    </td>
+                                    <td class="num">{{ number_format($eLine->amount, 2) }}</td>
+                                </tr>
+                            @endif
+                        @endforeach
+                    @else
+                        @if($item->housing_allowance > 0)<tr><td>Housing Allowance</td><td class="num">{{ number_format($item->housing_allowance, 2) }}</td></tr>@endif
+                        @if($item->transport_allowance > 0)<tr><td>Transport Allowance</td><td class="num">{{ number_format($item->transport_allowance, 2) }}</td></tr>@endif
+                        @if($item->other_taxable_allowances > 0)<tr><td>Other Taxable Allowances</td><td class="num">{{ number_format($item->other_taxable_allowances, 2) }}</td></tr>@endif
+                        @if($item->bonus > 0)<tr><td>Bonus / Commission</td><td class="num">{{ number_format($item->bonus, 2) }}</td></tr>@endif
+                        @if($item->non_taxable_allowances > 0)<tr><td>Non-Taxable Allowances</td><td class="num">{{ number_format($item->non_taxable_allowances, 2) }}</td></tr>@endif
+                    @endif
                     <tr style="background: #f8fafc; font-weight: bold;">
                         <td>Gross Pay</td>
                         <td class="num">{{ number_format($item->gross_pay, 2) }}</td>
@@ -82,17 +99,31 @@
             </td>
             <td style="width: 49%; vertical-align: top; padding-left: 6px;">
                 <div class="section-title">Deductions (ZMW)</div>
+                @php
+                    $deductionLines = $item->lines->where('category', 'deduction');
+                @endphp
                 <table class="grid">
                     <tr><th>Description</th><th class="num">Amount</th></tr>
                     <tr><td>ZRA PAYE (Income Tax)</td><td class="num">{{ number_format($item->paye, 2) }}</td></tr>
                     <tr><td>NAPSA (Employee 5%)</td><td class="num">{{ number_format($item->napsa_employee, 2) }}</td></tr>
                     <tr><td>NHIMA (Employee 1%)</td><td class="num">{{ number_format($item->nhima_employee, 2) }}</td></tr>
-                    @foreach(($item->voluntary_deductions ?? []) as $ded)
-                        <tr>
-                            <td>{{ $ded['name'] ?? 'Voluntary Deduction' }}</td>
-                            <td class="num">{{ number_format((float) ($ded['amount'] ?? 0), 2) }}</td>
-                        </tr>
-                    @endforeach
+                    @if($deductionLines->isNotEmpty())
+                        @foreach($deductionLines as $dLine)
+                            @if($dLine->amount > 0)
+                                <tr>
+                                    <td>{{ $dLine->name }}</td>
+                                    <td class="num">{{ number_format($dLine->amount, 2) }}</td>
+                                </tr>
+                            @endif
+                        @endforeach
+                    @else
+                        @foreach(($item->voluntary_deductions ?? []) as $ded)
+                            <tr>
+                                <td>{{ $ded['name'] ?? 'Voluntary Deduction' }}</td>
+                                <td class="num">{{ number_format((float) ($ded['amount'] ?? 0), 2) }}</td>
+                            </tr>
+                        @endforeach
+                    @endif
                     <tr style="background: #f8fafc; font-weight: bold;">
                         <td>Total Deductions</td>
                         <td class="num">{{ number_format($item->total_deductions, 2) }}</td>

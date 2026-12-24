@@ -17,6 +17,7 @@ class EmployeeContract extends Model
             'transport_allowance' => 'float',
             'other_taxable_allowances' => 'float',
             'non_taxable_allowances' => 'float',
+            'recurring_earnings' => 'array',
             'gratuity_rate' => 'float',
             'recurring_deductions' => 'array',
             'start_date' => 'date',

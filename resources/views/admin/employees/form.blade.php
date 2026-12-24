@@ -3,7 +3,35 @@
 
 @section('content')
 @php
-    $firstDed = ($contract->recurring_deductions ?? [])[0] ?? ['name' => '', 'amount' => '', 'consent_signed' => true];
+    $initialEarnings = $contract->recurring_earnings ?? [];
+    if (empty($initialEarnings)) {
+        if (($contract->other_taxable_allowances ?? 0) > 0) {
+            $initialEarnings[] = ['code' => 'OTHER_TAXABLE', 'name' => 'Other Taxable Allowances', 'calculation_type' => 'fixed', 'rate' => (float) $contract->other_taxable_allowances, 'quantity' => 1, 'is_taxable' => true, 'is_pro_rata' => true];
+        }
+        if (($contract->non_taxable_allowances ?? 0) > 0) {
+            $initialEarnings[] = ['code' => 'NON_TAXABLE', 'name' => 'Non-Taxable Allowances', 'calculation_type' => 'fixed', 'rate' => (float) $contract->non_taxable_allowances, 'quantity' => 1, 'is_taxable' => false, 'is_pro_rata' => false];
+        }
+    }
+    $initialDeductions = collect($contract->recurring_deductions ?? [])->map(fn ($d) => [
+        'pay_component_id' => $d['pay_component_id'] ?? null,
+        'code' => $d['code'] ?? null,
+        'name' => $d['name'] ?? '',
+        'calculation_type' => $d['calculation_type'] ?? 'fixed',
+        'rate' => (float) ($d['rate'] ?? $d['amount'] ?? 0),
+        'quantity' => (float) ($d['quantity'] ?? 1),
+        'consent_signed' => (bool) ($d['consent_signed'] ?? true),
+    ])->values()->all();
+
+    $catalogJs = ($payComponents ?? collect())->map(fn ($c) => [
+        'id' => $c->id,
+        'code' => $c->code,
+        'name' => $c->name,
+        'category' => $c->category,
+        'calculation_type' => $c->calculation_type,
+        'default_value' => (float) $c->default_value,
+        'is_taxable' => (bool) $c->is_taxable,
+        'is_pro_rata' => (bool) $c->is_pro_rata,
+    ])->values()->all();
 @endphp
 
 <div class="mb-6 flex items-center justify-between">
@@ -11,7 +39,12 @@
         <h1 class="text-2xl font-bold text-slate-900">{{ $employee->exists ? "Edit {$employee->full_name}" : 'Add New Employee' }}</h1>
         <p class="text-sm text-slate-500">Profile, statutory identifiers, salary contract, and Section 68 deduction consent.</p>
     </div>
-    <a href="{{ route('employees.index') }}" class="text-sm text-slate-600 hover:underline">← Back to Employees</a>
+    <div class="flex items-center gap-3">
+        @if($employee->exists)
+            <a href="{{ route('employees.documents.index', $employee) }}" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Manage Documents →</a>
+        @endif
+        <a href="{{ route('employees.index') }}" class="text-sm text-slate-600 hover:underline">← Back to Employees</a>
+    </div>
 </div>
 
 <form method="POST" action="{{ $employee->exists ? route('employees.update', $employee) : route('employees.store') }}" class="space-y-6">
@@ -149,26 +182,118 @@
                 <input name="transport_allowance" type="number" step="0.01" value="{{ old('transport_allowance', $contract->transport_allowance ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Other Taxable Allowances (ZMW)</label>
-                <input name="other_taxable_allowances" type="number" step="0.01" value="{{ old('other_taxable_allowances', $contract->other_taxable_allowances ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            </div>
-            <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Contract End Date (Fixed-Term)</label>
                 <input name="contract_end_date" type="date" value="{{ old('contract_end_date', $contract->end_date?->toDateString()) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
+        </div>
+
+        {{-- Dynamic Recurring Earnings & Deductions --}}
+        <div class="mt-6 pt-5 border-t border-slate-200 grid grid-cols-1 lg:grid-cols-2 gap-6"
+            x-data="contractComponents({
+                earnings: @js($initialEarnings),
+                deductions: @js($initialDeductions),
+                catalog: @js($catalogJs)
+            })">
+
+            {{-- Recurring Custom Earnings --}}
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Recurring Voluntary Deduction Name</label>
-                <input name="deduction_name" value="{{ old('deduction_name', $firstDed['name'] ?? '') }}" placeholder="e.g. Salary Advance / Co-op" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Recurring Additional Earnings</h3>
+                        <p class="text-[11px] text-slate-500">Auto-included in every monthly payroll run.</p>
+                    </div>
+                    <select x-model="pickEarning" @change="addEarning()" class="rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold px-2 py-1">
+                        <option value="">+ Add Earning...</option>
+                        <template x-for="c in catalog.filter(x => x.category === 'earning' && !['HOUSING','TRANSPORT'].includes(x.code))" :key="c.id">
+                            <option :value="c.id" x-text="c.name"></option>
+                        </template>
+                        <option value="__custom__">+ Custom Earning</option>
+                    </select>
+                </div>
+
+                <div class="space-y-2">
+                    <template x-if="earnings.length === 0">
+                        <div class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-400">No extra recurring earnings.</div>
+                    </template>
+                    <template x-for="(e, idx) in earnings" :key="idx">
+                        <div class="rounded-lg border border-slate-200 p-3 bg-slate-50/50 space-y-2">
+                            <input type="hidden" :name="`recurring_earnings[${idx}][pay_component_id]`" :value="e.pay_component_id || ''">
+                            <input type="hidden" :name="`recurring_earnings[${idx}][code]`" :value="e.code || ''">
+                            <div class="flex items-center gap-2">
+                                <input type="text" :name="`recurring_earnings[${idx}][name]`" x-model="e.name" required placeholder="Allowance name" class="flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold">
+                                <button type="button" @click="earnings.splice(idx, 1)" class="text-slate-400 hover:text-rose-600 text-xs px-1">✕</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select :name="`recurring_earnings[${idx}][calculation_type]`" x-model="e.calculation_type" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs">
+                                    <option value="fixed">Fixed (ZMW)</option>
+                                    <option value="percentage_basic">% of Basic</option>
+                                    <option value="rate_x_qty">Rate × Qty</option>
+                                </select>
+                                <input type="number" step="0.01" min="0" :name="`recurring_earnings[${idx}][rate]`" x-model.number="e.rate" placeholder="Amount / %" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums">
+                            </div>
+                            <div class="flex items-center gap-4 text-[11px] text-slate-600">
+                                <label class="inline-flex items-center gap-1">
+                                    <input type="hidden" :name="`recurring_earnings[${idx}][is_taxable]`" value="0">
+                                    <input type="checkbox" :name="`recurring_earnings[${idx}][is_taxable]`" value="1" x-model="e.is_taxable" class="rounded border-slate-300 text-teal-600">
+                                    <span>Taxable</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1">
+                                    <input type="hidden" :name="`recurring_earnings[${idx}][is_pro_rata]`" value="0">
+                                    <input type="checkbox" :name="`recurring_earnings[${idx}][is_pro_rata]`" value="1" x-model="e.is_pro_rata" class="rounded border-slate-300 text-teal-600">
+                                    <span>Pro-rata</span>
+                                </label>
+                            </div>
+                        </div>
+                    </template>
+                </div>
             </div>
+
+            {{-- Recurring Voluntary Deductions --}}
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Deduction Amount (ZMW)</label>
-                <input name="deduction_amount" type="number" step="0.01" value="{{ old('deduction_amount', $firstDed['amount'] ?? '') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Recurring Voluntary Deductions</h3>
+                        <p class="text-[11px] text-slate-500">Requires written consent (Employment Code Act s.68).</p>
+                    </div>
+                    <select x-model="pickDeduction" @change="addDeduction()" class="rounded-lg border border-rose-300 bg-rose-50 text-rose-800 text-xs font-semibold px-2 py-1">
+                        <option value="">+ Add Deduction...</option>
+                        <template x-for="c in catalog.filter(x => x.category === 'deduction')" :key="c.id">
+                            <option :value="c.id" x-text="c.name"></option>
+                        </template>
+                        <option value="__custom__">+ Custom Deduction</option>
+                    </select>
+                </div>
+
+                <div class="space-y-2">
+                    <template x-if="deductions.length === 0">
+                        <div class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-400">No recurring voluntary deductions.</div>
+                    </template>
+                    <template x-for="(d, idx) in deductions" :key="idx">
+                        <div class="rounded-lg border border-slate-200 p-3 bg-slate-50/50 space-y-2">
+                            <input type="hidden" :name="`recurring_deductions[${idx}][pay_component_id]`" :value="d.pay_component_id || ''">
+                            <input type="hidden" :name="`recurring_deductions[${idx}][code]`" :value="d.code || ''">
+                            <div class="flex items-center gap-2">
+                                <input type="text" :name="`recurring_deductions[${idx}][name]`" x-model="d.name" required placeholder="Deduction name" class="flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold">
+                                <button type="button" @click="deductions.splice(idx, 1)" class="text-slate-400 hover:text-rose-600 text-xs px-1">✕</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select :name="`recurring_deductions[${idx}][calculation_type]`" x-model="d.calculation_type" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs">
+                                    <option value="fixed">Fixed (ZMW)</option>
+                                    <option value="percentage_basic">% of Basic</option>
+                                    <option value="percentage_gross">% of Gross</option>
+                                </select>
+                                <input type="number" step="0.01" min="0" :name="`recurring_deductions[${idx}][rate]`" x-model.number="d.rate" placeholder="Amount / %" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums">
+                            </div>
+                            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600">
+                                <input type="hidden" :name="`recurring_deductions[${idx}][consent_signed]`" value="0">
+                                <input type="checkbox" :name="`recurring_deductions[${idx}][consent_signed]`" value="1" x-model="d.consent_signed" class="rounded border-slate-300 text-teal-600">
+                                <span>Written employee consent on file (ECA s.68)</span>
+                            </label>
+                        </div>
+                    </template>
+                </div>
             </div>
         </div>
-        <label class="mt-3 inline-flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" name="deduction_consent" value="1" @checked(old('deduction_consent', $firstDed['consent_signed'] ?? true)) class="rounded border-slate-300 text-teal-600">
-            <span>Written employee consent on file (required by Employment Code Act Section 68)</span>
-        </label>
     </div>
 
     <div class="flex justify-end gap-3">
@@ -176,4 +301,36 @@
         <button type="submit" class="px-6 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Save Employee</button>
     </div>
 </form>
+
+<script>
+function contractComponents(cfg) {
+    return {
+        earnings: cfg.earnings || [],
+        deductions: cfg.deductions || [],
+        catalog: cfg.catalog || [],
+        pickEarning: '',
+        pickDeduction: '',
+        addEarning() {
+            if (!this.pickEarning) return;
+            if (this.pickEarning === '__custom__') {
+                this.earnings.push({ pay_component_id: null, code: null, name: '', calculation_type: 'fixed', rate: 0, quantity: 1, is_taxable: true, is_pro_rata: false });
+            } else {
+                const c = this.catalog.find(x => String(x.id) === String(this.pickEarning));
+                if (c) this.earnings.push({ pay_component_id: c.id, code: c.code, name: c.name, calculation_type: c.calculation_type, rate: c.default_value, quantity: 1, is_taxable: c.is_taxable, is_pro_rata: c.is_pro_rata });
+            }
+            this.pickEarning = '';
+        },
+        addDeduction() {
+            if (!this.pickDeduction) return;
+            if (this.pickDeduction === '__custom__') {
+                this.deductions.push({ pay_component_id: null, code: null, name: '', calculation_type: 'fixed', rate: 0, quantity: 1, consent_signed: true });
+            } else {
+                const c = this.catalog.find(x => String(x.id) === String(this.pickDeduction));
+                if (c) this.deductions.push({ pay_component_id: c.id, code: c.code, name: c.name, calculation_type: c.calculation_type, rate: c.default_value, quantity: 1, consent_signed: true });
+            }
+            this.pickDeduction = '';
+        },
+    };
+}
+</script>
 @endsection

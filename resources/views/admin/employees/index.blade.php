@@ -20,6 +20,7 @@
                 <th class="px-4 py-3 text-right">Basic (ZMW)</th>
                 <th class="px-4 py-3 text-right">Leave Bal</th>
                 <th class="px-4 py-3">Statutory IDs</th>
+                <th class="px-4 py-3">Documents</th>
                 <th class="px-4 py-3 text-right">Action</th>
             </tr>
         </thead>
@@ -53,7 +54,25 @@
                             <span class="text-amber-600 font-medium">Incomplete</span>
                         @endif
                     </td>
-                    <td class="px-4 py-3 text-right">
+                    <td class="px-4 py-3 text-xs whitespace-nowrap">
+                        @php
+                            $totalDocs = $emp->documents->count();
+                            $approvedDocs = $emp->documents->where('status', 'approved')->count();
+                            $toReviewDocs = $emp->documents->where('status', 'uploaded')->count();
+                        @endphp
+                        @if($totalDocs === 0)
+                            <span class="text-slate-400">None</span>
+                        @else
+                            <span class="font-medium {{ $approvedDocs === $totalDocs ? 'text-emerald-700' : 'text-slate-700' }}">
+                                {{ $approvedDocs }}/{{ $totalDocs }} verified
+                            </span>
+                            @if($toReviewDocs > 0)
+                                <span class="ml-1 px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px] font-bold">{{ $toReviewDocs }} review</span>
+                            @endif
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
+                        <a href="{{ route('employees.documents.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Documents</a>
                         <a href="{{ route('employees.edit', $emp) }}" class="text-teal-700 font-medium hover:underline">Edit</a>
                     </td>
                 </tr>

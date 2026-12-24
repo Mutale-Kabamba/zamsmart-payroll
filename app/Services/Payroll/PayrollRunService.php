@@ -4,7 +4,9 @@ namespace App\Services\Payroll;
 
 use App\Models\CompanyProfile;
 use App\Models\Employee;
+use App\Models\EmployeeContract;
 use App\Models\LeaveRequest;
+use App\Models\PayComponent;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
 use App\Models\StatutoryRuleVersion;
@@ -23,6 +25,8 @@ class PayrollRunService
     public function createDraftRun(string $period, ?string $payDate = null, ?string $notes = null): PayrollRun
     {
         return DB::transaction(function () use ($period, $payDate, $notes) {
+            PayComponent::ensureDefaultsSeeded();
+
             $periodStart = Carbon::createFromFormat('Y-m', $period)->startOfMonth();
             $periodEnd = $periodStart->copy()->endOfMonth();
             $company = CompanyProfile::current();
@@ -64,30 +68,88 @@ class PayrollRunService
                     ->whereDate('end_date', '>=', $periodStart)
                     ->sum('days');
 
+                $defaultLines = $this->calculator->buildDefaultLines($employee->activeContract);
+
                 $calculated = $this->calculator->calculate(
                     $employee->activeContract,
                     $rules,
                     $company,
                     [
                         'unpaid_leave_days' => $unpaidLeaveDays,
+                        'lines' => $defaultLines,
                     ]
                 );
 
-                PayrollItem::create(array_merge($calculated, [
+                $computedLines = $calculated['computed_lines'] ?? [];
+                unset($calculated['computed_lines']);
+
+                $payrollItem = PayrollItem::create(array_merge($calculated, [
                     'payroll_run_id' => $run->id,
                     'employee_id' => $employee->id,
                 ]));
+
+                if (! empty($computedLines)) {
+                    $payrollItem->lines()->createMany($computedLines);
+                }
             }
 
             $this->refreshTotals($run);
             $this->anomalyDetector->scan($run);
 
-            return $run->fresh(['items.employee', 'anomalyFlags']);
+            return $run->fresh(['items.employee', 'items.lines', 'anomalyFlags']);
         });
     }
 
     /**
-     * Update variable inputs on a single draft payroll item and recalculate.
+     * Dry-run calculation for live slide-over drawer preview without persisting changes.
+     *
+     * @param  array<string, mixed>  $inputs
+     * @return array<string, mixed>
+     */
+    public function previewItem(PayrollItem $item, array $inputs): array
+    {
+        $run = $item->payrollRun()->with('statutoryRuleVersion')->firstOrFail();
+        $employee = $item->employee()->with('activeContract')->firstOrFail();
+        $contract = $employee->activeContract;
+        $rules = $run->statutoryRuleVersion;
+        $company = CompanyProfile::current();
+
+        $calculated = $this->calculator->calculate($contract, $rules, $company, $inputs);
+
+        $hourlyRate = round((float) $contract->basic_salary / max(1.0, (float) $rules->standard_monthly_hours), 2);
+        $voluntaryRatio = $calculated['gross_pay'] > 0
+            ? round(($calculated['voluntary_deductions_total'] / $calculated['gross_pay']) * 100, 1)
+            : 0.0;
+
+        $warnings = [];
+        if ($calculated['net_pay'] <= 0) {
+            $warnings[] = ['severity' => 'blocker', 'message' => 'Net pay is zero or negative. Review deductions or unpaid leave.'];
+        }
+        if ($voluntaryRatio > 35.0) {
+            $warnings[] = ['severity' => 'warning', 'message' => "Voluntary deductions are {$voluntaryRatio}% of gross pay (above 35% threshold)."];
+        }
+        foreach (($calculated['computed_lines'] ?? []) as $line) {
+            if ($line['category'] === 'deduction' && ! $line['consent_signed'] && $line['amount'] > 0) {
+                $warnings[] = ['severity' => 'warning', 'message' => "Missing ECA s.68 written consent for {$line['name']}."];
+                break;
+            }
+        }
+        $totalOt = (float) $calculated['overtime_normal_hours'] + (float) $calculated['overtime_holiday_hours'];
+        if ($totalOt > 40) {
+            $warnings[] = ['severity' => 'warning', 'message' => "High overtime logged ({$totalOt}h). Verify against timesheets."];
+        }
+
+        return array_merge($calculated, [
+            'hourly_rate' => $hourlyRate,
+            'overtime_normal_multiplier' => (float) $rules->overtime_normal_multiplier,
+            'overtime_holiday_multiplier' => (float) $rules->overtime_holiday_multiplier,
+            'voluntary_ratio' => $voluntaryRatio,
+            'warnings' => $warnings,
+        ]);
+    }
+
+    /**
+     * Update variable inputs and dynamic earning/deduction lines on a single draft payroll item.
      *
      * @param  array<string, mixed>  $inputs
      */
@@ -100,17 +162,191 @@ class PayrollRunService
 
         return DB::transaction(function () use ($item, $run, $inputs) {
             $employee = $item->employee()->with('activeContract')->firstOrFail();
+            $contract = $employee->activeContract;
             $rules = $run->statutoryRuleVersion;
             $company = CompanyProfile::current();
 
-            $calculated = $this->calculator->calculate($employee->activeContract, $rules, $company, $inputs);
+            // Support legacy 4-field PATCH requests gracefully while keeping item lines in sync
+            if (! array_key_exists('lines', $inputs)) {
+                $existingLines = $item->lines()->exists()
+                    ? $item->lines()->get()->map(fn ($l) => $l->only([
+                        'pay_component_id', 'category', 'code', 'name', 'calculation_type',
+                        'rate', 'quantity', 'is_taxable', 'is_pro_rata', 'consent_signed',
+                        'source', 'save_to_contract', 'notes',
+                    ]))->all()
+                    : $this->calculator->buildDefaultLines($contract);
+
+                $bonusAmount = (float) ($inputs['bonus'] ?? 0);
+                $existingLines = array_values(array_filter(
+                    $existingLines,
+                    fn ($l) => ! ($l['category'] === 'earning' && ($l['code'] ?? null) === 'BONUS')
+                ));
+                if ($bonusAmount > 0) {
+                    $bonusComp = PayComponent::where('code', 'BONUS')->first();
+                    $existingLines[] = [
+                        'pay_component_id' => $bonusComp?->id,
+                        'category' => 'earning',
+                        'code' => 'BONUS',
+                        'name' => $bonusComp?->name ?? 'Performance Bonus',
+                        'calculation_type' => 'fixed',
+                        'rate' => $bonusAmount,
+                        'quantity' => 1,
+                        'is_taxable' => true,
+                        'is_pro_rata' => false,
+                        'consent_signed' => true,
+                        'source' => 'one_off',
+                        'save_to_contract' => false,
+                        'notes' => null,
+                    ];
+                }
+
+                $inputs['lines'] = $existingLines;
+            }
+
+            $calculated = $this->calculator->calculate($contract, $rules, $company, $inputs);
+            $computedLines = $calculated['computed_lines'] ?? [];
+            unset($calculated['computed_lines']);
+
             $item->update($calculated);
+
+            $item->lines()->delete();
+            if (! empty($computedLines)) {
+                $item->lines()->createMany($computedLines);
+            }
+
+            // Optionally sync flagged lines back to the employee's active recurring contract
+            $this->syncLinesToContract($contract, $computedLines);
 
             $this->refreshTotals($run);
             $this->anomalyDetector->scan($run);
 
-            return $item->fresh();
+            return $item->fresh(['lines']);
         });
+    }
+
+    /**
+     * Persist any lines marked `save_to_contract` onto the employee's active contract.
+     *
+     * @param  array<int, array<string, mixed>>  $computedLines
+     */
+    private function syncLinesToContract(EmployeeContract $contract, array $computedLines): void
+    {
+        $linesToSync = array_values(array_filter($computedLines, fn ($l) => ! empty($l['save_to_contract'])));
+        if (empty($linesToSync)) {
+            return;
+        }
+
+        $housing = (float) $contract->housing_allowance;
+        $transport = (float) $contract->transport_allowance;
+
+        // Seed existing recurring earnings (preserving legacy other/non-taxable if not yet migrated)
+        $recurringEarnings = $contract->recurring_earnings ?? [];
+        if (empty($recurringEarnings)) {
+            if ((float) $contract->other_taxable_allowances > 0) {
+                $recurringEarnings[] = [
+                    'code' => 'OTHER_TAXABLE',
+                    'name' => 'Other Taxable Allowances',
+                    'calculation_type' => 'fixed',
+                    'rate' => (float) $contract->other_taxable_allowances,
+                    'quantity' => 1,
+                    'is_taxable' => true,
+                    'is_pro_rata' => true,
+                ];
+            }
+            if ((float) $contract->non_taxable_allowances > 0) {
+                $recurringEarnings[] = [
+                    'code' => 'NON_TAXABLE',
+                    'name' => 'Non-Taxable Allowances',
+                    'calculation_type' => 'fixed',
+                    'rate' => (float) $contract->non_taxable_allowances,
+                    'quantity' => 1,
+                    'is_taxable' => false,
+                    'is_pro_rata' => false,
+                ];
+            }
+        }
+
+        $recurringDeductions = $contract->recurring_deductions ?? [];
+
+        foreach ($linesToSync as $line) {
+            if ($line['category'] === 'earning') {
+                if ($line['code'] === 'HOUSING' && $line['calculation_type'] === 'fixed') {
+                    $housing = (float) $line['rate'];
+
+                    continue;
+                }
+                if ($line['code'] === 'TRANSPORT' && $line['calculation_type'] === 'fixed') {
+                    $transport = (float) $line['rate'];
+
+                    continue;
+                }
+
+                $entry = [
+                    'pay_component_id' => $line['pay_component_id'],
+                    'code' => $line['code'],
+                    'name' => $line['name'],
+                    'calculation_type' => $line['calculation_type'],
+                    'rate' => (float) $line['rate'],
+                    'quantity' => (float) $line['quantity'],
+                    'amount' => (float) $line['amount'],
+                    'is_taxable' => (bool) $line['is_taxable'],
+                    'is_pro_rata' => (bool) $line['is_pro_rata'],
+                ];
+
+                $recurringEarnings = $this->upsertRecurringEntry($recurringEarnings, $entry);
+            } else {
+                $entry = [
+                    'pay_component_id' => $line['pay_component_id'],
+                    'code' => $line['code'],
+                    'name' => $line['name'],
+                    'calculation_type' => $line['calculation_type'],
+                    'rate' => (float) $line['rate'],
+                    'quantity' => (float) $line['quantity'],
+                    'amount' => (float) $line['amount'],
+                    'consent_signed' => (bool) $line['consent_signed'],
+                ];
+
+                $recurringDeductions = $this->upsertRecurringEntry($recurringDeductions, $entry);
+            }
+        }
+
+        $otherTaxableSum = round(collect($recurringEarnings)->where('is_taxable', true)->sum(fn ($e) => (float) ($e['amount'] ?? $e['rate'] ?? 0)), 2);
+        $nonTaxableSum = round(collect($recurringEarnings)->where('is_taxable', false)->sum(fn ($e) => (float) ($e['amount'] ?? $e['rate'] ?? 0)), 2);
+
+        $contract->update([
+            'housing_allowance' => $housing,
+            'transport_allowance' => $transport,
+            'other_taxable_allowances' => $otherTaxableSum,
+            'non_taxable_allowances' => $nonTaxableSum,
+            'recurring_earnings' => array_values($recurringEarnings),
+            'recurring_deductions' => array_values($recurringDeductions),
+        ]);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $existing
+     * @param  array<string, mixed>  $entry
+     * @return array<int, array<string, mixed>>
+     */
+    private function upsertRecurringEntry(array $existing, array $entry): array
+    {
+        $matchKey = ! empty($entry['code']) ? 'code:'.$entry['code'] : 'name:'.strtolower($entry['name']);
+        $replaced = false;
+
+        foreach ($existing as $idx => $item) {
+            $itemKey = ! empty($item['code']) ? 'code:'.$item['code'] : 'name:'.strtolower((string) ($item['name'] ?? ''));
+            if ($itemKey === $matchKey) {
+                $existing[$idx] = $entry;
+                $replaced = true;
+                break;
+            }
+        }
+
+        if (! $replaced) {
+            $existing[] = $entry;
+        }
+
+        return $existing;
     }
 
     public function refreshTotals(PayrollRun $run): void
@@ -160,7 +396,7 @@ class PayrollRunService
         }
 
         return DB::transaction(function () use ($run, $approver) {
-            $run->load(['items.employee.activeContract', 'statutoryRuleVersion']);
+            $run->load(['items.employee.activeContract', 'items.lines', 'statutoryRuleVersion']);
             $company = CompanyProfile::current();
             $leaveAccrual = (float) $run->statutoryRuleVersion->annual_leave_days_per_month;
 
@@ -179,6 +415,9 @@ class PayrollRunService
                         'rule_version' => $run->statutoryRuleVersion->name,
                         'period' => $run->period,
                         'pay_date' => $run->pay_date->toDateString(),
+                        'lines' => $item->lines->map(fn ($l) => $l->only([
+                            'category', 'code', 'name', 'calculation_type', 'rate', 'quantity', 'amount', 'is_taxable', 'is_pro_rata', 'consent_signed',
+                        ]))->all(),
                     ],
                 ]);
             }

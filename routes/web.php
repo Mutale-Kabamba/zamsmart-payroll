@@ -3,13 +3,25 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PayrollRunController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect()->route('login'));
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route(auth()->user()->isAdmin() ? 'dashboard' : 'portal.index');
+    }
+
+    return view('landing');
+})->name('home');
+
+Route::get('/features', [MarketingController::class, 'features'])->name('features');
+Route::get('/how-it-works', [MarketingController::class, 'howItWorks'])->name('how-it-works');
+Route::get('/compliance', [MarketingController::class, 'compliance'])->name('compliance');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
@@ -23,21 +35,33 @@ Route::get('/payslips/signed/{payrollItem}', [PayrollRunController::class, 'sign
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/payslips/{payrollItem}/download', [PayrollRunController::class, 'downloadPayslip'])->name('payslips.download');
+    Route::get('/documents/{employeeDocument}/download', [EmployeeDocumentController::class, 'download'])->name('documents.download');
 
     // Employee Self-Service Portal
     Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/', [EmployeePortalController::class, 'index'])->name('index');
         Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->name('leave.store');
+        Route::post('/documents/{employeeDocument}/upload', [EmployeePortalController::class, 'uploadDocument'])->name('documents.upload');
         Route::get('/p9/{year?}', [EmployeePortalController::class, 'downloadP9'])->name('p9');
     });
 
     // HR / Admin routes
     Route::middleware('admin')->group(function () {
         Route::resource('employees', EmployeeController::class)->except(['show', 'destroy']);
+        Route::get('/employees/{employee}/documents', [EmployeeDocumentController::class, 'employeeIndex'])->name('employees.documents.index');
+        Route::post('/employees/{employee}/documents/prompt', [EmployeeDocumentController::class, 'prompt'])->name('employees.documents.prompt');
+        Route::post('/employees/{employee}/documents/assign-required', [EmployeeDocumentController::class, 'assignRequired'])->name('employees.documents.assign-required');
+
+        Route::get('/documents', [EmployeeDocumentController::class, 'index'])->name('documents.index');
+        Route::post('/documents/bulk-prompt', [EmployeeDocumentController::class, 'bulkPrompt'])->name('documents.bulk-prompt');
+        Route::post('/documents/{employeeDocument}/upload-on-behalf', [EmployeeDocumentController::class, 'uploadOnBehalf'])->name('documents.upload-on-behalf');
+        Route::post('/documents/{employeeDocument}/review', [EmployeeDocumentController::class, 'review'])->name('documents.review');
+        Route::delete('/documents/{employeeDocument}', [EmployeeDocumentController::class, 'destroy'])->name('documents.destroy');
 
         Route::get('/payroll', [PayrollRunController::class, 'index'])->name('payroll.index');
         Route::post('/payroll', [PayrollRunController::class, 'store'])->name('payroll.store');
         Route::get('/payroll/{payrollRun}', [PayrollRunController::class, 'show'])->name('payroll.show');
+        Route::post('/payroll-items/{payrollItem}/preview', [PayrollRunController::class, 'previewItem'])->name('payroll.items.preview');
         Route::patch('/payroll-items/{payrollItem}', [PayrollRunController::class, 'updateItem'])->name('payroll.items.update');
         Route::post('/anomalies/{anomalyFlag}/resolve', [PayrollRunController::class, 'resolveAnomaly'])->name('anomalies.resolve');
         Route::post('/payroll/{payrollRun}/approve', [PayrollRunController::class, 'approve'])->name('payroll.approve');
@@ -53,5 +77,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings/company', [SettingsController::class, 'updateCompany'])->name('settings.company.update');
         Route::post('/settings/statutory/{statutoryRuleVersion}', [SettingsController::class, 'updateStatutory'])->name('settings.statutory.update');
+        Route::post('/settings/components', [SettingsController::class, 'storeComponent'])->name('settings.components.store');
+        Route::patch('/settings/components/{payComponent}/toggle', [SettingsController::class, 'toggleComponent'])->name('settings.components.toggle');
+        Route::post('/settings/document-requirements', [SettingsController::class, 'storeDocumentRequirement'])->name('settings.document-requirements.store');
+        Route::patch('/settings/document-requirements/{documentRequirement}/toggle', [SettingsController::class, 'toggleDocumentRequirement'])->name('settings.document-requirements.toggle');
     });
 });

@@ -2,196 +2,876 @@
 @section('title', "Payroll {$run->period} — ZamSmart Payroll")
 
 @section('content')
-<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-    <div>
-        <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-bold text-slate-900">Payroll Run: {{ $run->period }}</h1>
-            <span class="px-2.5 py-1 rounded-full text-xs font-bold
-                {{ $run->status === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($run->status === 'approved' ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700') }}">
-                {{ strtoupper($run->status) }}
-            </span>
+<div x-data="payrollDrawer({
+        items: @js($drawerItems),
+        itemOrder: @js($run->items->pluck('id')->values()->all()),
+        components: @js($payComponents),
+        locked: @js($run->isLocked()),
+        csrf: '{{ csrf_token() }}'
+    })"
+    @keydown.escape.window="close()"
+>
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+        <div>
+            <div class="flex items-center gap-3">
+                <h1 class="text-2xl font-bold text-slate-900">Payroll Run: {{ $run->period }}</h1>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold
+                    {{ $run->status === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($run->status === 'approved' ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700') }}">
+                    {{ strtoupper($run->status) }}
+                </span>
+            </div>
+            <p class="text-sm text-slate-500 mt-1">Pay Date: {{ $run->pay_date->format('d M Y') }} • Rule Set: {{ $run->statutoryRuleVersion->name }}</p>
         </div>
-        <p class="text-sm text-slate-500 mt-1">Pay Date: {{ $run->pay_date->format('d M Y') }} • Rule Set: {{ $run->statutoryRuleVersion->name }}</p>
-    </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-        @if(!$run->isLocked())
-            <form method="POST" action="{{ route('payroll.approve', $run) }}">
+        <div class="flex flex-wrap items-center gap-2">
+            @if(!$run->isLocked())
+                <form method="POST" action="{{ route('payroll.approve', $run) }}">
+                    @csrf
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
+                        Approve & Lock Payroll
+                    </button>
+                </form>
+            @elseif($run->status === 'approved')
+                <form method="POST" action="{{ route('payroll.mark-paid', $run) }}">
+                    @csrf
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+                        Mark as Paid
+                    </button>
+                </form>
+            @endif
+
+            <form method="POST" action="{{ route('payroll.email-all', $run) }}">
                 @csrf
-                <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
-                    Approve & Lock Payroll
+                <button type="submit" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium">
+                    Email All Payslips
                 </button>
             </form>
-        @elseif($run->status === 'approved')
-            <form method="POST" action="{{ route('payroll.mark-paid', $run) }}">
-                @csrf
-                <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
-                    Mark as Paid
-                </button>
-            </form>
-        @endif
+        </div>
+    </div>
 
-        <form method="POST" action="{{ route('payroll.email-all', $run) }}">
-            @csrf
-            <button type="submit" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium">
-                Email All Payslips
-            </button>
-        </form>
+    {{-- Totals KPI Strip --}}
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <div class="text-[11px] uppercase font-semibold text-slate-500">Total Gross</div>
+            <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_gross, 2) }}</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <div class="text-[11px] uppercase font-semibold text-slate-500">ZRA PAYE</div>
+            <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_paye, 2) }}</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <div class="text-[11px] uppercase font-semibold text-slate-500">NAPSA (10%)</div>
+            <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_napsa_employee + $run->total_napsa_employer, 2) }}</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <div class="text-[11px] uppercase font-semibold text-slate-500">NHIMA (2%)</div>
+            <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_nhima_employee + $run->total_nhima_employer, 2) }}</div>
+        </div>
+        <div class="bg-teal-50 rounded-xl border border-teal-200 p-4">
+            <div class="text-[11px] uppercase font-semibold text-teal-700">Total Net Pay</div>
+            <div class="text-lg font-bold text-teal-800 tabular-nums mt-1">K {{ number_format($run->total_net, 2) }}</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <div class="text-[11px] uppercase font-semibold text-slate-500">Employer Cost</div>
+            <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_employer_cost, 2) }}</div>
+        </div>
     </div>
-</div>
 
-{{-- Totals KPI Strip --}}
-<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <div class="text-[11px] uppercase font-semibold text-slate-500">Total Gross</div>
-        <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_gross, 2) }}</div>
+    {{-- Statutory Exports Bar --}}
+    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-sm font-semibold text-slate-800">Statutory Return & Bank Exports (Excel-ready CSV)</div>
+        <div class="flex flex-wrap gap-2 text-xs font-semibold">
+            <a href="{{ route('payroll.export', [$run, 'zra-paye']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ ZRA PAYE Return</a>
+            <a href="{{ route('payroll.export', [$run, 'napsa']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NAPSA Schedule</a>
+            <a href="{{ route('payroll.export', [$run, 'nhima']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NHIMA Schedule</a>
+            <a href="{{ route('payroll.export', [$run, 'bank-batch']) }}" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200">↓ Bank Payment Batch</a>
+        </div>
     </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <div class="text-[11px] uppercase font-semibold text-slate-500">ZRA PAYE</div>
-        <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_paye, 2) }}</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <div class="text-[11px] uppercase font-semibold text-slate-500">NAPSA (10%)</div>
-        <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_napsa_employee + $run->total_napsa_employer, 2) }}</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <div class="text-[11px] uppercase font-semibold text-slate-500">NHIMA (2%)</div>
-        <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_nhima_employee + $run->total_nhima_employer, 2) }}</div>
-    </div>
-    <div class="bg-teal-50 rounded-xl border border-teal-200 p-4">
-        <div class="text-[11px] uppercase font-semibold text-teal-700">Total Net Pay</div>
-        <div class="text-lg font-bold text-teal-800 tabular-nums mt-1">K {{ number_format($run->total_net, 2) }}</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <div class="text-[11px] uppercase font-semibold text-slate-500">Employer Cost</div>
-        <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_employer_cost, 2) }}</div>
-    </div>
-</div>
 
-{{-- Statutory Exports Bar --}}
-<div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
-    <div class="text-sm font-semibold text-slate-800">Statutory Return & Bank Exports (Excel-ready CSV)</div>
-    <div class="flex flex-wrap gap-2 text-xs font-semibold">
-        <a href="{{ route('payroll.export', [$run, 'zra-paye']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ ZRA PAYE Return</a>
-        <a href="{{ route('payroll.export', [$run, 'napsa']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NAPSA Schedule</a>
-        <a href="{{ route('payroll.export', [$run, 'nhima']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NHIMA Schedule</a>
-        <a href="{{ route('payroll.export', [$run, 'bank-batch']) }}" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200">↓ Bank Payment Batch</a>
-    </div>
-</div>
-
-{{-- Smart Compliance & Anomaly Alerts --}}
-@if($run->anomalyFlags->isNotEmpty())
-<div class="bg-white rounded-xl border border-slate-200 p-5 mb-6">
-    <h2 class="text-base font-bold text-slate-900 mb-3">Smart Compliance & Anomaly Checks ({{ $run->anomalyFlags->whereNull('resolved_at')->count() }} open)</h2>
-    <div class="space-y-3">
-        @foreach($run->anomalyFlags as $flag)
-            <div class="p-3.5 rounded-lg border {{ $flag->resolved_at ? 'bg-slate-50 border-slate-200 opacity-75' : ($flag->severity === 'blocker' ? 'bg-rose-50 border-rose-200' : ($flag->severity === 'warning' ? 'bg-amber-50 border-amber-200' : 'bg-sky-50 border-sky-200')) }}">
-                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase
-                                {{ $flag->severity === 'blocker' ? 'bg-rose-600 text-white' : ($flag->severity === 'warning' ? 'bg-amber-600 text-white' : 'bg-sky-600 text-white') }}">
-                                {{ $flag->severity }}
-                            </span>
-                            <span class="font-semibold text-sm text-slate-900">{{ $flag->title }}</span>
-                            @if($flag->resolved_at)
-                                <span class="text-xs text-emerald-700 font-semibold">✓ Resolved</span>
+    {{-- Smart Compliance & Anomaly Alerts --}}
+    @if($run->anomalyFlags->isNotEmpty())
+    <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6">
+        <h2 class="text-base font-bold text-slate-900 mb-3">Smart Compliance & Anomaly Checks ({{ $run->anomalyFlags->whereNull('resolved_at')->count() }} open)</h2>
+        <div class="space-y-3">
+            @foreach($run->anomalyFlags as $flag)
+                <div class="p-3.5 rounded-lg border {{ $flag->resolved_at ? 'bg-slate-50 border-slate-200 opacity-75' : ($flag->severity === 'blocker' ? 'bg-rose-50 border-rose-200' : ($flag->severity === 'warning' ? 'bg-amber-50 border-amber-200' : 'bg-sky-50 border-sky-200')) }}">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase
+                                    {{ $flag->severity === 'blocker' ? 'bg-rose-600 text-white' : ($flag->severity === 'warning' ? 'bg-amber-600 text-white' : 'bg-sky-600 text-white') }}">
+                                    {{ $flag->severity }}
+                                </span>
+                                <span class="font-semibold text-sm text-slate-900">{{ $flag->title }}</span>
+                                @if($flag->resolved_at)
+                                    <span class="text-xs text-emerald-700 font-semibold">✓ Resolved</span>
+                                @endif
+                            </div>
+                            <p class="text-xs text-slate-700 mt-1">{{ $flag->message }}</p>
+                            @if($flag->resolution_note)
+                                <p class="text-xs text-slate-500 mt-1 italic">Note: "{{ $flag->resolution_note }}"</p>
                             @endif
                         </div>
-                        <p class="text-xs text-slate-700 mt-1">{{ $flag->message }}</p>
-                        @if($flag->resolution_note)
-                            <p class="text-xs text-slate-500 mt-1 italic">Note: "{{ $flag->resolution_note }}"</p>
+
+                        @if(!$flag->resolved_at)
+                            <form method="POST" action="{{ route('anomalies.resolve', $flag) }}" class="flex items-center gap-2 shrink-0">
+                                @csrf
+                                <input name="resolution_note" placeholder="Audit resolution note..." required class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs w-52">
+                                <button type="submit" class="px-3 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900">Resolve</button>
+                            </form>
                         @endif
                     </div>
-
-                    @if(!$flag->resolved_at)
-                        <form method="POST" action="{{ route('anomalies.resolve', $flag) }}" class="flex items-center gap-2 shrink-0">
-                            @csrf
-                            <input name="resolution_note" placeholder="Audit resolution note..." required class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs w-52">
-                            <button type="submit" class="px-3 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900">Resolve</button>
-                        </form>
-                    @endif
                 </div>
-            </div>
-        @endforeach
+            @endforeach
+        </div>
     </div>
-</div>
-@endif
+    @endif
 
-{{-- Payroll Register --}}
-<div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-    <table class="w-full text-xs text-left">
-        <thead class="bg-slate-50 uppercase text-slate-500 border-b border-slate-200">
-            <tr>
-                <th class="px-4 py-3">Employee</th>
-                <th class="px-3 py-3 text-right">Basic</th>
-                <th class="px-3 py-3 text-right">Allowances / OT / Bonus</th>
-                <th class="px-3 py-3 text-right">Gross</th>
-                <th class="px-3 py-3 text-right">PAYE</th>
-                <th class="px-3 py-3 text-right">NAPSA (5%)</th>
-                <th class="px-3 py-3 text-right">NHIMA (1%)</th>
-                <th class="px-3 py-3 text-right">Other Ded.</th>
-                <th class="px-3 py-3 text-right">Net Pay</th>
-                <th class="px-4 py-3 text-right">Payslip & Dispatch</th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-            @foreach($run->items as $item)
-                <tr class="hover:bg-slate-50/70">
-                    <td class="px-4 py-3">
-                        <div class="font-semibold text-slate-900 text-sm">{{ $item->employee->full_name }}</div>
-                        <div class="text-[11px] text-slate-500">{{ $item->employee->staff_no }} • {{ $item->employee->job_title }}</div>
-                        @if($item->gratuity_accrual > 0)
-                            <div class="text-[10px] text-indigo-600">Gratuity accrual: K {{ number_format($item->gratuity_accrual, 2) }}</div>
-                        @endif
-                    </td>
-                    <td class="px-3 py-3 text-right tabular-nums">{{ number_format($item->basic_salary, 2) }}</td>
-                    <td class="px-3 py-3 text-right tabular-nums">
-                        {{ number_format($item->housing_allowance + $item->transport_allowance + $item->other_taxable_allowances + $item->overtime_pay + $item->bonus, 2) }}
-                    </td>
-                    <td class="px-3 py-3 text-right font-semibold tabular-nums">{{ number_format($item->gross_pay, 2) }}</td>
-                    <td class="px-3 py-3 text-right tabular-nums text-rose-700">{{ number_format($item->paye, 2) }}</td>
-                    <td class="px-3 py-3 text-right tabular-nums">{{ number_format($item->napsa_employee, 2) }}</td>
-                    <td class="px-3 py-3 text-right tabular-nums">{{ number_format($item->nhima_employee, 2) }}</td>
-                    <td class="px-3 py-3 text-right tabular-nums">{{ number_format($item->voluntary_deductions_total, 2) }}</td>
-                    <td class="px-3 py-3 text-right font-bold text-teal-700 text-sm tabular-nums">{{ number_format($item->net_pay, 2) }}</td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
-                        <a href="{{ route('payslips.download', $item) }}" class="inline-block px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">PDF</a>
-                        <form method="POST" action="{{ route('payroll.items.email', $item) }}" class="inline">
-                            @csrf
-                            <button type="submit" class="px-2 py-1 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold">Email</button>
-                        </form>
-                        @if(!empty($whatsappLinks[$item->id]))
-                            <a href="{{ route('payroll.items.whatsapp', $item) }}" target="_blank" class="inline-block px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold">WhatsApp</a>
-                        @endif
-                    </td>
-                </tr>
-
+    {{-- Payroll Register --}}
+    <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+            <div class="text-xs font-semibold text-slate-600">
+                Payroll Register ({{ $run->items->count() }} employees)
                 @if(!$run->isLocked())
-                    <tr class="bg-slate-50/50">
-                        <td colspan="10" class="px-4 py-2">
-                            <form method="POST" action="{{ route('payroll.items.update', $item) }}" class="flex flex-wrap items-center gap-3 text-[11px]">
-                                @csrf @method('PATCH')
-                                <span class="font-semibold text-slate-600">Adjust {{ $item->employee->first_name }}:</span>
-                                <label class="flex items-center gap-1">Unpaid Leave (d):
-                                    <input type="number" step="0.5" min="0" name="unpaid_leave_days" value="{{ $item->unpaid_leave_days }}" class="w-16 rounded border border-slate-300 px-1.5 py-0.5 bg-white">
-                                </label>
-                                <label class="flex items-center gap-1">OT 1.5x (h):
-                                    <input type="number" step="0.5" min="0" name="overtime_normal_hours" value="{{ $item->overtime_normal_hours }}" class="w-16 rounded border border-slate-300 px-1.5 py-0.5 bg-white">
-                                </label>
-                                <label class="flex items-center gap-1">OT 2.0x (h):
-                                    <input type="number" step="0.5" min="0" name="overtime_holiday_hours" value="{{ $item->overtime_holiday_hours }}" class="w-16 rounded border border-slate-300 px-1.5 py-0.5 bg-white">
-                                </label>
-                                <label class="flex items-center gap-1">Bonus (ZMW):
-                                    <input type="number" step="10" min="0" name="bonus" value="{{ $item->bonus }}" class="w-24 rounded border border-slate-300 px-1.5 py-0.5 bg-white">
-                                </label>
-                                <button type="submit" class="px-2.5 py-1 rounded bg-slate-800 text-white font-semibold hover:bg-slate-900">Recalculate</button>
+                    <span class="font-normal text-slate-500 ml-1">• Click <strong>Adjust</strong> on any employee to edit earnings, deductions, overtime, or unpaid leave.</span>
+                @endif
+            </div>
+        </div>
+        <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                    <th class="px-4 py-3">Employee</th>
+                    <th class="px-3 py-3 text-right">Basic</th>
+                    <th class="px-3 py-3 text-right">Allowances / OT / Bonus</th>
+                    <th class="px-3 py-3 text-right">Gross</th>
+                    <th class="px-3 py-3 text-right">PAYE</th>
+                    <th class="px-3 py-3 text-right">NAPSA (5%)</th>
+                    <th class="px-3 py-3 text-right">NHIMA (1%)</th>
+                    <th class="px-3 py-3 text-right">Other Ded.</th>
+                    <th class="px-3 py-3 text-right">Net Pay</th>
+                    <th class="px-4 py-3 text-right">Actions & Dispatch</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach($run->items as $item)
+                    @php
+                        $earningCount = $item->lines->where('category', 'earning')->count();
+                        $deductionCount = $item->lines->where('category', 'deduction')->count();
+                        $oneOffCount = $item->lines->where('source', 'one_off')->count();
+                        $totalOtHours = $item->overtime_normal_hours + $item->overtime_holiday_hours;
+                    @endphp
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-slate-900 text-sm">{{ $item->employee->full_name }}</div>
+                            <div class="text-[11px] text-slate-500">{{ $item->employee->staff_no }} • {{ $item->employee->job_title }}</div>
+                            <div class="flex flex-wrap items-center gap-1 mt-1">
+                                @if($item->gratuity_accrual > 0)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-medium">Gratuity: K {{ number_format($item->gratuity_accrual, 0) }}</span>
+                                @endif
+                                @if($item->unpaid_leave_days > 0)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-medium">{{ $item->unpaid_leave_days }}d unpaid</span>
+                                @endif
+                                @if($totalOtHours > 0)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-medium">OT {{ $totalOtHours }}h</span>
+                                @endif
+                                @if($earningCount > 0)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-medium">+{{ $earningCount }} {{ Str::plural('earning', $earningCount) }}</span>
+                                @endif
+                                @if($deductionCount > 0)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-medium">-{{ $deductionCount }} {{ Str::plural('deduction', $deductionCount) }}</span>
+                                @endif
+                                @if($oneOffCount > 0)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 text-[10px] font-medium">{{ $oneOffCount }} one-off</span>
+                                @endif
+                            </div>
+                        </td>
+                        <td class="px-3 py-3 text-right tabular-nums">{{ number_format($item->basic_salary, 2) }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">
+                            {{ number_format($item->housing_allowance + $item->transport_allowance + $item->other_taxable_allowances + $item->non_taxable_allowances + $item->overtime_pay + $item->bonus, 2) }}
+                        </td>
+                        <td class="px-3 py-3 text-right font-semibold tabular-nums">{{ number_format($item->gross_pay, 2) }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums text-rose-700">{{ number_format($item->paye, 2) }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">{{ number_format($item->napsa_employee, 2) }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">{{ number_format($item->nhima_employee, 2) }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">{{ number_format($item->voluntary_deductions_total, 2) }}</td>
+                        <td class="px-3 py-3 text-right font-bold text-teal-700 text-sm tabular-nums">{{ number_format($item->net_pay, 2) }}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                            <button type="button"
+                                @click="open({{ $item->id }})"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded {{ $run->isLocked() ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-teal-600 hover:bg-teal-700 text-white' }} font-semibold">
+                                {{ $run->isLocked() ? 'Breakdown' : 'Adjust' }}
+                            </button>
+                            <a href="{{ route('payslips.download', $item) }}" class="inline-block px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">PDF</a>
+                            <form method="POST" action="{{ route('payroll.items.email', $item) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="px-2 py-1 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold">Email</button>
                             </form>
+                            @if(!empty($whatsappLinks[$item->id]))
+                                <a href="{{ route('payroll.items.whatsapp', $item) }}" target="_blank" class="inline-block px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold">WhatsApp</a>
+                            @endif
                         </td>
                     </tr>
-                @endif
-            @endforeach
-        </tbody>
-    </table>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+
+    {{-- Centered Employee Adjustment Modal --}}
+    <div x-show="isOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" aria-modal="true" role="dialog">
+        {{-- Backdrop --}}
+        <div x-show="isOpen"
+            x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+            @click="close()"
+            class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"></div>
+
+        <div x-show="isOpen"
+            x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0 scale-95 translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+            x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+            class="relative z-10 w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200">
+
+                {{-- Drawer Header --}}
+                <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-lg font-bold text-slate-900 truncate" x-text="activeItem?.employee_name"></h2>
+                            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-semibold" x-text="activeItem?.staff_no"></span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            <span x-text="activeItem?.job_title"></span>
+                            • Contract Basic: <strong class="text-slate-700" x-text="'K ' + fmt(activeItem?.contract_basic)"></strong>
+                            • Hourly: <span x-text="'K ' + fmt(activeItem?.hourly_rate)"></span>/h
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" @click="navigate(-1)" :disabled="!canPrev()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40" title="Previous Employee">← Prev</button>
+                        <button type="button" @click="navigate(1)" :disabled="!canNext()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40" title="Next Employee">Next →</button>
+                        <button type="button" @click="close()" class="ml-1 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 text-lg leading-none" aria-label="Close">✕</button>
+                    </div>
+                </div>
+
+                {{-- Drawer Body --}}
+                <div class="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+                    {{-- Error Banner --}}
+                    <template x-if="errorMessage">
+                        <div class="rounded-lg bg-rose-50 border border-rose-200 text-rose-800 px-3.5 py-2.5 text-xs font-medium" x-text="errorMessage"></div>
+                    </template>
+
+                    {{-- Live Compliance Warnings --}}
+                    <template x-if="preview.warnings && preview.warnings.length > 0">
+                        <div class="space-y-2">
+                            <template x-for="(w, idx) in preview.warnings" :key="idx">
+                                <div class="px-3.5 py-2.5 rounded-lg border text-xs flex items-start gap-2"
+                                    :class="w.severity === 'blocker' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-amber-50 border-amber-200 text-amber-800'">
+                                    <span class="font-bold uppercase text-[10px] px-1.5 py-0.5 rounded shrink-0"
+                                        :class="w.severity === 'blocker' ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white'"
+                                        x-text="w.severity"></span>
+                                    <span x-text="w.message"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    {{-- Section 1: Time & Attendance --}}
+                    <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">1. Time, Unpaid Leave & Overtime</h3>
+                            <span class="text-[11px] text-slate-500">
+                                Effective Basic: <strong class="text-slate-800 tabular-nums" x-text="'K ' + fmt(preview.basic_salary)"></strong>
+                                • OT Pay: <strong class="text-teal-700 tabular-nums" x-text="'K ' + fmt(preview.overtime_pay)"></strong>
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Unpaid Leave (days)</label>
+                                <input type="number" step="0.5" min="0" max="31"
+                                    x-model.number="form.unpaid_leave_days"
+                                    @input="schedulePreview()"
+                                    :disabled="locked"
+                                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm tabular-nums disabled:bg-slate-100">
+                                <div class="text-[10px] text-slate-400 mt-1" x-text="'Out of ' + form.working_days_in_month + ' working days'"></div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">OT Normal (1.5x hrs)</label>
+                                <input type="number" step="0.5" min="0" max="200"
+                                    x-model.number="form.overtime_normal_hours"
+                                    @input="schedulePreview()"
+                                    :disabled="locked"
+                                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm tabular-nums disabled:bg-slate-100">
+                                <div class="text-[10px] text-slate-500 mt-1 tabular-nums" x-text="'≈ K ' + fmt((form.overtime_normal_hours || 0) * (activeItem?.hourly_rate || 0) * (activeItem?.ot_normal_mult || 1.5))"></div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">OT Holiday (2.0x hrs)</label>
+                                <input type="number" step="0.5" min="0" max="200"
+                                    x-model.number="form.overtime_holiday_hours"
+                                    @input="schedulePreview()"
+                                    :disabled="locked"
+                                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm tabular-nums disabled:bg-slate-100">
+                                <div class="text-[10px] text-slate-500 mt-1 tabular-nums" x-text="'≈ K ' + fmt((form.overtime_holiday_hours || 0) * (activeItem?.hourly_rate || 0) * (activeItem?.ot_holiday_mult || 2.0))"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Section 2: Dynamic Earnings --}}
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">2. Allowances, Bonuses & Other Earnings</h3>
+                                <p class="text-[11px] text-slate-500">Taxable items increase ZRA PAYE; non-taxable reimbursements are exempt.</p>
+                            </div>
+                            <template x-if="!locked">
+                                <div class="flex items-center gap-1.5">
+                                    <select x-model="selectedEarningComponentId" @change="addComponentLine('earning')"
+                                        class="rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                        <option value="">+ Add Earning...</option>
+                                        <template x-for="comp in earningComponents()" :key="comp.id">
+                                            <option :value="comp.id" x-text="comp.name + (comp.is_taxable ? '' : ' (Non-Taxable)')"></option>
+                                        </template>
+                                        <option value="__custom__">+ Custom Earning...</option>
+                                    </select>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <template x-if="earningLines().length === 0">
+                                <div class="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400">
+                                    No additional earnings for this period. Use "+ Add Earning..." above to add allowances, bonuses, or reimbursements.
+                                </div>
+                            </template>
+
+                            <template x-for="(line, idx) in form.lines" :key="line._uid">
+                                <div x-show="line.category === 'earning'" class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+                                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                                        <div class="flex-1 flex items-center gap-2 min-w-0">
+                                            <input type="text" x-model="line.name" @input="schedulePreview()" :disabled="locked" placeholder="Earning name"
+                                                class="flex-1 min-w-0 rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-900 focus:border-teal-500 focus:outline-none disabled:bg-slate-50">
+                                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0"
+                                                :class="line.source === 'contract' ? 'bg-sky-50 text-sky-700' : 'bg-violet-50 text-violet-700'"
+                                                x-text="line.source === 'contract' ? 'Contract' : 'One-off'"></span>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="text-sm font-bold text-slate-900 tabular-nums" x-text="'K ' + fmt(lineComputedAmount(line))"></span>
+                                            <template x-if="!locked">
+                                                <button type="button" @click="removeLine(idx)" class="text-slate-400 hover:text-rose-600 p-1 rounded" title="Remove">✕</button>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-12 gap-2 items-center">
+                                        <div class="col-span-5">
+                                            <select x-model="line.calculation_type" @change="schedulePreview()" :disabled="locked"
+                                                class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 disabled:bg-slate-100">
+                                                <option value="fixed">Fixed Amount (ZMW)</option>
+                                                <option value="percentage_basic">% of Basic Salary</option>
+                                                <option value="rate_x_qty">Rate × Quantity</option>
+                                            </select>
+                                        </div>
+                                        <template x-if="line.calculation_type === 'rate_x_qty'">
+                                            <div class="col-span-7 flex items-center gap-1.5">
+                                                <input type="number" step="0.01" min="0" x-model.number="line.rate" @input="schedulePreview()" :disabled="locked" placeholder="Rate"
+                                                    class="w-1/2 rounded-md border border-slate-300 px-2 py-1 text-xs tabular-nums disabled:bg-slate-100">
+                                                <span class="text-slate-400 text-xs">×</span>
+                                                <input type="number" step="0.5" min="0" x-model.number="line.quantity" @input="schedulePreview()" :disabled="locked" placeholder="Qty"
+                                                    class="w-1/2 rounded-md border border-slate-300 px-2 py-1 text-xs tabular-nums disabled:bg-slate-100">
+                                            </div>
+                                        </template>
+                                        <template x-if="line.calculation_type !== 'rate_x_qty'">
+                                            <div class="col-span-7 flex items-center gap-1.5">
+                                                <input type="number" step="0.01" min="0" x-model.number="line.rate" @input="schedulePreview()" :disabled="locked"
+                                                    class="w-full rounded-md border border-slate-300 px-2 py-1 text-xs tabular-nums disabled:bg-slate-100">
+                                                <span class="text-[11px] font-semibold text-slate-500 shrink-0" x-text="line.calculation_type === 'percentage_basic' ? '%' : 'ZMW'"></span>
+                                            </div>
+                                        </template>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+                                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                            <input type="checkbox" x-model="line.is_taxable" @change="schedulePreview()" :disabled="locked" class="rounded border-slate-300 text-teal-600">
+                                            <span>Taxable (PAYE)</span>
+                                        </label>
+                                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                            <input type="checkbox" x-model="line.is_pro_rata" @change="schedulePreview()" :disabled="locked" class="rounded border-slate-300 text-teal-600">
+                                            <span>Pro-rata on unpaid leave</span>
+                                        </label>
+                                        <template x-if="!locked">
+                                            <label class="inline-flex items-center gap-1.5 cursor-pointer ml-auto text-teal-700 font-medium">
+                                                <input type="checkbox" x-model="line.save_to_contract" class="rounded border-teal-400 text-teal-600">
+                                                <span>Also save to contract</span>
+                                            </label>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    {{-- Section 3: Statutory & Voluntary Deductions --}}
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">3. Deductions</h3>
+                                <p class="text-[11px] text-slate-500">
+                                    Voluntary ratio:
+                                    <strong :class="(preview.voluntary_ratio || 0) > 35 ? 'text-rose-600' : 'text-emerald-700'" x-text="(preview.voluntary_ratio || 0) + '% of gross'"></strong>
+                                    (ECA s.68 requires written consent)
+                                </p>
+                            </div>
+                            <template x-if="!locked">
+                                <div class="flex items-center gap-1.5">
+                                    <select x-model="selectedDeductionComponentId" @change="addComponentLine('deduction')"
+                                        class="rounded-lg border border-rose-300 bg-rose-50 text-rose-800 text-xs font-semibold px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                        <option value="">+ Add Deduction...</option>
+                                        <template x-for="comp in deductionComponents()" :key="comp.id">
+                                            <option :value="comp.id" x-text="comp.name"></option>
+                                        </template>
+                                        <option value="__custom__">+ Custom Deduction...</option>
+                                    </select>
+                                </div>
+                            </template>
+                        </div>
+
+                        {{-- Auto-calculated Statutory Strip --}}
+                        <div class="grid grid-cols-3 gap-2 mb-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                            <div>
+                                <div class="text-[10px] uppercase font-semibold text-slate-500">ZRA PAYE</div>
+                                <div class="font-bold text-rose-700 tabular-nums mt-0.5" x-text="'K ' + fmt(preview.paye)"></div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase font-semibold text-slate-500">NAPSA (5%)</div>
+                                <div class="font-bold text-slate-800 tabular-nums mt-0.5" x-text="'K ' + fmt(preview.napsa_employee)"></div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase font-semibold text-slate-500">NHIMA (1%)</div>
+                                <div class="font-bold text-slate-800 tabular-nums mt-0.5" x-text="'K ' + fmt(preview.nhima_employee)"></div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <template x-if="deductionLines().length === 0">
+                                <div class="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400">
+                                    No voluntary deductions for this period. Use "+ Add Deduction..." above to add advances, loans, SACCOS, or union dues.
+                                </div>
+                            </template>
+
+                            <template x-for="(line, idx) in form.lines" :key="line._uid">
+                                <div x-show="line.category === 'deduction'" class="rounded-xl border p-3.5 shadow-sm"
+                                    :class="!line.consent_signed ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200 bg-white'">
+                                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                                        <div class="flex-1 flex items-center gap-2 min-w-0">
+                                            <input type="text" x-model="line.name" @input="schedulePreview()" :disabled="locked" placeholder="Deduction name"
+                                                class="flex-1 min-w-0 rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-900 focus:border-teal-500 focus:outline-none disabled:bg-slate-50">
+                                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0"
+                                                :class="line.source === 'contract' ? 'bg-sky-50 text-sky-700' : 'bg-violet-50 text-violet-700'"
+                                                x-text="line.source === 'contract' ? 'Contract' : 'One-off'"></span>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="text-sm font-bold text-rose-700 tabular-nums" x-text="'- K ' + fmt(lineComputedAmount(line))"></span>
+                                            <template x-if="!locked">
+                                                <button type="button" @click="removeLine(idx)" class="text-slate-400 hover:text-rose-600 p-1 rounded" title="Remove">✕</button>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-12 gap-2 items-center">
+                                        <div class="col-span-5">
+                                            <select x-model="line.calculation_type" @change="schedulePreview()" :disabled="locked"
+                                                class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 disabled:bg-slate-100">
+                                                <option value="fixed">Fixed Amount (ZMW)</option>
+                                                <option value="percentage_basic">% of Basic Salary</option>
+                                                <option value="percentage_gross">% of Gross Pay</option>
+                                                <option value="rate_x_qty">Rate × Quantity</option>
+                                            </select>
+                                        </div>
+                                        <template x-if="line.calculation_type === 'rate_x_qty'">
+                                            <div class="col-span-7 flex items-center gap-1.5">
+                                                <input type="number" step="0.01" min="0" x-model.number="line.rate" @input="schedulePreview()" :disabled="locked" placeholder="Rate"
+                                                    class="w-1/2 rounded-md border border-slate-300 px-2 py-1 text-xs tabular-nums disabled:bg-slate-100">
+                                                <span class="text-slate-400 text-xs">×</span>
+                                                <input type="number" step="0.5" min="0" x-model.number="line.quantity" @input="schedulePreview()" :disabled="locked" placeholder="Qty"
+                                                    class="w-1/2 rounded-md border border-slate-300 px-2 py-1 text-xs tabular-nums disabled:bg-slate-100">
+                                            </div>
+                                        </template>
+                                        <template x-if="line.calculation_type !== 'rate_x_qty'">
+                                            <div class="col-span-7 flex items-center gap-1.5">
+                                                <input type="number" step="0.01" min="0" x-model.number="line.rate" @input="schedulePreview()" :disabled="locked"
+                                                    class="w-full rounded-md border border-slate-300 px-2 py-1 text-xs tabular-nums disabled:bg-slate-100">
+                                                <span class="text-[11px] font-semibold text-slate-500 shrink-0" x-text="line.calculation_type.startsWith('percentage_') ? '%' : 'ZMW'"></span>
+                                            </div>
+                                        </template>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 pt-2 border-t border-slate-100 text-[11px]">
+                                        <label class="inline-flex items-center gap-1.5 cursor-pointer" :class="!line.consent_signed ? 'text-amber-800 font-semibold' : 'text-slate-600'">
+                                            <input type="checkbox" x-model="line.consent_signed" @change="schedulePreview()" :disabled="locked" class="rounded border-slate-300 text-teal-600">
+                                            <span>ECA s.68 written consent on file</span>
+                                        </label>
+                                        <template x-if="!locked">
+                                            <label class="inline-flex items-center gap-1.5 cursor-pointer ml-auto text-teal-700 font-medium">
+                                                <input type="checkbox" x-model="line.save_to_contract" class="rounded border-teal-400 text-teal-600">
+                                                <span>Also save to contract</span>
+                                            </label>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Sticky Live Summary Footer --}}
+                <div class="border-t border-slate-200 bg-slate-50 px-6 py-4 shrink-0">
+                    <div class="grid grid-cols-4 gap-3 mb-3 text-center">
+                        <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
+                            <div class="text-[10px] uppercase font-semibold text-slate-500">Gross</div>
+                            <div class="text-xs font-bold text-slate-900 tabular-nums" x-text="'K ' + fmt(preview.gross_pay)"></div>
+                        </div>
+                        <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
+                            <div class="text-[10px] uppercase font-semibold text-slate-500">Taxable</div>
+                            <div class="text-xs font-bold text-slate-900 tabular-nums" x-text="'K ' + fmt(preview.taxable_pay)"></div>
+                        </div>
+                        <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
+                            <div class="text-[10px] uppercase font-semibold text-slate-500">Total Ded.</div>
+                            <div class="text-xs font-bold text-rose-700 tabular-nums" x-text="'K ' + fmt(preview.total_deductions)"></div>
+                        </div>
+                        <div class="bg-teal-50 rounded-lg border border-teal-200 px-2 py-1.5">
+                            <div class="text-[10px] uppercase font-semibold text-teal-700">Net Pay</div>
+                            <div class="text-sm font-extrabold text-teal-800 tabular-nums" x-text="'K ' + fmt(preview.net_pay)"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="text-[11px] text-slate-500">
+                            <span x-show="previewing" class="text-teal-700 font-medium">Calculating ZRA / NAPSA / NHIMA...</span>
+                            <template x-if="!previewing && !locked">
+                                <button type="button" @click="resetToContract()" class="text-slate-600 hover:text-slate-900 underline font-medium">Reset to Contract Defaults</button>
+                            </template>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="close()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">
+                                Close
+                            </button>
+                            <template x-if="!locked">
+                                <button type="button" @click="save()" :disabled="saving"
+                                    class="px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold disabled:opacity-50">
+                                    <span x-show="!saving">Save & Recalculate</span>
+                                    <span x-show="saving">Saving...</span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+        </div>
+    </div>
 </div>
+
+<script>
+function payrollDrawer(config) {
+    let uidCounter = 1;
+    const tagLines = (lines) => (lines || []).map(l => ({
+        _uid: uidCounter++,
+        pay_component_id: l.pay_component_id ?? null,
+        category: l.category || 'earning',
+        code: l.code ?? null,
+        name: l.name || '',
+        calculation_type: l.calculation_type || 'fixed',
+        rate: Number(l.rate ?? 0),
+        quantity: Number(l.quantity ?? 1),
+        amount: Number(l.amount ?? 0),
+        is_taxable: l.is_taxable !== undefined ? Boolean(l.is_taxable) : true,
+        is_pro_rata: Boolean(l.is_pro_rata),
+        consent_signed: l.consent_signed !== undefined ? Boolean(l.consent_signed) : true,
+        source: l.source || 'one_off',
+        save_to_contract: Boolean(l.save_to_contract),
+        notes: l.notes ?? null,
+    }));
+
+    return {
+        items: config.items,
+        itemOrder: config.itemOrder,
+        components: config.components,
+        locked: config.locked,
+        csrf: config.csrf,
+        isOpen: false,
+        activeId: null,
+        activeItem: null,
+        form: {
+            working_days_in_month: 22,
+            unpaid_leave_days: 0,
+            overtime_normal_hours: 0,
+            overtime_holiday_hours: 0,
+            lines: [],
+        },
+        preview: {
+            basic_salary: 0,
+            overtime_pay: 0,
+            gross_pay: 0,
+            taxable_pay: 0,
+            paye: 0,
+            napsa_employee: 0,
+            nhima_employee: 0,
+            voluntary_deductions_total: 0,
+            total_deductions: 0,
+            net_pay: 0,
+            voluntary_ratio: 0,
+            computed_lines: [],
+            warnings: [],
+        },
+        selectedEarningComponentId: '',
+        selectedDeductionComponentId: '',
+        previewTimer: null,
+        previewing: false,
+        saving: false,
+        errorMessage: '',
+
+        open(itemId) {
+            const item = this.items[itemId];
+            if (!item) return;
+            this.activeId = itemId;
+            this.activeItem = item;
+            this.errorMessage = '';
+            this.selectedEarningComponentId = '';
+            this.selectedDeductionComponentId = '';
+
+            this.form = {
+                working_days_in_month: item.working_days_in_month || 22,
+                unpaid_leave_days: Number(item.unpaid_leave_days || 0),
+                overtime_normal_hours: Number(item.overtime_normal_hours || 0),
+                overtime_holiday_hours: Number(item.overtime_holiday_hours || 0),
+                lines: tagLines(item.lines),
+            };
+
+            this.preview = {
+                basic_salary: Number(item.basic_salary || 0),
+                overtime_pay: Number(item.overtime_pay || 0),
+                gross_pay: Number(item.gross_pay || 0),
+                taxable_pay: Number(item.taxable_pay || 0),
+                paye: Number(item.paye || 0),
+                napsa_employee: Number(item.napsa_employee || 0),
+                nhima_employee: Number(item.nhima_employee || 0),
+                voluntary_deductions_total: Number(item.voluntary_deductions_total || 0),
+                total_deductions: Number(item.total_deductions || 0),
+                net_pay: Number(item.net_pay || 0),
+                voluntary_ratio: item.gross_pay > 0 ? Math.round((item.voluntary_deductions_total / item.gross_pay) * 1000) / 10 : 0,
+                computed_lines: [],
+                warnings: [],
+            };
+
+            this.isOpen = true;
+            this.runPreview();
+        },
+
+        close() {
+            this.isOpen = false;
+        },
+
+        canPrev() {
+            return this.itemOrder.indexOf(this.activeId) > 0;
+        },
+
+        canNext() {
+            const idx = this.itemOrder.indexOf(this.activeId);
+            return idx >= 0 && idx < this.itemOrder.length - 1;
+        },
+
+        navigate(delta) {
+            const idx = this.itemOrder.indexOf(this.activeId);
+            const nextId = this.itemOrder[idx + delta];
+            if (nextId !== undefined) this.open(nextId);
+        },
+
+        earningComponents() {
+            return this.components.filter(c => c.category === 'earning');
+        },
+
+        deductionComponents() {
+            return this.components.filter(c => c.category === 'deduction');
+        },
+
+        earningLines() {
+            return this.form.lines.filter(l => l.category === 'earning');
+        },
+
+        deductionLines() {
+            return this.form.lines.filter(l => l.category === 'deduction');
+        },
+
+        addComponentLine(category) {
+            const selected = category === 'earning' ? this.selectedEarningComponentId : this.selectedDeductionComponentId;
+            if (!selected) return;
+
+            if (selected === '__custom__') {
+                this.form.lines.push({
+                    _uid: uidCounter++,
+                    pay_component_id: null,
+                    category,
+                    code: null,
+                    name: category === 'earning' ? 'Custom Allowance' : 'Custom Deduction',
+                    calculation_type: 'fixed',
+                    rate: 0,
+                    quantity: 1,
+                    amount: 0,
+                    is_taxable: category === 'earning',
+                    is_pro_rata: false,
+                    consent_signed: true,
+                    source: 'one_off',
+                    save_to_contract: false,
+                    notes: null,
+                });
+            } else {
+                const comp = this.components.find(c => String(c.id) === String(selected));
+                if (comp) {
+                    this.form.lines.push({
+                        _uid: uidCounter++,
+                        pay_component_id: comp.id,
+                        category: comp.category,
+                        code: comp.code,
+                        name: comp.name,
+                        calculation_type: comp.calculation_type,
+                        rate: Number(comp.default_value || 0),
+                        quantity: 1,
+                        amount: 0,
+                        is_taxable: Boolean(comp.is_taxable),
+                        is_pro_rata: Boolean(comp.is_pro_rata),
+                        consent_signed: true,
+                        source: 'one_off',
+                        save_to_contract: false,
+                        notes: null,
+                    });
+                }
+            }
+
+            if (category === 'earning') this.selectedEarningComponentId = '';
+            else this.selectedDeductionComponentId = '';
+
+            this.schedulePreview();
+        },
+
+        removeLine(index) {
+            this.form.lines.splice(index, 1);
+            this.schedulePreview();
+        },
+
+        resetToContract() {
+            if (!this.activeItem) return;
+            this.form.unpaid_leave_days = 0;
+            this.form.overtime_normal_hours = 0;
+            this.form.overtime_holiday_hours = 0;
+            this.form.lines = tagLines(this.activeItem.default_lines);
+            this.runPreview();
+        },
+
+        lineComputedAmount(line) {
+            const contractBasic = Number(this.activeItem?.contract_basic || 0);
+            const workDays = Math.max(1, Number(this.form.working_days_in_month || 22));
+            const unpaid = Math.max(0, Number(this.form.unpaid_leave_days || 0));
+            const proRata = Math.max(0, (workDays - unpaid) / workDays);
+            const effBasic = contractBasic * proRata;
+            const rate = Math.max(0, Number(line.rate || 0));
+            const qty = Math.max(0, Number(line.quantity || 1));
+
+            if (line.category === 'earning') {
+                let raw = rate;
+                if (line.calculation_type === 'percentage_basic' || line.calculation_type === 'percentage_gross') {
+                    raw = contractBasic * (rate / 100);
+                } else if (line.calculation_type === 'rate_x_qty') {
+                    raw = rate * qty;
+                }
+                return line.is_pro_rata ? raw * proRata : raw;
+            } else {
+                if (line.calculation_type === 'percentage_basic') return effBasic * (rate / 100);
+                if (line.calculation_type === 'percentage_gross') return Number(this.preview.gross_pay || 0) * (rate / 100);
+                if (line.calculation_type === 'rate_x_qty') return rate * qty;
+                return rate;
+            }
+        },
+
+        schedulePreview() {
+            clearTimeout(this.previewTimer);
+            this.previewTimer = setTimeout(() => this.runPreview(), 220);
+        },
+
+        buildPayload() {
+            return {
+                working_days_in_month: Number(this.form.working_days_in_month || 22),
+                unpaid_leave_days: Math.max(0, Number(this.form.unpaid_leave_days || 0)),
+                overtime_normal_hours: Math.max(0, Number(this.form.overtime_normal_hours || 0)),
+                overtime_holiday_hours: Math.max(0, Number(this.form.overtime_holiday_hours || 0)),
+                lines: this.form.lines
+                    .filter(l => (l.name || '').trim() !== '')
+                    .map(l => ({
+                        pay_component_id: l.pay_component_id || null,
+                        category: l.category,
+                        code: l.code || null,
+                        name: (l.name || '').trim(),
+                        calculation_type: l.calculation_type,
+                        rate: Math.max(0, Number(l.rate || 0)),
+                        quantity: Math.max(0, Number(l.quantity || 1)),
+                        is_taxable: Boolean(l.is_taxable),
+                        is_pro_rata: Boolean(l.is_pro_rata),
+                        consent_signed: Boolean(l.consent_signed),
+                        source: l.source || 'one_off',
+                        save_to_contract: Boolean(l.save_to_contract),
+                        notes: l.notes || null,
+                    })),
+            };
+        },
+
+        async runPreview() {
+            if (!this.activeItem) return;
+            this.previewing = true;
+            try {
+                const res = await fetch(this.activeItem.preview_url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.csrf,
+                    },
+                    body: JSON.stringify(this.buildPayload()),
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    this.preview = data;
+                }
+            } catch (e) {
+                // ignore transient network errors during typing
+            } finally {
+                this.previewing = false;
+            }
+        },
+
+        async save() {
+            if (!this.activeItem || this.locked) return;
+            this.saving = true;
+            this.errorMessage = '';
+            try {
+                const res = await fetch(this.activeItem.update_url, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.csrf,
+                    },
+                    body: JSON.stringify(this.buildPayload()),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    this.errorMessage = data.message || 'Please check your entries and try again.';
+                    return;
+                }
+                window.location.reload();
+            } catch (e) {
+                this.errorMessage = 'Network error while saving adjustments.';
+            } finally {
+                this.saving = false;
+            }
+        },
+
+        fmt(val) {
+            return Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        },
+    };
+}
+</script>
 @endsection

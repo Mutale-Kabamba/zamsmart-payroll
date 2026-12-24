@@ -4,27 +4,37 @@ namespace App\Http\Controllers;
 
 use App\Models\Employee;
 use App\Models\EmployeeContract;
+use App\Models\PayComponent;
 use App\Models\User;
+use App\Services\EmployeeDocumentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class EmployeeController extends Controller
 {
+    public function __construct(
+        private readonly EmployeeDocumentService $documentService,
+    ) {}
+
     public function index(): View
     {
-        $employees = Employee::with('activeContract')->orderBy('staff_no')->get();
+        $employees = Employee::with(['activeContract', 'documents'])->orderBy('staff_no')->get();
 
         return view('admin.employees.index', compact('employees'));
     }
 
     public function create(): View
     {
+        PayComponent::ensureDefaultsSeeded();
+
         return view('admin.employees.form', [
             'employee' => new Employee(['status' => 'active', 'payment_method' => 'bank', 'job_category' => 'general']),
             'contract' => new EmployeeContract(['contract_type' => 'permanent', 'gratuity_rate' => 0]),
+            'payComponents' => PayComponent::active()->get(),
         ]);
     }
 
@@ -70,18 +80,23 @@ class EmployeeController extends Controller
             ]);
 
             $this->saveContract($employee, $data);
+
+            // Auto-assign all active required onboarding document prompts
+            $this->documentService->assignRequiredDocuments($employee, Auth::user());
         });
 
-        return redirect()->route('employees.index')->with('success', 'Employee and contract saved successfully.');
+        return redirect()->route('employees.index')->with('success', 'Employee, contract, and required document prompts saved successfully.');
     }
 
     public function edit(Employee $employee): View
     {
+        PayComponent::ensureDefaultsSeeded();
         $employee->load('activeContract');
 
         return view('admin.employees.form', [
             'employee' => $employee,
             'contract' => $employee->activeContract ?? new EmployeeContract(['contract_type' => 'permanent']),
+            'payComponents' => PayComponent::active()->get(),
         ]);
     }
 
@@ -132,28 +147,95 @@ class EmployeeController extends Controller
 
     private function saveContract(Employee $employee, array $data): void
     {
+        $basicSalary = (float) $data['basic_salary'];
+
+        $recurringEarnings = [];
+        if (array_key_exists('recurring_earnings', $data) && is_array($data['recurring_earnings'])) {
+            foreach ($data['recurring_earnings'] as $e) {
+                $name = trim((string) ($e['name'] ?? ''));
+                $rate = (float) ($e['rate'] ?? 0);
+                if ($name === '' || $rate <= 0) {
+                    continue;
+                }
+                $calcType = $e['calculation_type'] ?? 'fixed';
+                $qty = max(0.0, (float) ($e['quantity'] ?? 1));
+                $amount = match ($calcType) {
+                    'percentage_basic', 'percentage_gross' => round($basicSalary * ($rate / 100), 2),
+                    'rate_x_qty' => round($rate * $qty, 2),
+                    default => round($rate, 2),
+                };
+                $recurringEarnings[] = [
+                    'pay_component_id' => ! empty($e['pay_component_id']) ? (int) $e['pay_component_id'] : null,
+                    'code' => ! empty($e['code']) ? strtoupper(trim((string) $e['code'])) : null,
+                    'name' => $name,
+                    'calculation_type' => $calcType,
+                    'rate' => $rate,
+                    'quantity' => $qty,
+                    'amount' => $amount,
+                    'is_taxable' => (bool) ($e['is_taxable'] ?? true),
+                    'is_pro_rata' => (bool) ($e['is_pro_rata'] ?? false),
+                ];
+            }
+        }
+
         $deductions = [];
-        if (! empty($data['deduction_name']) && (float) ($data['deduction_amount'] ?? 0) > 0) {
+        if (array_key_exists('recurring_deductions', $data) && is_array($data['recurring_deductions'])) {
+            foreach ($data['recurring_deductions'] as $d) {
+                $name = trim((string) ($d['name'] ?? ''));
+                $rate = (float) ($d['rate'] ?? $d['amount'] ?? 0);
+                if ($name === '' || $rate <= 0) {
+                    continue;
+                }
+                $calcType = $d['calculation_type'] ?? 'fixed';
+                $qty = max(0.0, (float) ($d['quantity'] ?? 1));
+                $amount = match ($calcType) {
+                    'percentage_basic', 'percentage_gross' => round($basicSalary * ($rate / 100), 2),
+                    'rate_x_qty' => round($rate * $qty, 2),
+                    default => round($rate, 2),
+                };
+                $deductions[] = [
+                    'pay_component_id' => ! empty($d['pay_component_id']) ? (int) $d['pay_component_id'] : null,
+                    'code' => ! empty($d['code']) ? strtoupper(trim((string) $d['code'])) : null,
+                    'name' => $name,
+                    'calculation_type' => $calcType,
+                    'rate' => $rate,
+                    'quantity' => $qty,
+                    'amount' => $amount,
+                    'consent_signed' => (bool) ($d['consent_signed'] ?? false),
+                ];
+            }
+        } elseif (! empty($data['deduction_name']) && (float) ($data['deduction_amount'] ?? 0) > 0) {
             $deductions[] = [
                 'name' => $data['deduction_name'],
+                'calculation_type' => 'fixed',
+                'rate' => (float) $data['deduction_amount'],
+                'quantity' => 1,
                 'amount' => (float) $data['deduction_amount'],
                 'consent_signed' => (bool) ($data['deduction_consent'] ?? false),
             ];
         }
 
+        $otherTaxable = ! empty($recurringEarnings)
+            ? round(collect($recurringEarnings)->where('is_taxable', true)->sum('amount'), 2)
+            : (float) ($data['other_taxable_allowances'] ?? 0);
+        $nonTaxable = ! empty($recurringEarnings)
+            ? round(collect($recurringEarnings)->where('is_taxable', false)->sum('amount'), 2)
+            : (float) ($data['non_taxable_allowances'] ?? 0);
+
         EmployeeContract::updateOrCreate(
             ['employee_id' => $employee->id, 'is_active' => true],
             [
                 'contract_type' => $data['contract_type'],
-                'basic_salary' => $data['basic_salary'],
+                'basic_salary' => $basicSalary,
                 'housing_allowance' => $data['housing_allowance'] ?? 0,
                 'transport_allowance' => $data['transport_allowance'] ?? 0,
-                'other_taxable_allowances' => $data['other_taxable_allowances'] ?? 0,
-                'non_taxable_allowances' => $data['non_taxable_allowances'] ?? 0,
+                'other_taxable_allowances' => $otherTaxable,
+                'non_taxable_allowances' => $nonTaxable,
+                'recurring_earnings' => $recurringEarnings,
                 'gratuity_rate' => $data['contract_type'] === 'fixed_term' ? ((float) ($data['gratuity_percent'] ?? 25) / 100) : 0,
                 'recurring_deductions' => $deductions,
                 'start_date' => $data['contract_start_date'] ?? $data['hire_date'],
-                'end_date' => $data['contract_end_date'] ?: null,
+                'end_date' => ! empty($data['contract_end_date']) ? $data['contract_end_date'] : null,
                 'is_active' => true,
             ]
         );
@@ -196,6 +278,23 @@ class EmployeeController extends Controller
             'deduction_name' => ['nullable', 'string', 'max:100'],
             'deduction_amount' => ['nullable', 'numeric', 'min:0'],
             'deduction_consent' => ['nullable', 'boolean'],
+            'recurring_earnings' => ['nullable', 'array'],
+            'recurring_earnings.*.pay_component_id' => ['nullable', 'integer'],
+            'recurring_earnings.*.code' => ['nullable', 'string', 'max:50'],
+            'recurring_earnings.*.name' => ['nullable', 'string', 'max:120'],
+            'recurring_earnings.*.calculation_type' => ['nullable', 'in:fixed,percentage_basic,percentage_gross,rate_x_qty'],
+            'recurring_earnings.*.rate' => ['nullable', 'numeric', 'min:0'],
+            'recurring_earnings.*.quantity' => ['nullable', 'numeric', 'min:0'],
+            'recurring_earnings.*.is_taxable' => ['nullable', 'boolean'],
+            'recurring_earnings.*.is_pro_rata' => ['nullable', 'boolean'],
+            'recurring_deductions' => ['nullable', 'array'],
+            'recurring_deductions.*.pay_component_id' => ['nullable', 'integer'],
+            'recurring_deductions.*.code' => ['nullable', 'string', 'max:50'],
+            'recurring_deductions.*.name' => ['nullable', 'string', 'max:120'],
+            'recurring_deductions.*.calculation_type' => ['nullable', 'in:fixed,percentage_basic,percentage_gross,rate_x_qty'],
+            'recurring_deductions.*.rate' => ['nullable', 'numeric', 'min:0'],
+            'recurring_deductions.*.quantity' => ['nullable', 'numeric', 'min:0'],
+            'recurring_deductions.*.consent_signed' => ['nullable', 'boolean'],
         ]);
     }
 }

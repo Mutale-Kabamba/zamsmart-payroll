@@ -3,9 +3,11 @@
 namespace Database\Seeders;
 
 use App\Models\CompanyProfile;
+use App\Models\DocumentRequirement;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Models\LeaveRequest;
+use App\Models\PayComponent;
 use App\Models\StatutoryRuleVersion;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -41,6 +43,14 @@ class DatabaseSeeder extends Seeder
                 'bank_account_no' => '0123456789012',
             ]
         );
+
+        foreach (PayComponent::defaultCatalog() as $component) {
+            PayComponent::updateOrCreate(['code' => $component['code']], $component);
+        }
+
+        foreach (DocumentRequirement::defaultCatalog() as $req) {
+            DocumentRequirement::updateOrCreate(['code' => $req['code']], $req);
+        }
 
         StatutoryRuleVersion::updateOrCreate(
             ['name' => 'Zambia Statutory Rules 2025/2026'],

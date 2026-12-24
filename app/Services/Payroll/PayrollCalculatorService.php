@@ -4,10 +4,141 @@ namespace App\Services\Payroll;
 
 use App\Models\CompanyProfile;
 use App\Models\EmployeeContract;
+use App\Models\PayComponent;
 use App\Models\StatutoryRuleVersion;
 
 class PayrollCalculatorService
 {
+    /**
+     * Build the starting itemized earning & deduction lines from an employee's active contract.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function buildDefaultLines(EmployeeContract $contract): array
+    {
+        $componentsByCode = PayComponent::query()->get()->keyBy('code');
+        $lines = [];
+
+        if ((float) $contract->housing_allowance > 0) {
+            $comp = $componentsByCode->get('HOUSING');
+            $lines[] = [
+                'pay_component_id' => $comp?->id,
+                'category' => 'earning',
+                'code' => 'HOUSING',
+                'name' => $comp?->name ?? 'Housing Allowance',
+                'calculation_type' => 'fixed',
+                'rate' => (float) $contract->housing_allowance,
+                'quantity' => 1,
+                'is_taxable' => true,
+                'is_pro_rata' => true,
+                'consent_signed' => true,
+                'source' => 'contract',
+                'save_to_contract' => false,
+                'notes' => null,
+            ];
+        }
+
+        if ((float) $contract->transport_allowance > 0) {
+            $comp = $componentsByCode->get('TRANSPORT');
+            $lines[] = [
+                'pay_component_id' => $comp?->id,
+                'category' => 'earning',
+                'code' => 'TRANSPORT',
+                'name' => $comp?->name ?? 'Transport Allowance',
+                'calculation_type' => 'fixed',
+                'rate' => (float) $contract->transport_allowance,
+                'quantity' => 1,
+                'is_taxable' => true,
+                'is_pro_rata' => true,
+                'consent_signed' => true,
+                'source' => 'contract',
+                'save_to_contract' => false,
+                'notes' => null,
+            ];
+        }
+
+        $recurringEarnings = $contract->recurring_earnings ?? [];
+        if (! empty($recurringEarnings)) {
+            foreach ($recurringEarnings as $earning) {
+                $code = $earning['code'] ?? null;
+                $comp = $code ? $componentsByCode->get($code) : null;
+                $lines[] = [
+                    'pay_component_id' => $earning['pay_component_id'] ?? $comp?->id,
+                    'category' => 'earning',
+                    'code' => $code,
+                    'name' => $earning['name'] ?? ($comp?->name ?? 'Allowance'),
+                    'calculation_type' => $earning['calculation_type'] ?? 'fixed',
+                    'rate' => (float) ($earning['rate'] ?? $earning['amount'] ?? 0),
+                    'quantity' => (float) ($earning['quantity'] ?? 1),
+                    'is_taxable' => (bool) ($earning['is_taxable'] ?? true),
+                    'is_pro_rata' => (bool) ($earning['is_pro_rata'] ?? false),
+                    'consent_signed' => true,
+                    'source' => 'contract',
+                    'save_to_contract' => false,
+                    'notes' => $earning['notes'] ?? null,
+                ];
+            }
+        } else {
+            if ((float) $contract->other_taxable_allowances > 0) {
+                $lines[] = [
+                    'pay_component_id' => null,
+                    'category' => 'earning',
+                    'code' => 'OTHER_TAXABLE',
+                    'name' => 'Other Taxable Allowances',
+                    'calculation_type' => 'fixed',
+                    'rate' => (float) $contract->other_taxable_allowances,
+                    'quantity' => 1,
+                    'is_taxable' => true,
+                    'is_pro_rata' => true,
+                    'consent_signed' => true,
+                    'source' => 'contract',
+                    'save_to_contract' => false,
+                    'notes' => null,
+                ];
+            }
+
+            if ((float) $contract->non_taxable_allowances > 0) {
+                $lines[] = [
+                    'pay_component_id' => null,
+                    'category' => 'earning',
+                    'code' => 'NON_TAXABLE',
+                    'name' => 'Non-Taxable Allowances',
+                    'calculation_type' => 'fixed',
+                    'rate' => (float) $contract->non_taxable_allowances,
+                    'quantity' => 1,
+                    'is_taxable' => false,
+                    'is_pro_rata' => false,
+                    'consent_signed' => true,
+                    'source' => 'contract',
+                    'save_to_contract' => false,
+                    'notes' => null,
+                ];
+            }
+        }
+
+        foreach (($contract->recurring_deductions ?? []) as $ded) {
+            $code = $ded['code'] ?? null;
+            $comp = $code ? $componentsByCode->get($code) : null;
+            $lines[] = [
+                'pay_component_id' => $ded['pay_component_id'] ?? $comp?->id,
+                'category' => 'deduction',
+                'code' => $code,
+                'name' => $ded['name'] ?? ($comp?->name ?? 'Voluntary Deduction'),
+                'calculation_type' => $ded['calculation_type'] ?? 'fixed',
+                'rate' => (float) ($ded['rate'] ?? $ded['amount'] ?? 0),
+                'quantity' => (float) ($ded['quantity'] ?? 1),
+                'is_taxable' => false,
+                'is_pro_rata' => false,
+                'consent_signed' => (bool) ($ded['consent_signed'] ?? true),
+                'source' => 'contract',
+                'save_to_contract' => false,
+                'notes' => $ded['notes'] ?? null,
+            ];
+        }
+
+        return $lines;
+    }
+
     /**
      * Deterministic Zambian payroll calculation for a single employee.
      *
@@ -40,11 +171,93 @@ class PayrollCalculatorService
             2
         );
 
-        $housing = round((float) ($inputs['housing_allowance'] ?? $contract->housing_allowance) * $proRataFactor, 2);
-        $transport = round((float) ($inputs['transport_allowance'] ?? $contract->transport_allowance) * $proRataFactor, 2);
-        $otherTaxable = round((float) ($inputs['other_taxable_allowances'] ?? $contract->other_taxable_allowances) * $proRataFactor, 2);
-        $nonTaxable = round((float) ($inputs['non_taxable_allowances'] ?? $contract->non_taxable_allowances), 2);
-        $bonus = round(max(0.0, (float) ($inputs['bonus'] ?? 0)), 2);
+        $hasLines = array_key_exists('lines', $inputs) && is_array($inputs['lines']);
+        $computedLines = [];
+
+        if ($hasLines) {
+            $housing = 0.0;
+            $transport = 0.0;
+            $otherTaxable = 0.0;
+            $nonTaxable = 0.0;
+            $bonus = 0.0;
+
+            $rawDeductionLines = [];
+
+            foreach ($inputs['lines'] as $line) {
+                $category = ($line['category'] ?? 'earning') === 'deduction' ? 'deduction' : 'earning';
+                $name = trim((string) ($line['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+
+                $calcType = in_array($line['calculation_type'] ?? 'fixed', ['fixed', 'percentage_basic', 'percentage_gross', 'rate_x_qty'], true)
+                    ? $line['calculation_type']
+                    : 'fixed';
+                $rate = max(0.0, (float) ($line['rate'] ?? 0));
+                $quantity = max(0.0, (float) ($line['quantity'] ?? 1));
+                $isTaxable = $category === 'earning' ? (bool) ($line['is_taxable'] ?? true) : false;
+                $isProRata = $category === 'earning' ? (bool) ($line['is_pro_rata'] ?? false) : false;
+                $code = ! empty($line['code']) ? strtoupper(trim((string) $line['code'])) : null;
+
+                $normalized = [
+                    'pay_component_id' => ! empty($line['pay_component_id']) ? (int) $line['pay_component_id'] : null,
+                    'category' => $category,
+                    'code' => $code,
+                    'name' => $name,
+                    'calculation_type' => $calcType,
+                    'rate' => $rate,
+                    'quantity' => $calcType === 'rate_x_qty' ? $quantity : 1.0,
+                    'amount' => 0.0,
+                    'is_taxable' => $isTaxable,
+                    'is_pro_rata' => $isProRata,
+                    'consent_signed' => $category === 'deduction' ? (bool) ($line['consent_signed'] ?? true) : true,
+                    'source' => in_array($line['source'] ?? 'one_off', ['contract', 'one_off'], true) ? $line['source'] : 'one_off',
+                    'save_to_contract' => (bool) ($line['save_to_contract'] ?? false),
+                    'notes' => isset($line['notes']) && trim((string) $line['notes']) !== '' ? trim((string) $line['notes']) : null,
+                ];
+
+                if ($category === 'deduction') {
+                    $rawDeductionLines[] = $normalized;
+
+                    continue;
+                }
+
+                $rawAmount = match ($calcType) {
+                    'percentage_basic', 'percentage_gross' => $contractBasic * ($rate / 100.0),
+                    'rate_x_qty' => $rate * $normalized['quantity'],
+                    default => $rate,
+                };
+
+                $amount = round(max(0.0, $isProRata ? $rawAmount * $proRataFactor : $rawAmount), 2);
+                $normalized['amount'] = $amount;
+                $computedLines[] = $normalized;
+
+                if (! $isTaxable) {
+                    $nonTaxable += $amount;
+                } elseif ($code === 'HOUSING') {
+                    $housing += $amount;
+                } elseif ($code === 'TRANSPORT') {
+                    $transport += $amount;
+                } elseif ($code === 'BONUS') {
+                    $bonus += $amount;
+                } else {
+                    $otherTaxable += $amount;
+                }
+            }
+
+            $housing = round($housing, 2);
+            $transport = round($transport, 2);
+            $otherTaxable = round($otherTaxable, 2);
+            $nonTaxable = round($nonTaxable, 2);
+            $bonus = round($bonus, 2);
+        } else {
+            $housing = round((float) ($inputs['housing_allowance'] ?? $contract->housing_allowance) * $proRataFactor, 2);
+            $transport = round((float) ($inputs['transport_allowance'] ?? $contract->transport_allowance) * $proRataFactor, 2);
+            $otherTaxable = round((float) ($inputs['other_taxable_allowances'] ?? $contract->other_taxable_allowances) * $proRataFactor, 2);
+            $nonTaxable = round((float) ($inputs['non_taxable_allowances'] ?? $contract->non_taxable_allowances), 2);
+            $bonus = round(max(0.0, (float) ($inputs['bonus'] ?? 0)), 2);
+            $rawDeductionLines = [];
+        }
 
         $taxablePay = round($effectiveBasic + $overtimePay + $housing + $transport + $otherTaxable + $bonus, 2);
         $grossPay = round($taxablePay + $nonTaxable, 2);
@@ -79,7 +292,33 @@ class PayrollCalculatorService
             : 0.0;
 
         // 6. Voluntary / non-statutory deductions (Section 68 compliant)
-        $voluntaryDeductions = $inputs['voluntary_deductions'] ?? ($contract->recurring_deductions ?? []);
+        if ($hasLines) {
+            $voluntaryDeductions = [];
+            foreach ($rawDeductionLines as $ded) {
+                $amount = match ($ded['calculation_type']) {
+                    'percentage_basic' => $effectiveBasic * ($ded['rate'] / 100.0),
+                    'percentage_gross' => $grossPay * ($ded['rate'] / 100.0),
+                    'rate_x_qty' => $ded['rate'] * $ded['quantity'],
+                    default => $ded['rate'],
+                };
+                $ded['amount'] = round(max(0.0, $amount), 2);
+                $computedLines[] = $ded;
+
+                $voluntaryDeductions[] = [
+                    'pay_component_id' => $ded['pay_component_id'],
+                    'code' => $ded['code'],
+                    'name' => $ded['name'],
+                    'calculation_type' => $ded['calculation_type'],
+                    'rate' => $ded['rate'],
+                    'quantity' => $ded['quantity'],
+                    'amount' => $ded['amount'],
+                    'consent_signed' => $ded['consent_signed'],
+                ];
+            }
+        } else {
+            $voluntaryDeductions = $inputs['voluntary_deductions'] ?? ($contract->recurring_deductions ?? []);
+        }
+
         $voluntaryTotal = round(
             collect($voluntaryDeductions)->sum(fn ($d) => max(0.0, (float) ($d['amount'] ?? 0))),
             2
@@ -88,7 +327,7 @@ class PayrollCalculatorService
         $totalDeductions = round($paye + $napsaEmployee + $nhimaEmployee + $voluntaryTotal, 2);
         $netPay = round($grossPay - $totalDeductions, 2);
 
-        return [
+        $result = [
             'basic_salary' => $effectiveBasic,
             'pro_rata_factor' => round($proRataFactor, 4),
             'working_days_in_month' => $workingDays,
@@ -116,6 +355,12 @@ class PayrollCalculatorService
             'total_deductions' => $totalDeductions,
             'net_pay' => $netPay,
         ];
+
+        if ($hasLines) {
+            $result['computed_lines'] = $computedLines;
+        }
+
+        return $result;
     }
 
     /**

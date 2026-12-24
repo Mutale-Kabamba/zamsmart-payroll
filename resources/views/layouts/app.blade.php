@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'ZamSmart Payroll')</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
         body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         .tabular-nums { font-variant-numeric: tabular-nums; }
+        [x-cloak] { display: none !important; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
@@ -23,6 +26,7 @@
                     <div class="hidden md:flex items-center gap-1 text-sm font-medium">
                         <a href="{{ route('dashboard') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('dashboard') ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-100' }}">Dashboard</a>
                         <a href="{{ route('employees.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('employees.*') ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-100' }}">Employees</a>
+                        <a href="{{ route('documents.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('documents.*') ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-100' }}">Documents</a>
                         <a href="{{ route('payroll.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('payroll.*') ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-100' }}">Payroll Runs</a>
                         <a href="{{ route('leave.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('leave.*') ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-100' }}">Leave</a>
                         <a href="{{ route('settings.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('settings.*') ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-100' }}">Statutory & Settings</a>

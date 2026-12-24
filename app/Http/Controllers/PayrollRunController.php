@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\AnomalyFlag;
+use App\Models\PayComponent;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
+use App\Services\Payroll\PayrollCalculatorService;
 use App\Services\Payroll\PayrollRunService;
 use App\Services\Payroll\PayslipDeliveryService;
 use App\Services\Payroll\PayslipPdfService;
 use App\Services\Payroll\StatutoryExportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +25,7 @@ class PayrollRunController extends Controller
 {
     public function __construct(
         private readonly PayrollRunService $runService,
+        private readonly PayrollCalculatorService $calculatorService,
         private readonly PayslipPdfService $pdfService,
         private readonly PayslipDeliveryService $deliveryService,
         private readonly StatutoryExportService $exportService,
@@ -55,41 +59,168 @@ class PayrollRunController extends Controller
 
     public function show(PayrollRun $payrollRun): View
     {
+        PayComponent::ensureDefaultsSeeded();
+
         $payrollRun->load([
             'statutoryRuleVersion',
             'items.employee.activeContract',
+            'items.lines',
             'items.deliveries',
             'anomalyFlags.employee',
             'approver',
         ]);
 
         $whatsappLinks = [];
+        $drawerItems = [];
+        $rules = $payrollRun->statutoryRuleVersion;
+
         foreach ($payrollRun->items as $item) {
             $whatsappLinks[$item->id] = $this->deliveryService->buildWhatsAppShareUrl($item);
+
+            $contract = $item->employee->activeContract;
+            $contractBasic = (float) ($contract?->basic_salary ?? $item->basic_salary);
+            $hourlyRate = round($contractBasic / max(1.0, (float) $rules->standard_monthly_hours), 2);
+
+            $lines = $item->lines->isNotEmpty()
+                ? $item->lines->map(fn ($l) => [
+                    'pay_component_id' => $l->pay_component_id,
+                    'category' => $l->category,
+                    'code' => $l->code,
+                    'name' => $l->name,
+                    'calculation_type' => $l->calculation_type,
+                    'rate' => (float) $l->rate,
+                    'quantity' => (float) $l->quantity,
+                    'amount' => (float) $l->amount,
+                    'is_taxable' => (bool) $l->is_taxable,
+                    'is_pro_rata' => (bool) $l->is_pro_rata,
+                    'consent_signed' => (bool) $l->consent_signed,
+                    'source' => $l->source,
+                    'save_to_contract' => false,
+                    'notes' => $l->notes,
+                ])->values()->all()
+                : ($contract ? $this->calculatorService->buildDefaultLines($contract) : []);
+
+            $defaultLines = $contract ? $this->calculatorService->buildDefaultLines($contract) : [];
+
+            $drawerItems[$item->id] = [
+                'id' => $item->id,
+                'employee_name' => $item->employee->full_name,
+                'first_name' => $item->employee->first_name,
+                'staff_no' => $item->employee->staff_no,
+                'job_title' => $item->employee->job_title,
+                'contract_basic' => $contractBasic,
+                'hourly_rate' => $hourlyRate,
+                'ot_normal_mult' => (float) $rules->overtime_normal_multiplier,
+                'ot_holiday_mult' => (float) $rules->overtime_holiday_multiplier,
+                'working_days_in_month' => (int) $item->working_days_in_month,
+                'unpaid_leave_days' => (float) $item->unpaid_leave_days,
+                'overtime_normal_hours' => (float) $item->overtime_normal_hours,
+                'overtime_holiday_hours' => (float) $item->overtime_holiday_hours,
+                'overtime_pay' => (float) $item->overtime_pay,
+                'basic_salary' => (float) $item->basic_salary,
+                'gross_pay' => (float) $item->gross_pay,
+                'taxable_pay' => (float) $item->taxable_pay,
+                'paye' => (float) $item->paye,
+                'napsa_employee' => (float) $item->napsa_employee,
+                'nhima_employee' => (float) $item->nhima_employee,
+                'voluntary_deductions_total' => (float) $item->voluntary_deductions_total,
+                'total_deductions' => (float) $item->total_deductions,
+                'net_pay' => (float) $item->net_pay,
+                'lines' => $lines,
+                'default_lines' => $defaultLines,
+                'preview_url' => route('payroll.items.preview', $item),
+                'update_url' => route('payroll.items.update', $item),
+            ];
         }
+
+        $payComponents = PayComponent::active()->get()->map(fn (PayComponent $c) => [
+            'id' => $c->id,
+            'code' => $c->code,
+            'name' => $c->name,
+            'category' => $c->category,
+            'calculation_type' => $c->calculation_type,
+            'default_value' => (float) $c->default_value,
+            'is_taxable' => (bool) $c->is_taxable,
+            'is_pro_rata' => (bool) $c->is_pro_rata,
+            'requires_consent' => (bool) $c->requires_consent,
+        ])->values()->all();
 
         return view('admin.payroll.show', [
             'run' => $payrollRun,
             'whatsappLinks' => $whatsappLinks,
+            'drawerItems' => $drawerItems,
+            'payComponents' => $payComponents,
         ]);
     }
 
-    public function updateItem(Request $request, PayrollItem $payrollItem): RedirectResponse
+    public function previewItem(Request $request, PayrollItem $payrollItem): JsonResponse
     {
-        $data = $request->validate([
-            'unpaid_leave_days' => ['required', 'numeric', 'min:0', 'max:31'],
-            'overtime_normal_hours' => ['required', 'numeric', 'min:0', 'max:200'],
-            'overtime_holiday_hours' => ['required', 'numeric', 'min:0', 'max:200'],
-            'bonus' => ['required', 'numeric', 'min:0'],
-        ]);
+        $data = $this->validateItemPayload($request);
+        $preview = $this->runService->previewItem($payrollItem, $data);
+
+        return response()->json($preview);
+    }
+
+    public function updateItem(Request $request, PayrollItem $payrollItem): RedirectResponse|JsonResponse
+    {
+        $data = $this->validateItemPayload($request);
 
         try {
-            $this->runService->updateItem($payrollItem, $data);
+            $updated = $this->runService->updateItem($payrollItem, $data);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => "Recalculated {$payrollItem->employee->full_name} and re-ran smart anomaly checks.",
+                    'item' => $updated,
+                ]);
+            }
 
             return back()->with('success', "Recalculated {$payrollItem->employee->full_name} and re-ran smart anomaly checks.");
         } catch (Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
             return back()->withErrors(['item' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateItemPayload(Request $request): array
+    {
+        $rules = [
+            'working_days_in_month' => ['nullable', 'integer', 'min:1', 'max:31'],
+            'unpaid_leave_days' => ['required', 'numeric', 'min:0', 'max:31'],
+            'overtime_normal_hours' => ['required', 'numeric', 'min:0', 'max:200'],
+            'overtime_holiday_hours' => ['required', 'numeric', 'min:0', 'max:200'],
+            'bonus' => ['nullable', 'numeric', 'min:0'],
+            'lines' => ['nullable', 'array'],
+            'lines.*.pay_component_id' => ['nullable', 'integer', 'exists:pay_components,id'],
+            'lines.*.category' => ['required_with:lines', 'in:earning,deduction'],
+            'lines.*.code' => ['nullable', 'string', 'max:50'],
+            'lines.*.name' => ['required_with:lines', 'string', 'max:120'],
+            'lines.*.calculation_type' => ['required_with:lines', 'in:fixed,percentage_basic,percentage_gross,rate_x_qty'],
+            'lines.*.rate' => ['required_with:lines', 'numeric', 'min:0'],
+            'lines.*.quantity' => ['nullable', 'numeric', 'min:0'],
+            'lines.*.is_taxable' => ['nullable', 'boolean'],
+            'lines.*.is_pro_rata' => ['nullable', 'boolean'],
+            'lines.*.consent_signed' => ['nullable', 'boolean'],
+            'lines.*.source' => ['nullable', 'in:contract,one_off'],
+            'lines.*.save_to_contract' => ['nullable', 'boolean'],
+            'lines.*.notes' => ['nullable', 'string', 'max:255'],
+        ];
+
+        $validated = $request->validate($rules);
+
+        if ($request->has('lines')) {
+            $validated['lines'] = $validated['lines'] ?? [];
+        } else {
+            unset($validated['lines']);
+        }
+
+        return $validated;
     }
 
     public function resolveAnomaly(Request $request, AnomalyFlag $anomalyFlag): RedirectResponse

@@ -11,7 +11,7 @@ class PayslipPdfService
 {
     public function generate(PayrollItem $item, bool $force = false): string
     {
-        $item->loadMissing(['payrollRun.statutoryRuleVersion', 'employee.activeContract']);
+        $item->loadMissing(['payrollRun.statutoryRuleVersion', 'employee.activeContract', 'lines']);
 
         $relativePath = "payslips/{$item->payrollRun->period}/{$item->employee->staff_no}-{$item->payrollRun->period}.pdf";
 
