@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailPreviewController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeePortalController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PayrollRunController;
 use App\Http\Controllers\Platform\EmployerController as PlatformEmployerController;
 use App\Http\Controllers\Platform\StatutoryRuleController as PlatformStatutoryRuleController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SetPasswordController;
 use App\Http\Controllers\SettingsController;
@@ -48,19 +50,35 @@ Route::post('/register', [RegistrationController::class, 'store'])->name('regist
 Route::get('/set-password/{token}', [SetPasswordController::class, 'create'])->name('password.set');
 Route::post('/set-password', [SetPasswordController::class, 'store'])->name('password.set.store')->middleware('throttle:10,1');
 
+// Email verification: signed link from VerifyEmailMail (works signed out), plus inbox page / resend / fix typo
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->whereNumber('id')
+    ->name('verification.verify')
+    ->middleware('throttle:12,1');
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])->name('verification.send')->middleware('throttle:6,1');
+    Route::post('/email/change', [EmailVerificationController::class, 'changeEmail'])->name('verification.change-email')->middleware('throttle:6,1');
+});
+
 // Signed temporary download URL for zero-setup WhatsApp payslip links
 Route::get('/payslips/signed/{payrollItem}', [PayrollRunController::class, 'signedDownloadPayslip'])
     ->name('payslips.signed-download')
     ->middleware('signed');
 
-// Employer account status (pending / rejected / suspended)
-Route::middleware('auth')->group(function () {
+// Employer account status (pending / rejected / suspended) & User Profile (all roles)
+Route::middleware(['auth', 'email.verified'])->group(function () {
     Route::get('/account/status', [AccountStatusController::class, 'show'])->name('account.status');
     Route::post('/account/resubmit', [AccountStatusController::class, 'resubmit'])->name('account.resubmit');
+
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::get('/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
 });
 
 // ZamSmart Super Admin console: employer verification and national statutory rules only.
-Route::middleware(['auth', 'super_admin'])->prefix('platform')->name('platform.')->group(function () {
+Route::middleware(['auth', 'email.verified', 'super_admin'])->prefix('platform')->name('platform.')->group(function () {
     Route::get('/', fn () => redirect()->route('platform.employers.index'))->name('home');
     Route::get('/employers', [PlatformEmployerController::class, 'index'])->name('employers.index');
     Route::get('/employers/create', [PlatformEmployerController::class, 'create'])->name('employers.create');
@@ -78,7 +96,7 @@ Route::middleware(['auth', 'super_admin'])->prefix('platform')->name('platform.'
 });
 
 // Employer features: only for users of an approved employer (never the Super Admin).
-Route::middleware(['auth', 'company.approved'])->group(function () {
+Route::middleware(['auth', 'email.verified', 'company.approved'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/payslips/{payrollItem}/download', [PayrollRunController::class, 'downloadPayslip'])->name('payslips.download');
     Route::get('/documents/{employeeDocument}/download', [EmployeeDocumentController::class, 'download'])->name('documents.download');

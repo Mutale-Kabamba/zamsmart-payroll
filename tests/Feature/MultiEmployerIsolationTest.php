@@ -52,6 +52,7 @@ class MultiEmployerIsolationTest extends TestCase
             'name' => 'B Admin', 'email' => 'admin@second.example', 'password' => 'password',
             'role' => User::ROLE_ADMIN, 'company_profile_id' => $this->companyB->id,
         ]);
+        $this->adminB->markEmailAsVerified();
 
         Tenant::run($this->companyB, function () {
             $employee = Employee::create([

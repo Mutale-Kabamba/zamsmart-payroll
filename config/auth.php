@@ -122,4 +122,21 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification
+    |--------------------------------------------------------------------------
+    |
+    | When required, users must open the link emailed to them to confirm they
+    | own their email address before they can use ZamSmart Payroll. Employers
+    | who sign up are only sent to the Super Admin for verification once the
+    | address is confirmed. "expire" is how long a link stays valid (minutes).
+    |
+    */
+
+    'verification' => [
+        'required' => (bool) env('AUTH_EMAIL_VERIFICATION', true),
+        'expire' => (int) env('AUTH_VERIFICATION_EXPIRE', 60),
+    ],
+
 ];

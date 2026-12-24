@@ -309,13 +309,13 @@
                     @endforeach
                 </ol>
             </div>
-            <div class="bg-slate-50 border border-slate-200 p-8">
+            <div class="keep-left bg-slate-50 border border-slate-200 p-6 sm:p-8">
                 <h3 class="text-lg font-semibold text-navy-900">Default document checklist</h3>
                 <ul class="mt-6 divide-y divide-slate-200">
                     @foreach($documents as $i => $doc)
-                        <li class="flex items-center justify-between py-3">
-                            <span class="text-slate-700">{{ $doc }}</span>
-                            <span class="text-xs font-semibold uppercase tracking-wider {{ $i < 6 ? 'text-accent' : 'text-slate-400' }}">{{ $i < 6 ? 'Required' : 'Optional' }}</span>
+                        <li class="flex items-center justify-between gap-4 py-3">
+                            <span class="text-slate-700 text-left">{{ $doc }}</span>
+                            <span class="text-xs font-semibold uppercase tracking-wider shrink-0 {{ $i < 6 ? 'text-accent' : 'text-slate-400' }}">{{ $i < 6 ? 'Required' : 'Optional' }}</span>
                         </li>
                     @endforeach
                 </ul>

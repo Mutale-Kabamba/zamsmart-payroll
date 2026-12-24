@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Mail\VerifyEmailMail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,10 +12,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
-#[Fillable(['name', 'email', 'password', 'role', 'company_profile_id'])]
+#[Fillable(['name', 'email', 'phone', 'job_title', 'avatar_path', 'password', 'role', 'company_profile_id'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -55,9 +59,53 @@ class User extends Authenticatable
         return $this->hasOne(Employee::class);
     }
 
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+        $first = strtoupper(substr($parts[0] ?? 'U', 0, 1));
+        $last = count($parts) > 1 ? strtoupper(substr(end($parts), 0, 1)) : '';
+
+        return $first.$last;
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            self::ROLE_SUPER_ADMIN => 'Super Admin',
+            self::ROLE_ADMIN => 'Employer Admin',
+            default => 'Employee',
+        };
+    }
+
+    /** True when email verification is switched on and this user hasn't confirmed their address yet. */
+    public function needsEmailVerification(): bool
+    {
+        return (bool) config('auth.verification.required') && ! $this->hasVerifiedEmail();
+    }
+
+    /** Signed, expiring link that confirms this user's current email address. */
+    public function emailVerificationUrl(): string
+    {
+        return URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes((int) config('auth.verification.expire', 60)),
+            ['id' => $this->getKey(), 'hash' => sha1($this->getEmailForVerification())],
+        );
+    }
+
+    /** Sends the branded ZamSmart verification email (replaces Laravel's default notification). */
+    public function sendEmailVerificationNotification(): void
+    {
+        Mail::to($this->email)->send(new VerifyEmailMail($this, $this->emailVerificationUrl()));
+    }
+
     /** Where this user lands after signing in. */
     public function homeRoute(): string
     {
+        if ($this->needsEmailVerification()) {
+            return route('verification.notice');
+        }
+
         if ($this->isSuperAdmin()) {
             return route('platform.employers.index');
         }

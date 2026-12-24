@@ -36,6 +36,11 @@ class RegistrationController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
+        if ($user->needsEmailVerification()) {
+            return redirect()->route('verification.notice')
+                ->with('success', "Application saved. Confirm your email address to send it to ZamSmart for verification.");
+        }
+
         return redirect()->route('account.status')->with('success', 'Application submitted. We\'ll email you once your company is verified.');
     }
 }

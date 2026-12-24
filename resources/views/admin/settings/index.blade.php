@@ -29,6 +29,15 @@
                 <div><dt class="text-xs uppercase tracking-wide text-slate-500">Account</dt><dd class="font-medium text-slate-800 truncate">{{ $mailStatus['username'] ?: '—' }}</dd></div>
                 <div><dt class="text-xs uppercase tracking-wide text-slate-500">Sends as</dt><dd class="font-medium text-slate-800 truncate">{{ $mailStatus['from_name'] }} &lt;{{ $mailStatus['from_address'] ?: 'not set' }}&gt;</dd></div>
             </dl>
+            <p class="mt-3 text-sm text-slate-600">
+                <span class="font-medium text-slate-800">Email verification:</span>
+                @if($mailStatus['verification_required'])
+                    on — new sign-ups and changed email addresses must be confirmed with a link valid for {{ \App\Mail\VerifyEmailMail::expiryLabel($mailStatus['verification_expire']) }}.
+                @else
+                    off (<code class="text-xs bg-slate-100 px-1 rounded">AUTH_EMAIL_VERIFICATION=false</code>).
+                @endif
+                Portal logins you create for employees are trusted and don't need confirming.
+            </p>
 
             @if($mailStatus['mailer'] === 'smtp' && ! $mailStatus['is_configured'])
                 <p class="mt-4 text-sm text-rose-700">Set <code class="text-xs bg-rose-50 px-1 rounded">MAIL_USERNAME</code> (your Gmail address) and <code class="text-xs bg-rose-50 px-1 rounded">MAIL_PASSWORD</code> (a Gmail App Password) in <code class="text-xs bg-rose-50 px-1 rounded">.env</code>, then run <code class="text-xs bg-rose-50 px-1 rounded">php artisan config:clear</code>.</p>

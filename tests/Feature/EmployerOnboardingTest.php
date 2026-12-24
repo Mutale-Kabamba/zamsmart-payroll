@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\EmployerAwaitingVerificationMail;
 use App\Mail\EmployerInvitedMail;
 use App\Mail\EmployerStatusMail;
+use App\Mail\VerifyEmailMail;
 use App\Models\CompanyProfile;
 use App\Models\DocumentRequirement;
 use App\Models\PayComponent;
@@ -52,9 +53,19 @@ class EmployerOnboardingTest extends TestCase
         ], $overrides);
     }
 
+    /** Opens the confirmation link emailed to $email (the latest one sent). */
+    private function confirmEmail(string $email)
+    {
+        $mail = Mail::sent(VerifyEmailMail::class, fn ($m) => $m->hasTo($email))->last();
+        $this->assertNotNull($mail, "No verification email was sent to {$email}.");
+
+        return $this->get($mail->verifyUrl);
+    }
+
     private function signUp(): CompanyProfile
     {
-        $this->post(route('register.store'), $this->signUpPayload())->assertRedirect(route('account.status'));
+        $this->post(route('register.store'), $this->signUpPayload())->assertRedirect(route('verification.notice'));
+        $this->confirmEmail('natasha@lusakafresh.example')->assertRedirect(route('account.status'));
         $this->post(route('logout'));
 
         return CompanyProfile::where('name', 'Lusaka Fresh Foods Ltd')->firstOrFail();
@@ -62,7 +73,7 @@ class EmployerOnboardingTest extends TestCase
 
     public function test_employer_can_sign_up_and_waits_for_verification(): void
     {
-        $this->post(route('register.store'), $this->signUpPayload())->assertRedirect(route('account.status'));
+        $this->post(route('register.store'), $this->signUpPayload())->assertRedirect(route('verification.notice'));
 
         $company = CompanyProfile::where('name', 'Lusaka Fresh Foods Ltd')->firstOrFail();
         $this->assertSame(CompanyProfile::STATUS_PENDING, $company->status);
@@ -77,6 +88,19 @@ class EmployerOnboardingTest extends TestCase
         $this->assertSame(User::ROLE_ADMIN, $user->role);
         $this->assertSame($company->id, $user->company_profile_id);
 
+        $this->assertFalse($user->hasVerifiedEmail());
+
+        // Until the email is confirmed: only the inbox page, and nothing goes to the Super Admin yet.
+        Mail::assertSent(VerifyEmailMail::class, fn ($m) => $m->hasTo('natasha@lusakafresh.example'));
+        Mail::assertNotSent(EmployerStatusMail::class);
+        Mail::assertNotSent(EmployerAwaitingVerificationMail::class);
+        $this->get(route('verification.notice'))->assertOk()->assertSee('natasha@lusakafresh.example');
+        foreach (['account.status', 'dashboard', 'portal.index'] as $route) {
+            $this->get(route($route))->assertRedirect(route('verification.notice'));
+        }
+
+        $this->confirmEmail('natasha@lusakafresh.example')->assertRedirect(route('account.status'));
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
         Mail::assertSent(EmployerStatusMail::class, fn ($m) => $m->event === 'received' && $m->hasTo('natasha@lusakafresh.example'));
         Mail::assertSent(EmployerAwaitingVerificationMail::class, fn ($m) => $m->hasTo('superadmin@zamsmart.co.zm'));
 
@@ -209,6 +233,7 @@ class EmployerOnboardingTest extends TestCase
         ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticated();
+        $this->assertTrue(User::where('email', 'natasha@lusakafresh.example')->first()->hasVerifiedEmail(), 'Opening the emailed invite link confirms the address.');
         $this->post(route('logout'));
         $this->post(route('login.post'), ['email' => 'natasha@lusakafresh.example', 'password' => 'newpass123'])->assertRedirect(route('dashboard'));
     }

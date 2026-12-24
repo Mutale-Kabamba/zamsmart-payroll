@@ -12,7 +12,7 @@ class MailTestService
     /**
      * Summary of the active mail configuration, safe to show in the UI (no secrets).
      *
-     * @return array{mailer: string, host: ?string, port: mixed, username: ?string, from_address: ?string, from_name: ?string, is_gmail: bool, is_configured: bool}
+     * @return array{mailer: string, host: ?string, port: mixed, username: ?string, from_address: ?string, from_name: ?string, is_gmail: bool, is_configured: bool, verification_required: bool, verification_expire: int}
      */
     public function status(): array
     {
@@ -35,6 +35,8 @@ class MailTestService
             'from_name' => config('mail.from.name'),
             'is_gmail' => $mailer === 'smtp' && str_contains((string) $host, 'gmail.com'),
             'is_configured' => $isConfigured,
+            'verification_required' => (bool) config('auth.verification.required'),
+            'verification_expire' => (int) config('auth.verification.expire', 60),
         ];
     }
 

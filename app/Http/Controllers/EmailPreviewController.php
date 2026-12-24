@@ -6,6 +6,7 @@ use App\Support\Tenant;
 use App\Mail\DocumentRequestedMail;
 use App\Mail\PayslipMail;
 use App\Mail\TestMail;
+use App\Mail\VerifyEmailMail;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
 use App\Models\PayrollItem;
@@ -22,6 +23,7 @@ class EmailPreviewController extends Controller
         'payslip' => 'Payslip',
         'document-requested' => 'Document request',
         'test' => 'Test email',
+        'verify-email' => 'Email verification',
     ];
 
     public function show(string $template): Mailable
@@ -38,6 +40,7 @@ class EmailPreviewController extends Controller
             'payslip' => new PayslipMail($this->samplePayrollItem($employee), $company, 'preview.pdf'),
             'document-requested' => new DocumentRequestedMail($employee, $this->sampleDocuments(), $company),
             'test' => new TestMail($company),
+            'verify-email' => new VerifyEmailMail(auth()->user(), '#'),
             default => abort(404),
         };
     }

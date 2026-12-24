@@ -69,7 +69,10 @@
             <section class="bg-white border border-slate-200 p-6" x-data="{ mode: null }">
                 <h2 class="text-lg font-semibold text-navy-900">Decision</h2>
 
-                @if($employer->isPending() || $employer->isRejected())
+                @php($awaitingEmail = config('auth.verification.required') && $employer->admins->isNotEmpty() && $employer->admins->every(fn ($a) => ! $a->hasVerifiedEmail()))
+                @if(($employer->isPending() || $employer->isRejected()) && $awaitingEmail)
+                    <p class="mt-4 border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-800">The applicant hasn't confirmed their email address yet. You can approve once they do, or reject the application.</p>
+                @elseif($employer->isPending() || $employer->isRejected())
                     <form method="POST" action="{{ route('platform.employers.approve', $employer) }}" class="mt-4">
                         @csrf
                         <button class="w-full bg-emerald-600 py-2.5 font-semibold text-white hover:bg-emerald-700">Approve employer</button>
@@ -115,6 +118,11 @@
                     <div class="mt-3 text-sm">
                         <p class="font-semibold text-navy-900">{{ $admin->name }}</p>
                         <p class="text-slate-500">{{ $admin->email }}</p>
+                        @if($admin->hasVerifiedEmail())
+                            <p class="mt-1 text-xs font-semibold text-emerald-700">Email confirmed {{ $admin->email_verified_at->format('j M Y') }}</p>
+                        @else
+                            <p class="mt-1 text-xs font-semibold text-amber-700">Email not confirmed yet</p>
+                        @endif
                     </div>
                 @endforeach
                 @if($employer->isApproved() && $employer->admins->isNotEmpty())

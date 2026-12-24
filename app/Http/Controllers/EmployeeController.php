@@ -252,13 +252,17 @@ class EmployeeController extends Controller
             return $existing;
         }
 
-        return User::create([
+        $user = User::create([
             'name' => "{$data['first_name']} {$data['last_name']}",
             'email' => $data['email'],
             'password' => Hash::make('password'),
             'role' => User::ROLE_EMPLOYEE,
             'company_profile_id' => Tenant::id(),
         ]);
+        // The verified employer supplied this address, so the employee isn't asked to confirm it.
+        $user->markEmailAsVerified();
+
+        return $user;
     }
 
     private function validateEmployee(Request $request, ?int $ignoreId = null): array

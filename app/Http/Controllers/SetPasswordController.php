@@ -36,6 +36,8 @@ class SetPasswordController extends Controller
                 $user->forceFill([
                     'password' => $password,
                     'remember_token' => Str::random(60),
+                    // The link was emailed to this address, so opening it confirms ownership.
+                    'email_verified_at' => $user->email_verified_at ?? now(),
                 ])->save();
 
                 Auth::login($user);

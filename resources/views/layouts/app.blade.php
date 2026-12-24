@@ -48,19 +48,15 @@
                             box-shadow 200ms ease,
                             opacity 180ms ease;
             }
-            /* Subtle lift & tactile press for buttons and pill actions */
             main button:not(:disabled):hover,
-            main a[class*="px-"][class*="py-"]:hover,
-            nav button:hover {
+            main a[class*="px-"][class*="py-"]:hover {
                 transform: translateY(-1px);
                 box-shadow: 0 6px 14px -4px rgba(5, 33, 79, 0.22);
             }
             main button:not(:disabled):active,
-            main a[class*="px-"][class*="py-"]:active,
-            nav button:active {
+            main a[class*="px-"][class*="py-"]:active {
                 transform: translateY(0) scale(0.98);
             }
-            /* Smooth elevation on KPI cards and interactive cards */
             main .grid > .rounded-xl,
             main .grid > a.rounded-xl {
                 transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -73,7 +69,6 @@
                 box-shadow: 0 12px 24px -8px rgba(5, 33, 79, 0.14);
                 border-color: #7cc0ff;
             }
-            /* Smooth row highlight in tables */
             main tbody tr {
                 transition: background-color 150ms ease;
             }
@@ -110,108 +105,160 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans antialiased">
-    <nav class="bg-navy-900 text-white border-b border-white/10 sticky top-0 z-30 shadow-md shadow-navy-950/20" x-data="{ mobileOpen: false }" @click.outside="mobileOpen = false" @keydown.escape.window="mobileOpen = false">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 relative flex items-center justify-center md:justify-between">
-            <div class="flex items-center gap-8">
-                <a href="{{ auth()->user()->isAdmin() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
+<body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
+    @php
+        $user = auth()->user();
+        $navItems = $user->isAdmin()
+            ? [
+                ['route' => 'dashboard', 'pattern' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+                ['route' => 'employees.index', 'pattern' => 'employees.*', 'label' => 'Employees', 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
+                ['route' => 'documents.index', 'pattern' => 'documents.*', 'label' => 'Documents', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+                ['route' => 'payroll.index', 'pattern' => 'payroll.*', 'label' => 'Payroll Runs', 'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'],
+                ['route' => 'leave.index', 'pattern' => 'leave.*', 'label' => 'Leave', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                ['route' => 'settings.index', 'pattern' => 'settings.*', 'label' => 'Statutory & Settings', 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'],
+            ]
+            : [
+                ['route' => 'portal.index', 'pattern' => 'portal.*', 'label' => 'My Self-Service Portal', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+            ];
+    @endphp
+
+    <div class="min-h-screen flex flex-col md:flex-row">
+        {{-- Mobile Top Bar (opens left sidebar drawer) --}}
+        <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center shadow-md shadow-navy-950/20">
+            <a href="{{ $user->isAdmin() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
+                <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
+                <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
+            </a>
+            <button type="button" @click="sidebarOpen = true"
+                class="absolute left-4 inline-flex items-center justify-center p-2 rounded-lg border border-white/25 text-white hover:bg-white/10"
+                aria-label="Open menu">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <a href="{{ route('profile.show') }}" class="absolute right-4" title="My Profile">
+                @if($user->avatar_path)
+                    <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-8 w-8 rounded-full object-cover border border-accent">
+                @else
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent/25 border border-accent/60 text-xs font-bold text-white">{{ $user->initials() }}</span>
+                @endif
+            </a>
+        </header>
+
+        {{-- Mobile Sidebar Backdrop --}}
+        <div x-show="sidebarOpen" x-cloak
+             x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+             x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+             @click="sidebarOpen = false"
+             class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] md:hidden"></div>
+
+        {{-- Fixed Left Sidebar Navigation --}}
+        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
+               class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-gradient-to-b from-navy-950 via-navy-900 to-navy-950 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
+
+            {{-- Brand Header --}}
+            <div class="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
+                <a href="{{ $user->isAdmin() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
                     <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
                     <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
                 </a>
+                <button type="button" @click="sidebarOpen = false" class="md:hidden p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10" aria-label="Close menu">✕</button>
+            </div>
 
-                @if(auth()->user()->isAdmin())
-                    <div class="hidden md:flex items-center gap-1 text-sm font-medium">
-                        <a href="{{ route('dashboard') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('dashboard') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">Dashboard</a>
-                        <a href="{{ route('employees.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('employees.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">Employees</a>
-                        <a href="{{ route('documents.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('documents.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">Documents</a>
-                        <a href="{{ route('payroll.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('payroll.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">Payroll Runs</a>
-                        <a href="{{ route('leave.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('leave.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">Leave</a>
-                        <a href="{{ route('settings.index') }}" class="px-3 py-2 rounded-lg {{ request()->routeIs('settings.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">Statutory & Settings</a>
+            {{-- Company Subtitle --}}
+            @if($user->company)
+                <div class="px-5 py-3 border-b border-white/10 bg-white/[0.03]">
+                    <div class="text-[10px] uppercase tracking-widest text-accent-light font-semibold">Workspace</div>
+                    <div class="text-sm font-semibold text-white truncate mt-0.5">{{ $user->company->name }}</div>
+                </div>
+            @endif
+
+            {{-- Primary Navigation Links --}}
+            <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
+                <div class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">
+                    {{ $user->isAdmin() ? 'Management' : 'Self-Service' }}
+                </div>
+                @foreach($navItems as $item)
+                    @php $active = request()->routeIs($item['pattern']); @endphp
+                    <a href="{{ route($item['route']) }}"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ $active ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                        <svg class="w-4 h-4 shrink-0 {{ $active ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $item['icon'] }}"/>
+                        </svg>
+                        <span class="truncate">{{ $item['label'] }}</span>
+                    </a>
+                @endforeach
+
+                <div class="pt-4 px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">Account</div>
+                @php $profileActive = request()->routeIs('profile.*'); @endphp
+                <a href="{{ route('profile.show') }}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ $profileActive ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="w-4 h-4 shrink-0 {{ $profileActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                    <span>My Profile</span>
+                </a>
+            </nav>
+
+            {{-- Sidebar Footer: User Profile Card + Sign Out --}}
+            <div class="p-4 border-t border-white/10 bg-navy-950/60 shrink-0 space-y-3">
+                <a href="{{ route('profile.show') }}" class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/10 transition">
+                    @if($user->avatar_path)
+                        <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-9 w-9 rounded-full object-cover border border-accent shrink-0">
+                    @else
+                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent/25 border border-accent/60 text-xs font-bold text-white shrink-0">{{ $user->initials() }}</span>
+                    @endif
+                    <div class="min-w-0 flex-1">
+                        <div class="text-sm font-semibold text-white truncate leading-tight">{{ $user->name }}</div>
+                        <div class="text-[11px] text-accent-light uppercase tracking-wider truncate">{{ $user->roleLabel() }}</div>
                     </div>
-                @else
-                    <div class="hidden md:flex items-center gap-1 text-sm font-medium">
-                        <a href="{{ route('portal.index') }}" class="px-3 py-2 rounded-lg bg-white/15 text-accent-light font-semibold">My Self-Service Portal</a>
+                </a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="w-full px-3 py-2 rounded-lg border border-white/20 text-white/85 hover:bg-white hover:text-navy-900 text-xs font-semibold transition">
+                        Sign out
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        {{-- Right Main Workspace Column --}}
+        <div class="flex-1 flex flex-col min-w-0">
+            <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
+                @if(session('success'))
+                    <div class="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm font-medium text-center sm:text-left">
+                        {{ session('success') }}
                     </div>
                 @endif
-            </div>
 
-            <div class="flex items-center gap-3 text-sm absolute right-4 md:static">
-                <div class="text-right hidden md:block">
-                    <div class="font-semibold text-white leading-tight">{{ auth()->user()->name }}</div>
-                    <div class="text-[11px] text-accent-light uppercase tracking-wider">{{ auth()->user()->role }}</div>
+                @if($errors->any())
+                    <div class="mb-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-sm text-center sm:text-left">
+                        <ul class="list-disc pl-5 space-y-1 inline-block text-left">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @yield('content')
+            </main>
+
+            <footer class="border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-slate-500">
+                <div>ZamSmart Payroll & Payslip System • Zambia Employment Code Act No. 3 of 2019 • ZRA PAYE • NAPSA • NHIMA</div>
+                <div class="mt-1.5 space-x-3">
+                    <a href="{{ route('legal.terms') }}" class="hover:text-teal-700 hover:underline">Terms & Conditions</a>
+                    <span>·</span>
+                    <a href="{{ route('legal.privacy') }}" class="hover:text-teal-700 hover:underline">Privacy Policy</a>
+                    <span>·</span>
+                    <a href="{{ route('legal.data-policy') }}" class="hover:text-teal-700 hover:underline">Data Policy</a>
+                    <span>·</span>
+                    <a href="{{ route('legal.cookies') }}" class="hover:text-teal-700 hover:underline">Cookies</a>
+                    <span>·</span>
+                    <a href="{{ route('legal.dpa') }}" class="hover:text-teal-700 hover:underline">DPA</a>
                 </div>
-                <form method="POST" action="{{ route('logout') }}" class="hidden md:block">
-                    @csrf
-                    <button type="submit" class="px-3.5 py-1.5 rounded-lg border border-white/30 text-white/90 hover:bg-white hover:text-navy-900 font-semibold">Sign out</button>
-                </form>
-                <button type="button" @click="mobileOpen = !mobileOpen"
-                    class="md:hidden inline-flex items-center justify-center p-2 rounded-lg border border-white/30 text-white hover:bg-white/10"
-                    aria-label="Toggle menu">
-                    <svg x-show="!mobileOpen" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                    </svg>
-                    <svg x-show="mobileOpen" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
+            </footer>
         </div>
-
-        {{-- Centered Mobile Navigation Drawer --}}
-        <div x-show="mobileOpen" x-cloak x-transition class="md:hidden border-t border-white/10 bg-navy-950 px-4 py-4 text-center space-y-1.5">
-            @if(auth()->user()->isAdmin())
-                <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('dashboard') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10' }}">Dashboard</a>
-                <a href="{{ route('employees.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('employees.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10' }}">Employees</a>
-                <a href="{{ route('documents.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('documents.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10' }}">Documents</a>
-                <a href="{{ route('payroll.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('payroll.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10' }}">Payroll Runs</a>
-                <a href="{{ route('leave.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('leave.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10' }}">Leave</a>
-                <a href="{{ route('settings.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('settings.*') ? 'bg-white/15 text-accent-light font-semibold' : 'text-white/80 hover:bg-white/10' }}">Statutory & Settings</a>
-            @else
-                <a href="{{ route('portal.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold bg-white/15 text-accent-light">My Self-Service Portal</a>
-            @endif
-            <div class="pt-3 mt-2 border-t border-white/10 flex flex-col items-center gap-2">
-                <div class="text-xs text-white/60">{{ auth()->user()->name }} ({{ strtoupper(auth()->user()->role) }})</div>
-                <form method="POST" action="{{ route('logout') }}" class="w-full max-w-xs">
-                    @csrf
-                    <button type="submit" class="w-full px-3 py-2 rounded-lg border border-white/30 text-white hover:bg-white hover:text-navy-900 text-sm font-semibold">Sign out</button>
-                </form>
-            </div>
-        </div>
-    </nav>
-
-    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
-        @if(session('success'))
-            <div class="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm font-medium text-center sm:text-left">
-                {{ session('success') }}
-            </div>
-        @endif
-
-        @if($errors->any())
-            <div class="mb-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-sm text-center sm:text-left">
-                <ul class="list-disc pl-5 space-y-1 inline-block text-left">
-                    @foreach($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        @yield('content')
-    </main>
-
-    <footer class="border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-slate-500">
-        <div>ZamSmart Payroll & Payslip System • Zambia Employment Code Act No. 3 of 2019 • ZRA PAYE • NAPSA • NHIMA</div>
-        <div class="mt-1.5 space-x-3">
-            <a href="{{ route('legal.terms') }}" class="hover:text-teal-700 hover:underline">Terms & Conditions</a>
-            <span>·</span>
-            <a href="{{ route('legal.privacy') }}" class="hover:text-teal-700 hover:underline">Privacy Policy</a>
-            <span>·</span>
-            <a href="{{ route('legal.data-policy') }}" class="hover:text-teal-700 hover:underline">Data Policy</a>
-            <span>·</span>
-            <a href="{{ route('legal.cookies') }}" class="hover:text-teal-700 hover:underline">Cookies</a>
-            <span>·</span>
-            <a href="{{ route('legal.dpa') }}" class="hover:text-teal-700 hover:underline">DPA</a>
-        </div>
-    </footer>
+    </div>
 </body>
 </html>

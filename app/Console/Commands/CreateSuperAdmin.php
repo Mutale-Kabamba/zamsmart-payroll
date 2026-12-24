@@ -37,13 +37,15 @@ class CreateSuperAdmin extends Command
             return self::FAILURE;
         }
 
-        User::create([
+        $user = User::create([
             'name' => $name,
             'email' => $email,
             'password' => $password,
             'role' => User::ROLE_SUPER_ADMIN,
             'company_profile_id' => null,
         ]);
+        // Created by the server operator, so the address is treated as confirmed.
+        $user->markEmailAsVerified();
 
         $this->info("Super Admin {$email} created. Sign in at ".route('login'));
 

@@ -92,6 +92,9 @@ class DatabaseSeeder extends Seeder
         );
 
         Tenant::run($company, fn () => $this->seedDemoEmployerData($company));
+
+        // Demo accounts sign in straight away, without the email confirmation step.
+        User::whereNull('email_verified_at')->update(['email_verified_at' => now()]);
     }
 
     private function seedDemoEmployerData(CompanyProfile $company): void

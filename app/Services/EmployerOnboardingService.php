@@ -54,11 +54,38 @@ class EmployerOnboardingService
             ]);
         });
 
+        if ($user->needsEmailVerification()) {
+            // The application only reaches the Super Admin once the applicant confirms their email (see emailVerified()).
+            $this->sendVerificationLink($user);
+        } else {
+            $this->announceApplication($user);
+        }
+
+        return $user;
+    }
+
+    /** Called once a user confirms their email; a pending applicant's application then goes to the Super Admin. */
+    public function emailVerified(User $user): void
+    {
+        if ($user->isAdmin() && $user->company?->isPending()) {
+            $this->announceApplication($user);
+        }
+    }
+
+    public function sendVerificationLink(User $user): void
+    {
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (Throwable $e) {
+            Log::warning('Verification email failed', ['to' => $user->email, 'error' => $e->getMessage()]);
+        }
+    }
+
+    private function announceApplication(User $user): void
+    {
         $company = $user->company;
         $this->send($user->email, new EmployerStatusMail($company, 'received', $user->name));
         $this->notifySuperAdmins(new EmployerAwaitingVerificationMail($company, resubmitted: false));
-
-        return $user;
     }
 
     /**
@@ -108,6 +135,10 @@ class EmployerOnboardingService
     public function approve(CompanyProfile $company, User $superAdmin): void
     {
         $this->assertStatus($company, [CompanyProfile::STATUS_PENDING, CompanyProfile::STATUS_REJECTED]);
+
+        if (config('auth.verification.required') && ! $company->admins()->whereNotNull('email_verified_at')->exists()) {
+            throw new RuntimeException('The applicant has not confirmed their email address yet, so this employer cannot be approved.');
+        }
 
         $company->update([
             'status' => CompanyProfile::STATUS_APPROVED,
