@@ -4,6 +4,7 @@
         ['route' => 'features', 'label' => 'Features'],
         ['route' => 'how-it-works', 'label' => 'How it Works'],
         ['route' => 'compliance', 'label' => 'Compliance'],
+        ['route' => 'contact.show', 'label' => 'Contact'],
     ];
 @endphp
 <header class="relative z-20">

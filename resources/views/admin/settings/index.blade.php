@@ -32,11 +32,10 @@
             <p class="mt-3 text-sm text-slate-600">
                 <span class="font-medium text-slate-800">Email verification:</span>
                 @if($mailStatus['verification_required'])
-                    on — new sign-ups and changed email addresses must be confirmed with a link valid for {{ \App\Mail\VerifyEmailMail::expiryLabel($mailStatus['verification_expire']) }}.
+                    on — employer sign-ups, employee portal logins you create, and changed email addresses must be confirmed with a link valid for {{ \App\Mail\VerifyEmailMail::expiryLabel($mailStatus['verification_expire']) }}.
                 @else
                     off (<code class="text-xs bg-slate-100 px-1 rounded">AUTH_EMAIL_VERIFICATION=false</code>).
                 @endif
-                Portal logins you create for employees are trusted and don't need confirming.
             </p>
 
             @if($mailStatus['mailer'] === 'smtp' && ! $mailStatus['is_configured'])

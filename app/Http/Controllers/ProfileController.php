@@ -164,9 +164,10 @@ class ProfileController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
         ]);
 
-        $user->update([
+        $user->forceFill([
             'password' => Hash::make($data['password']),
-        ]);
+            'must_change_password' => false,
+        ])->save();
 
         return back()->with('success', 'Your password has been updated successfully.');
     }

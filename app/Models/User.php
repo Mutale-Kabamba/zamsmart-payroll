@@ -35,6 +35,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
         ];
     }
 
@@ -102,6 +103,10 @@ class User extends Authenticatable implements MustVerifyEmail
     /** Where this user lands after signing in. */
     public function homeRoute(): string
     {
+        if ($this->must_change_password) {
+            return route('password.change');
+        }
+
         if ($this->needsEmailVerification()) {
             return route('verification.notice');
         }

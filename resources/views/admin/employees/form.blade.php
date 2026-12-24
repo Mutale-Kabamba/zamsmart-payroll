@@ -40,12 +40,23 @@
         <p class="text-sm text-slate-500">Profile, statutory identifiers, salary contract, and Section 68 deduction consent.</p>
     </div>
     <div class="flex flex-wrap items-center justify-center sm:justify-end gap-3">
+        @if($employee->exists && $employee->user)
+            <form method="POST" action="{{ route('employees.resend-login', $employee) }}"
+                  onsubmit="return confirm('Send {{ e($employee->first_name) }} a new temporary password by email? Their current password will stop working.')">
+                @csrf
+                <button type="submit" class="px-3.5 py-1.5 rounded-lg border border-teal-600 text-teal-700 hover:bg-teal-50 text-xs font-semibold">Resend login details</button>
+            </form>
+        @endif
         @if($employee->exists)
             <a href="{{ route('employees.documents.index', $employee) }}" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Manage Documents →</a>
         @endif
         <a href="{{ route('employees.index') }}" class="text-sm text-slate-600 hover:underline">← Back to Employees</a>
     </div>
 </div>
+
+@if($errors->has('portal'))
+    <div class="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ $errors->first('portal') }}</div>
+@endif
 
 <form method="POST" action="{{ $employee->exists ? route('employees.update', $employee) : route('employees.store') }}" class="space-y-6">
     @csrf
@@ -95,8 +106,21 @@
         @if(!$employee->user_id)
             <label class="mt-4 inline-flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" name="create_portal_account" value="1" class="rounded border-slate-300 text-teal-600">
-                <span>Create Employee Self-Service portal login (default password: <code class="bg-slate-100 px-1 rounded">password</code>)</span>
+                <span>Create Employee Self-Service portal login — the employee is emailed a temporary password@if(config('auth.verification.required')) and a link to confirm their address@endif, and chooses their own password at first sign-in</span>
             </label>
+        @elseif($employee->user)
+            <p class="mt-4 text-sm text-slate-600">
+                <span class="font-medium text-slate-800">Portal login:</span> {{ $employee->user->email }} ·
+                @if($employee->user->must_change_password)
+                    <span class="text-amber-700">hasn't signed in and set a password yet</span>
+                @else
+                    <span class="text-emerald-700">password set</span>
+                @endif
+                @if(config('auth.verification.required'))
+                    · {!! $employee->user->hasVerifiedEmail() ? '<span class="text-emerald-700">email confirmed</span>' : '<span class="text-amber-700">email not confirmed</span>' !!}
+                @endif
+                <span class="block text-xs text-slate-500 mt-1">Lost the email or forgot their password? Use “Resend login details” at the top of this page.</span>
+            </p>
         @endif
     </div>
 

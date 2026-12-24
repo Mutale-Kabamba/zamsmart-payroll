@@ -7,6 +7,9 @@
 
 @section('content')
     <p style="margin:0 0 16px 0;">Hello {{ strtok($user->name, ' ') }},</p>
+    @if($user->role === \App\Models\User::ROLE_EMPLOYEE && $user->company)
+        <p style="margin:0 0 16px 0;"><strong style="color:#05214f;">{{ $user->company->name }}</strong> has set up a ZamSmart Payroll portal account for you, where you can view your payslips, request leave and upload documents.</p>
+    @endif
     <p style="margin:0 0 24px 0;">Please confirm that <strong style="color:#05214f;">{{ $user->email }}</strong> is your email address. We use it to sign you in and to send you important account and payroll notices.</p>
 
     @include('emails.partials.button', ['url' => $verifyUrl, 'label' => 'Confirm my email'])

@@ -19,7 +19,7 @@ class EmailVerificationController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->needsEmailVerification()) {
+        if ($user->must_change_password || ! $user->needsEmailVerification()) {
             return redirect($user->homeRoute());
         }
 

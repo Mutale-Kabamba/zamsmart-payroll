@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Validation\ValidationException;
+use App\Services\EmployerOnboardingService;
 use App\Support\Tenant;
 use Illuminate\Validation\Rule;
 use App\Models\Employee;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class EmployeeController extends Controller
@@ -230,9 +232,22 @@ class EmployeeController extends Controller
         );
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** HR sends the employee a new temporary password (and confirm link, if still unconfirmed). */
+    public function resendLogin(Employee $employee, EmployerOnboardingService $onboarding): RedirectResponse
+    {
+        $user = $employee->user;
+
+        if (! $user || $user->role !== User::ROLE_EMPLOYEE || $user->company_profile_id !== Tenant::id()) {
+            return back()->withErrors(['portal' => 'This employee has no portal login yet. Tick "Create Employee Self-Service portal login" and save first.']);
+        }
+
+        if ($error = $onboarding->resendEmployeePortalLogin($user)) {
+            return back()->withErrors(['portal' => $error]);
+        }
+
+        return back()->with('success', "New login details sent to {$user->email}. Their previous password no longer works.");
+    }
+
     /**
      * Finds or creates the employee's portal login. An existing account is only
      * reused if it is an employee login of this same employer, so one employer
@@ -252,15 +267,20 @@ class EmployeeController extends Controller
             return $existing;
         }
 
+        // Generated temporary password: emailed to the employee, who must replace it at first sign-in.
+        $temporaryPassword = Str::password(12, symbols: false);
+
         $user = User::create([
             'name' => "{$data['first_name']} {$data['last_name']}",
             'email' => $data['email'],
-            'password' => Hash::make('password'),
+            'password' => Hash::make($temporaryPassword),
             'role' => User::ROLE_EMPLOYEE,
             'company_profile_id' => Tenant::id(),
         ]);
-        // The verified employer supplied this address, so the employee isn't asked to confirm it.
-        $user->markEmailAsVerified();
+        $user->forceFill(['must_change_password' => true])->save();
+
+        // Sign-in details (and the confirm-email link, when verification is on) go out once the save commits.
+        DB::afterCommit(fn () => app(EmployerOnboardingService::class)->sendEmployeePortalInvite($user, $temporaryPassword));
 
         return $user;
     }

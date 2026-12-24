@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'super_admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
             'company.approved' => \App\Http\Middleware\EnsureCompanyApproved::class,
             'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,
+            'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

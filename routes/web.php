@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChangePasswordController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailPreviewController;
 use App\Http\Controllers\EmailVerificationController;
@@ -30,6 +32,8 @@ Route::get('/', function () {
 Route::get('/features', [MarketingController::class, 'features'])->name('features');
 Route::get('/how-it-works', [MarketingController::class, 'howItWorks'])->name('how-it-works');
 Route::get('/compliance', [MarketingController::class, 'compliance'])->name('compliance');
+Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
+Route::post('/contact', [ContactController::class, 'send'])->name('contact.send')->middleware('throttle:5,1');
 
 // Legal & Compliance Documentation
 Route::get('/terms', [MarketingController::class, 'terms'])->name('legal.terms');
@@ -55,7 +59,13 @@ Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 've
     ->whereNumber('id')
     ->name('verification.verify')
     ->middleware('throttle:12,1');
+// First sign-in with a generated temporary password: choose your own before anything else.
 Route::middleware('auth')->group(function () {
+    Route::get('/password/change', [ChangePasswordController::class, 'edit'])->name('password.change');
+    Route::post('/password/change', [ChangePasswordController::class, 'update'])->name('password.change.update')->middleware('throttle:10,1');
+});
+
+Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])->name('verification.send')->middleware('throttle:6,1');
     Route::post('/email/change', [EmailVerificationController::class, 'changeEmail'])->name('verification.change-email')->middleware('throttle:6,1');
@@ -67,7 +77,7 @@ Route::get('/payslips/signed/{payrollItem}', [PayrollRunController::class, 'sign
     ->middleware('signed');
 
 // Employer account status (pending / rejected / suspended) & User Profile (all roles)
-Route::middleware(['auth', 'email.verified'])->group(function () {
+Route::middleware(['auth', 'password.changed', 'email.verified'])->group(function () {
     Route::get('/account/status', [AccountStatusController::class, 'show'])->name('account.status');
     Route::post('/account/resubmit', [AccountStatusController::class, 'resubmit'])->name('account.resubmit');
 
@@ -78,7 +88,7 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
 });
 
 // ZamSmart Super Admin console: employer verification and national statutory rules only.
-Route::middleware(['auth', 'email.verified', 'super_admin'])->prefix('platform')->name('platform.')->group(function () {
+Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])->prefix('platform')->name('platform.')->group(function () {
     Route::get('/', fn () => redirect()->route('platform.employers.index'))->name('home');
     Route::get('/employers', [PlatformEmployerController::class, 'index'])->name('employers.index');
     Route::get('/employers/create', [PlatformEmployerController::class, 'create'])->name('employers.create');
@@ -96,7 +106,7 @@ Route::middleware(['auth', 'email.verified', 'super_admin'])->prefix('platform')
 });
 
 // Employer features: only for users of an approved employer (never the Super Admin).
-Route::middleware(['auth', 'email.verified', 'company.approved'])->group(function () {
+Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approved'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/payslips/{payrollItem}/download', [PayrollRunController::class, 'downloadPayslip'])->name('payslips.download');
     Route::get('/documents/{employeeDocument}/download', [EmployeeDocumentController::class, 'download'])->name('documents.download');
@@ -112,6 +122,7 @@ Route::middleware(['auth', 'email.verified', 'company.approved'])->group(functio
     // HR / Admin routes
     Route::middleware('admin')->group(function () {
         Route::resource('employees', EmployeeController::class)->except(['show', 'destroy']);
+        Route::post('/employees/{employee}/resend-login', [EmployeeController::class, 'resendLogin'])->name('employees.resend-login')->middleware('throttle:6,1');
         Route::get('/employees/{employee}/documents', [EmployeeDocumentController::class, 'employeeIndex'])->name('employees.documents.index');
         Route::post('/employees/{employee}/documents/prompt', [EmployeeDocumentController::class, 'prompt'])->name('employees.documents.prompt');
         Route::post('/employees/{employee}/documents/assign-required', [EmployeeDocumentController::class, 'assignRequired'])->name('employees.documents.assign-required');

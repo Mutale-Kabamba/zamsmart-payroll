@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\EmployeePortalInviteMail;
 use App\Mail\EmployerAwaitingVerificationMail;
 use App\Mail\EmployerInvitedMail;
 use App\Mail\EmployerStatusMail;
@@ -79,6 +80,42 @@ class EmployerOnboardingService
         } catch (Throwable $e) {
             Log::warning('Verification email failed', ['to' => $user->email, 'error' => $e->getMessage()]);
         }
+    }
+
+    /** Emails a new employee their sign-in details, temporary password and (if required) the confirm-email link. */
+    public function sendEmployeePortalInvite(User $user, string $temporaryPassword): void
+    {
+        $verifyUrl = $user->needsEmailVerification() ? $user->emailVerificationUrl() : null;
+
+        $this->send($user->email, new EmployeePortalInviteMail($user, $user->company, $temporaryPassword, $verifyUrl));
+    }
+
+    /**
+     * HR resends an employee's login details: a fresh temporary password (the old one stops
+     * working) that must be changed at next sign-in, plus a new confirm link if still needed.
+     * The new password is only saved once the email has been sent, so a mail failure
+     * never leaves the employee with a password they don't know. Returns an error message, or null.
+     */
+    public function resendEmployeePortalLogin(User $user): ?string
+    {
+        $temporaryPassword = Str::password(12, symbols: false);
+        $verifyUrl = $user->needsEmailVerification() ? $user->emailVerificationUrl() : null;
+
+        try {
+            Mail::to($user->email)->send(new EmployeePortalInviteMail($user, $user->company, $temporaryPassword, $verifyUrl));
+        } catch (Throwable $e) {
+            Log::warning('Employee login details email failed', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+
+            return 'The email could not be sent, so the password was not changed. Please try again in a few minutes.';
+        }
+
+        $user->forceFill([
+            'password' => Hash::make($temporaryPassword),
+            'must_change_password' => true,
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        return null;
     }
 
     private function announceApplication(User $user): void

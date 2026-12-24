@@ -46,7 +46,7 @@
                 <p class="text-sm font-bold text-navy-900">Questions about this policy?</p>
                 <p class="mt-1 text-sm text-slate-600">
                     Contact our compliance & privacy team at
-                    <a href="mailto:legal@zamsmart.co.zm" class="font-semibold text-navy-900 underline hover:text-accent">legal@zamsmart.co.zm</a>.
+                    <a href="mailto:zamsmartpayroll@gmail.com" class="font-semibold text-navy-900 underline hover:text-accent">zamsmartpayroll@gmail.com</a>.
                 </p>
                 <p class="mt-3 text-xs text-slate-400">
                     Disclaimer: These legal documents are tailored for ZamSmart Payroll's operations under Zambian law (including the Data Protection Act No. 3 of 2021 and Employment Code Act No. 3 of 2019). Employers should consult qualified legal or tax counsel regarding their specific statutory obligations.

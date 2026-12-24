@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Tenant;
 use App\Mail\DocumentRequestedMail;
+use App\Mail\EmployeePortalInviteMail;
 use App\Mail\PayslipMail;
 use App\Mail\TestMail;
 use App\Mail\VerifyEmailMail;
@@ -24,6 +25,7 @@ class EmailPreviewController extends Controller
         'document-requested' => 'Document request',
         'test' => 'Test email',
         'verify-email' => 'Email verification',
+        'employee-portal-invite' => 'Employee portal login',
     ];
 
     public function show(string $template): Mailable
@@ -41,6 +43,7 @@ class EmailPreviewController extends Controller
             'document-requested' => new DocumentRequestedMail($employee, $this->sampleDocuments(), $company),
             'test' => new TestMail($company),
             'verify-email' => new VerifyEmailMail(auth()->user(), '#'),
+            'employee-portal-invite' => new EmployeePortalInviteMail(new \App\Models\User(['name' => 'Sample Employee', 'email' => 'employee@example.com']), $company, 'Xk7pQ2mR9vLa', '#'),
             default => abort(404),
         };
     }
