@@ -1,0 +1,217 @@
+<?php
+
+namespace App\Services\Payroll;
+
+use App\Models\AnomalyFlag;
+use App\Models\PayrollItem;
+use App\Models\PayrollRun;
+use Carbon\Carbon;
+
+class AnomalyDetectionService
+{
+    public function scan(PayrollRun $run): void
+    {
+        // Clear unresolved flags and re-scan cleanly (preserve resolved notes by code+item if still present)
+        $previouslyResolved = $run->anomalyFlags()
+            ->whereNotNull('resolved_at')
+            ->get()
+            ->keyBy(fn (AnomalyFlag $f) => "{$f->code}:{$f->payroll_item_id}");
+
+        $run->anomalyFlags()->delete();
+
+        $run->loadMissing(['statutoryRuleVersion', 'items.employee.activeContract']);
+        $rules = $run->statutoryRuleVersion;
+        $minimumWages = $rules->minimum_wages ?? [];
+
+        // Previous approved run for variance comparison
+        $previousRun = PayrollRun::query()
+            ->where('id', '!=', $run->id)
+            ->whereIn('status', ['approved', 'paid'])
+            ->where('period', '<', $run->period)
+            ->orderByDesc('period')
+            ->with('items')
+            ->first();
+
+        $previousItemsByEmployee = $previousRun
+            ? $previousRun->items->keyBy('employee_id')
+            : collect();
+
+        // Check for duplicate bank/mobile-money accounts across employees in this run
+        $accountCounts = $run->items
+            ->filter(fn (PayrollItem $item) => ! empty($item->employee->bank_account_no))
+            ->groupBy(fn (PayrollItem $item) => strtolower(trim($item->employee->bank_account_no)));
+
+        foreach ($run->items as $item) {
+            $employee = $item->employee;
+            $contract = $employee->activeContract;
+
+            // 1. Blocker: Zero or negative net pay
+            if ($item->net_pay <= 0) {
+                $this->recordFlag(
+                    $run,
+                    $item,
+                    'blocker',
+                    'NEGATIVE_OR_ZERO_NET',
+                    'Zero or Negative Net Pay',
+                    "{$employee->full_name} has a net pay of ZMW ".number_format($item->net_pay, 2).'. Review deductions or unpaid leave before approving.',
+                    $previouslyResolved
+                );
+            }
+
+            // 2. Compliance: Statutory Minimum Wage check
+            $minFloor = (float) ($minimumWages[$employee->job_category] ?? 0);
+            if ($contract && $minFloor > 0 && (float) $contract->basic_salary < $minFloor) {
+                $this->recordFlag(
+                    $run,
+                    $item,
+                    'blocker',
+                    'BELOW_MINIMUM_WAGE',
+                    'Below Statutory Minimum Wage',
+                    "{$employee->full_name} ({$employee->job_category}) has basic salary ZMW ".number_format($contract->basic_salary, 2)
+                    .' which is below the configured minimum wage floor of ZMW '.number_format($minFloor, 2).'.',
+                    $previouslyResolved
+                );
+            }
+
+            // 3. Compliance (Employment Code Act s.68): Written consent for voluntary deductions
+            foreach (($item->voluntary_deductions ?? []) as $deduction) {
+                if (empty($deduction['consent_signed'])) {
+                    $name = $deduction['name'] ?? 'Voluntary deduction';
+                    $this->recordFlag(
+                        $run,
+                        $item,
+                        'warning',
+                        'MISSING_DEDUCTION_CONSENT',
+                        'Missing Written Deduction Consent (ECA s.68)',
+                        "{$employee->full_name} has a non-statutory deduction ({$name}) without confirmed written consent.",
+                        $previouslyResolved
+                    );
+                    break;
+                }
+            }
+
+            // 4. Voluntary deductions exceeding 35% of gross pay
+            if ($item->gross_pay > 0 && ($item->voluntary_deductions_total / $item->gross_pay) > 0.35) {
+                $pct = round(($item->voluntary_deductions_total / $item->gross_pay) * 100, 1);
+                $this->recordFlag(
+                    $run,
+                    $item,
+                    'warning',
+                    'HIGH_DEDUCTION_RATIO',
+                    'High Voluntary Deduction Ratio',
+                    "{$employee->full_name}'s voluntary deductions represent {$pct}% of gross pay.",
+                    $previouslyResolved
+                );
+            }
+
+            // 5. Fraud check: Duplicate bank/mobile-money account
+            if (! empty($employee->bank_account_no)) {
+                $key = strtolower(trim($employee->bank_account_no));
+                if (($accountCounts[$key]?->count() ?? 0) > 1) {
+                    $this->recordFlag(
+                        $run,
+                        $item,
+                        'blocker',
+                        'DUPLICATE_BANK_ACCOUNT',
+                        'Duplicate Payment Account Detected',
+                        "Account {$employee->bank_account_no} is shared by multiple employees in this payroll run.",
+                        $previouslyResolved
+                    );
+                }
+            }
+
+            // 6. Smart Variance: >15% Net Pay jump/drop compared to prior approved run
+            $prevItem = $previousItemsByEmployee->get($employee->id);
+            if ($prevItem && $prevItem->net_pay > 0) {
+                $diffPct = (($item->net_pay - $prevItem->net_pay) / $prevItem->net_pay) * 100;
+                if (abs($diffPct) >= 15.0) {
+                    $direction = $diffPct > 0 ? 'increased' : 'decreased';
+                    $this->recordFlag(
+                        $run,
+                        $item,
+                        'warning',
+                        'NET_PAY_VARIANCE',
+                        'Significant Net Pay Variance',
+                        "{$employee->full_name}'s net pay {$direction} by ".number_format(abs($diffPct), 1)
+                        ."% compared to {$previousRun->period} (ZMW ".number_format($prevItem->net_pay, 2)
+                        .' → ZMW '.number_format($item->net_pay, 2).').',
+                        $previouslyResolved
+                    );
+                }
+            }
+
+            // 7. Overtime spike (>40 hours/month)
+            $totalOt = $item->overtime_normal_hours + $item->overtime_holiday_hours;
+            if ($totalOt > 40) {
+                $this->recordFlag(
+                    $run,
+                    $item,
+                    'warning',
+                    'OVERTIME_SPIKE',
+                    'High Overtime Hours Logged',
+                    "{$employee->full_name} has {$totalOt} overtime hours logged this month. Verify against timesheets.",
+                    $previouslyResolved
+                );
+            }
+
+            // 8. Missing Statutory IDs (TPIN / NAPSA SSN / NHIMA)
+            $missingIds = array_filter([
+                empty($employee->tpin) ? 'TPIN' : null,
+                empty($employee->napsa_ssn) ? 'NAPSA SSN' : null,
+                empty($employee->nhima_number) ? 'NHIMA #' : null,
+            ]);
+            if (! empty($missingIds)) {
+                $this->recordFlag(
+                    $run,
+                    $item,
+                    'warning',
+                    'MISSING_STATUTORY_ID',
+                    'Missing Statutory Identifier',
+                    "{$employee->full_name} is missing: ".implode(', ', $missingIds).'. Needed for ZRA/NAPSA/NHIMA returns.',
+                    $previouslyResolved
+                );
+            }
+
+            // 9. Fixed-term contract expiring within 30 days (Gratuity reminder)
+            if ($contract && $contract->contract_type === 'fixed_term' && $contract->end_date) {
+                $daysToExpiry = Carbon::parse($run->pay_date)->diffInDays($contract->end_date, false);
+                if ($daysToExpiry >= 0 && $daysToExpiry <= 30) {
+                    $this->recordFlag(
+                        $run,
+                        $item,
+                        'info',
+                        'CONTRACT_EXPIRING_SOON',
+                        'Fixed-Term Contract Expiring Soon',
+                        "{$employee->full_name}'s fixed-term contract ends on {$contract->end_date->format('d M Y')}. Prepare gratuity & accrued leave payout.",
+                        $previouslyResolved
+                    );
+                }
+            }
+        }
+    }
+
+    private function recordFlag(
+        PayrollRun $run,
+        PayrollItem $item,
+        string $severity,
+        string $code,
+        string $title,
+        string $message,
+        $previouslyResolved
+    ): void {
+        $prev = $previouslyResolved->get("{$code}:{$item->id}");
+
+        AnomalyFlag::create([
+            'payroll_run_id' => $run->id,
+            'payroll_item_id' => $item->id,
+            'employee_id' => $item->employee_id,
+            'severity' => $severity,
+            'code' => $code,
+            'title' => $title,
+            'message' => $message,
+            'resolved_at' => $prev?->resolved_at,
+            'resolved_by' => $prev?->resolved_by,
+            'resolution_note' => $prev?->resolution_note,
+        ]);
+    }
+}

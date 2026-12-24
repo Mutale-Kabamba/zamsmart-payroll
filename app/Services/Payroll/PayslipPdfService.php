@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Services\Payroll;
+
+use App\Models\CompanyProfile;
+use App\Models\PayrollItem;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Storage;
+
+class PayslipPdfService
+{
+    public function generate(PayrollItem $item, bool $force = false): string
+    {
+        $item->loadMissing(['payrollRun.statutoryRuleVersion', 'employee.activeContract']);
+
+        $relativePath = "payslips/{$item->payrollRun->period}/{$item->employee->staff_no}-{$item->payrollRun->period}.pdf";
+
+        if (! $force && $item->pdf_path && Storage::disk('local')->exists($item->pdf_path)) {
+            return $item->pdf_path;
+        }
+
+        $company = CompanyProfile::current();
+        $year = substr($item->payrollRun->period, 0, 4);
+
+        $ytdItems = PayrollItem::query()
+            ->where('employee_id', $item->employee_id)
+            ->whereHas('payrollRun', function ($q) use ($year, $item) {
+                $q->where('period', 'like', "{$year}-%")
+                    ->where('period', '<=', $item->payrollRun->period)
+                    ->whereIn('status', ['approved', 'paid', 'draft']);
+            })
+            ->get();
+
+        $ytd = [
+            'gross_pay' => round((float) $ytdItems->sum('gross_pay'), 2),
+            'paye' => round((float) $ytdItems->sum('paye'), 2),
+            'napsa_employee' => round((float) $ytdItems->sum('napsa_employee'), 2),
+            'nhima_employee' => round((float) $ytdItems->sum('nhima_employee'), 2),
+            'net_pay' => round((float) $ytdItems->sum('net_pay'), 2),
+        ];
+
+        $pdf = Pdf::loadView('pdf.payslip', [
+            'company' => $company,
+            'item' => $item,
+            'run' => $item->payrollRun,
+            'employee' => $item->employee,
+            'ytd' => $ytd,
+        ])->setPaper('a4', 'portrait');
+
+        Storage::disk('local')->put($relativePath, $pdf->output());
+        $item->update(['pdf_path' => $relativePath]);
+
+        return $relativePath;
+    }
+}
