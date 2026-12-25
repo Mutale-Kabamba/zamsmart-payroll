@@ -1,10 +1,10 @@
 /*
  * ZamSmart Payroll service worker.
- * - The employee portal and recently opened payslips work offline.
+ * - The employee portal pages (Home, Payslips, Leave, Documents, Requests) and recently opened payslips work offline.
  * - Nothing else private is cached; staff pages always come from the network.
  * - The private cache is wiped on sign-out and whenever the sign-in page loads (shared phones).
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `zs-shell-${VERSION}`;
 const PRIVATE = `zs-private-${VERSION}`;
 const CDN = `zs-cdn-${VERSION}`;
@@ -13,6 +13,7 @@ const KEEP_PAYSLIPS = 12;
 const SHELL_FILES = ['/offline.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const PAYSLIP = /^\/payslips\/\d+\/download$/;
+const PORTAL_PAGES = ['/portal', '/portal/payslips', '/portal/leave', '/portal/documents', '/portal/requests'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
@@ -56,20 +57,67 @@ self.addEventListener('fetch', (event) => {
     }
 });
 
-/** Portal: network first, the last good copy when offline. Other pages: network, offline page as fallback. */
+// Web Push notifications for smart clock-in / COB clock-out prompts.
+self.addEventListener('push', (event) => {
+    let data = {};
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch (e) {
+        data = { title: 'ZamSmart Attendance', body: event.data ? event.data.text() : '' };
+    }
+
+    const title = data.title || 'ZamSmart Payroll';
+    const options = {
+        body: data.body || '',
+        icon: '/icons/icon-192.png',
+        badge: '/icons/icon-192.png',
+        tag: data.tag || 'zs-attendance',
+        renotify: true,
+        data: { url: data.url || '/portal' },
+        actions: Array.isArray(data.actions) ? data.actions : [],
+    };
+
+    event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const base = event.notification.data?.url || '/portal';
+    const target = event.action === 'clock-in'
+        ? '/portal?action=clock-in'
+        : event.action === 'clock-out'
+            ? '/portal?action=clock-out'
+            : base;
+
+    event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+            for (const client of list) {
+                if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+                    client.navigate(target);
+                    return client.focus();
+                }
+            }
+            return clients.openWindow(target);
+        })
+    );
+});
+
+/** Portal pages: network first, the last good copy when offline. Other pages: network, offline page as fallback. */
 async function navigate(request, url) {
-    const isPortalEntry = url.pathname === '/portal' || url.pathname === '/dashboard';
+    // The app opens on /dashboard, which sends employees to /portal.
+    const page = url.pathname === '/dashboard' ? '/portal' : url.pathname;
+    const isPortalPage = PORTAL_PAGES.includes(page);
     try {
         const response = await fetch(request);
-        // Only the employee's own portal is kept, never a staff page or the sign-in page it may redirect to.
-        if (isPortalEntry && response.ok && new URL(response.url).pathname === '/portal') {
+        // Only the employee's own portal pages are kept, never a staff page or the sign-in page it may redirect to.
+        if (isPortalPage && response.ok && PORTAL_PAGES.includes(new URL(response.url).pathname)) {
             const cache = await caches.open(PRIVATE);
-            await cache.put('/portal', response.clone());
+            await cache.put(new URL(response.url).pathname, response.clone());
         }
         return response;
     } catch (e) {
-        if (isPortalEntry) {
-            const cached = await caches.match('/portal', { cacheName: PRIVATE });
+        if (isPortalPage) {
+            const cached = await caches.match(page, { cacheName: PRIVATE });
             if (cached) return cached;
         }
         return (await caches.match('/offline.html')) || Response.error();

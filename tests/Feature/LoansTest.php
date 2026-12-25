@@ -178,7 +178,7 @@ class LoansTest extends TestCase
             'principal' => 100, 'months' => 1, 'reason' => 'Again', 'consent_signed' => 1,
         ])->assertSessionHasErrors('advance');
 
-        $this->actingAs($this->employeeUser)->get(route('portal.index'))->assertOk()->assertSee('Medical bill', false)->assertSee('My loans', false);
+        $this->actingAs($this->employeeUser)->get(route('portal.requests'))->assertOk()->assertSee('Medical bill', false)->assertSee('My loans', false);
     }
 
     public function test_staff_cannot_create_a_loan_for_another_companys_employee(): void

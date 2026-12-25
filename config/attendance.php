@@ -10,22 +10,17 @@ return [
     // Weekly = 7 entries Monday to Sunday; rotating = a cycle that repeats from its start date.
     'presets' => [
         'weekdays' => [
-            'label' => 'Monday to Friday', 'hint' => 'Office hours you set, weekends off.', 'kind' => 'weekly',
+            'label' => 'Monday to Friday', 'hint' => 'Weekends off. Set your own hours, e.g. 08:00 to 17:00 or a standard 9 to 5.', 'kind' => 'weekly',
             'shifts' => ['day' => ['name' => 'Office hours', 'start' => '08:00', 'end' => '17:00', 'break' => 60]],
             'days' => ['day', 'day', 'day', 'day', 'day', null, null],
         ],
         'weekdays_saturday' => [
-            'label' => 'Monday to Friday + Saturday half day', 'hint' => 'Common for shops and branches. Saturday counts as half a day for leave and pay.', 'kind' => 'weekly',
+            'label' => 'Monday to Friday + Saturday half day', 'hint' => 'Common for shops and branches. Set your own weekday and Saturday hours; Saturday counts as half a day for leave and pay.', 'kind' => 'weekly',
             'shifts' => [
                 'day' => ['name' => 'Weekday', 'start' => '08:00', 'end' => '17:00', 'break' => 60],
                 'sat' => ['name' => 'Saturday half day', 'start' => '08:00', 'end' => '13:00', 'break' => 0, 'half_day' => true],
             ],
             'days' => ['day', 'day', 'day', 'day', 'day', 'sat', null],
-        ],
-        'nine_to_five' => [
-            'label' => 'Standard 9 to 5', 'hint' => 'Monday to Friday, 09:00 to 17:00.', 'kind' => 'weekly',
-            'shifts' => ['day' => ['name' => '9 to 5', 'start' => '09:00', 'end' => '17:00', 'break' => 60]],
-            'days' => ['day', 'day', 'day', 'day', 'day', null, null],
         ],
         'three_shifts' => [
             'label' => 'Rotating 3 shifts: Morning, Afternoon, Night', 'hint' => 'A week of mornings, then afternoons, then nights (5 on, 2 off each). For factories, mines and 24-hour sites.', 'kind' => 'rotating',

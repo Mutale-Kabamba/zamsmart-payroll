@@ -170,10 +170,10 @@ class WorkScheduleTest extends TestCase
 
     public function test_editing_a_schedule_and_who_may_change_it(): void
     {
-        $schedule = $this->preset('nine_to_five');
+        $schedule = $this->preset('weekdays');
         $shiftId = $schedule->days[0];
 
-        $this->actingAs($this->hr)->get(route('settings.working-hours.index'))->assertOk()->assertSee('Standard 9 to 5');
+        $this->actingAs($this->hr)->get(route('settings.working-hours.index'))->assertOk()->assertSee('Monday to Friday');
         $this->actingAs($this->hr)->get(route('settings.working-hours.edit', $schedule))->assertOk();
         $this->actingAs($this->admin)->get(route('settings.working-hours.edit', $schedule))->assertOk()->assertSee('Who works this schedule')->assertSee('Save schedule');
         $this->actingAs($this->hr)->post(route('settings.working-hours.presets.store'), ['preset' => 'weekdays'])->assertForbidden();

@@ -47,7 +47,8 @@ class PwaPortalTest extends TestCase
 
         $sw = file_get_contents(public_path('sw.js'));
         $this->assertStringContainsString("'clear-private'", $sw);
-        $this->assertStringContainsString("pathname === '/portal'", $sw, 'Only the portal page is cached, never staff pages.');
+        $this->assertStringContainsString("const PORTAL_PAGES = ['/portal', '/portal/payslips', '/portal/leave', '/portal/documents', '/portal/requests'];", $sw, 'Only the portal pages are cached, never staff pages.');
+        $this->assertStringContainsString('PORTAL_PAGES.includes(new URL(response.url).pathname)', $sw, 'A redirect to the sign-in page is never cached.');
         $this->assertStringContainsString("request.method !== 'GET'", $sw);
     }
 
@@ -55,9 +56,12 @@ class PwaPortalTest extends TestCase
     {
         $portal = $this->actingAs($this->employee)->get(route('portal.index'))->assertOk();
         $portal->assertSee('rel="manifest"', false)->assertSee("register('/sw.js'", false)
-            ->assertSee('aria-label="Portal sections"', false)
-            ->assertSee('id="payslips"', false)->assertSee('id="leave"', false)->assertSee('id="documents"', false)->assertSee('id="requests"', false)
-            ->assertSee('cache-payslips', false);
+            ->assertSee('aria-label="Portal sections"', false);
+        foreach (['portal.payslips', 'portal.leave', 'portal.documents', 'portal.requests'] as $page) {
+            $portal->assertSee('href="'.route($page).'"', false);
+            $this->actingAs($this->employee)->get(route($page))->assertOk()->assertSee('aria-label="Portal sections"', false)->assertSee("register('/sw.js'", false);
+        }
+        $this->actingAs($this->employee)->get(route('portal.payslips'))->assertSee('cache-payslips', false);
 
         $this->actingAs($this->admin)->get(route('dashboard'))->assertOk()
             ->assertSee('rel="manifest"', false)

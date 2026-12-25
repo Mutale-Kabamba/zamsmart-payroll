@@ -128,12 +128,12 @@ class BankDetailChangeTest extends TestCase
         $this->assertSame('portal', $change->source);
         $this->assertNotSame('0977123456', $this->employee->fresh()->bank_account_no);
 
-        $this->actingAs($this->employeeUser)->get(route('portal.index'))->assertOk()->assertSee('waiting for approval');
+        $this->actingAs($this->employeeUser)->get(route('portal.requests'))->assertOk()->assertSee('waiting for approval');
         $this->actingAs($this->hr)->get(route('bank-changes.index'))->assertOk()->assertSee('0977123456')->assertSee('An admin approves this');
 
         $this->actingAs($this->admin)->post(route('bank-changes.reject', $change), ['note' => 'Please visit HR with your NRC'])->assertSessionHasNoErrors();
         $this->assertSame('rejected', $change->fresh()->status);
-        $this->actingAs($this->employeeUser)->get(route('portal.index'))->assertSee('Please visit HR with your NRC');
+        $this->actingAs($this->employeeUser)->get(route('portal.requests'))->assertSee('Please visit HR with your NRC');
     }
 
     public function test_portal_validation_and_access(): void

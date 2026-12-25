@@ -184,7 +184,7 @@ class LeaveTest extends TestCase
     {
         $this->actingAs($this->hr)->get(route('leave.index'))->assertOk()->assertSee('Public holidays 2026')->assertSee('Christmas Day');
         $this->actingAs($this->hr)->get(route('leave.ledger', $this->employeeUser->employee))->assertOk()->assertSee($this->employeeUser->employee->full_name);
-        $this->actingAs($this->employeeUser)->get(route('portal.index'))->assertOk()->assertSee('days left');
+        $this->actingAs($this->employeeUser)->get(route('portal.leave'))->assertOk()->assertSee('days left');
 
         $this->actingAs($this->hr)->get(route('settings.leave-types.index'))->assertStatus(403);
         $this->actingAs($this->admin)->get(route('settings.leave-types.index'))->assertOk()->assertSee('Family responsibility leave');
