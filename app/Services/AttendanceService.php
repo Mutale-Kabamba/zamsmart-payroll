@@ -32,6 +32,12 @@ class AttendanceService
 {
     public function __construct(private readonly PayrollRunService $runs) {}
 
+    /** A moment as local wall-clock time (rota times and work dates are local). */
+    public static function local(CarbonInterface $at): Carbon
+    {
+        return Carbon::instance($at)->copy()->setTimezone(config('attendance.timezone'));
+    }
+
     public function ensureEnabled(): void
     {
         if (! Tenant::company()?->attendance_enabled) {
@@ -39,62 +45,88 @@ class AttendanceService
         }
     }
 
-    public function openRecord(Employee $employee): ?AttendanceRecord
+    public function openRecord(Employee $employee, ?CarbonInterface $at = null): ?AttendanceRecord
     {
+        $at = $at ? Carbon::instance($at) : now();
+
         return AttendanceRecord::where('employee_id', $employee->id)->whereNull('clock_out_at')
-            ->where('clock_in_at', '>=', now()->subHours((int) config('attendance.max_shift_hours')))
+            ->where('clock_in_at', '>=', $at->copy()->subHours((int) config('attendance.max_shift_hours')))
+            ->where('clock_in_at', '<=', $at)
             ->latest('clock_in_at')->first();
+    }
+
+    /**
+     * A punch made without signal is sent later with the phone's time. Accept it only within limits:
+     * not in the future, not older than a day, so it cannot be used to rewrite history.
+     */
+    public function offlineTime(?string $clientTime): ?Carbon
+    {
+        if (! $clientTime) {
+            return null;
+        }
+        $at = Carbon::parse($clientTime)->setTimezone(config('app.timezone'));
+        if ($at->gt(now()->addMinutes(5)) || $at->lt(now()->subDay())) {
+            throw new RuntimeException('This offline clock-in is too old or has the wrong time on the phone. Ask HR to add it.');
+        }
+
+        return $at->min(now());
     }
 
     /** The shift being clocked into now: today's, or last night's if it is still running. */
     public function currentAssignment(Employee $employee, ?CarbonInterface $at = null): ?ShiftAssignment
     {
         $at = $at ? Carbon::instance($at) : now();
+        $today = self::local($at)->toDateString();
         $candidates = ShiftAssignment::with('template')->where('employee_id', $employee->id)
-            ->onDates($at->copy()->subDay()->toDateString(), $at->toDateString())
+            ->onDates(self::local($at)->subDay()->toDateString(), $today)
             ->whereNotNull('published_at')->get();
 
-        $yesterday = $candidates->first(fn ($a) => $a->work_date->toDateString() !== $at->toDateString()
+        $yesterday = $candidates->first(fn ($a) => $a->work_date->toDateString() !== $today
             && $a->template->crossesMidnight() && $at->lt($a->template->windowOn($a->work_date)[1]));
 
-        return $yesterday ?? $candidates->first(fn ($a) => $a->work_date->toDateString() === $at->toDateString());
+        return $yesterday ?? $candidates->first(fn ($a) => $a->work_date->toDateString() === $today);
     }
 
     /** @param array{latitude?: ?float, longitude?: ?float, accuracy?: ?float} $location */
-    public function clockIn(Employee $employee, array $location): AttendanceRecord
+    public function clockIn(Employee $employee, array $location, ?CarbonInterface $at = null): AttendanceRecord
     {
         $this->ensureEnabled();
-        if ($this->openRecord($employee)) {
+        $offline = $at !== null;
+        $at = $at ? Carbon::instance($at) : now();
+        if ($this->openRecord($employee, $at)) {
             throw new RuntimeException('You are already clocked in. Clock out first.');
         }
 
-        $assignment = $this->currentAssignment($employee);
+        $assignment = $this->currentAssignment($employee, $at);
         [$site, $distance, $within] = $this->geofence($location, $assignment?->site);
 
         return AttendanceRecord::create([
             'employee_id' => $employee->id,
             'shift_assignment_id' => $assignment?->id,
             'work_site_id' => $site?->id,
-            'work_date' => ($assignment?->work_date ?? now())->toDateString(),
-            'clock_in_at' => now(),
+            'work_date' => $assignment?->work_date->toDateString() ?? self::local($at)->toDateString(),
+            'clock_in_at' => $at,
             'in_latitude' => $location['latitude'] ?? null,
             'in_longitude' => $location['longitude'] ?? null,
             'in_accuracy_m' => isset($location['accuracy']) ? (int) round($location['accuracy']) : null,
             'in_distance_m' => $distance,
             'in_within_geofence' => $within,
             'is_night' => (bool) $assignment?->template?->is_night,
-            'source' => 'web',
+            'source' => $offline ? 'offline' : 'web',
         ]);
     }
 
-    public function clockOut(Employee $employee, array $location): AttendanceRecord
+    public function clockOut(Employee $employee, array $location, ?CarbonInterface $at = null): AttendanceRecord
     {
         $this->ensureEnabled();
-        $record = $this->openRecord($employee) ?? throw new RuntimeException('You are not clocked in.');
+        $offline = $at !== null;
+        $at = $at ? Carbon::instance($at) : now();
+        $record = $this->openRecord($employee, $at) ?? throw new RuntimeException('You are not clocked in.');
         [, , $within] = $this->geofence($location, $record->site);
 
         $record->fill([
-            'clock_out_at' => now(),
+            'clock_out_at' => $at,
+            'source' => $offline ? 'offline' : $record->source,
             'out_latitude' => $location['latitude'] ?? null,
             'out_longitude' => $location['longitude'] ?? null,
             'out_accuracy_m' => isset($location['accuracy']) ? (int) round($location['accuracy']) : null,
@@ -109,8 +141,10 @@ class AttendanceService
     /** HR correction or a record entered by hand (forgotten clock-out, phone died). Always needs a reason. */
     public function correct(?AttendanceRecord $record, Employee $employee, string $clockIn, ?string $clockOut, string $reason, User $by): AttendanceRecord
     {
-        $in = Carbon::parse($clockIn);
-        $out = $clockOut ? Carbon::parse($clockOut) : null;
+        // HR types local times.
+        $tz = config('attendance.timezone');
+        $in = Carbon::parse($clockIn, $tz)->setTimezone(config('app.timezone'));
+        $out = $clockOut ? Carbon::parse($clockOut, $tz)->setTimezone(config('app.timezone')) : null;
         if ($out && $out->lte($in)) {
             throw new RuntimeException('Clock-out must be after clock-in.');
         }
@@ -122,7 +156,7 @@ class AttendanceService
         $assignment = $record->assignment ?? $this->currentAssignment($employee, $in);
         $record->fill([
             'shift_assignment_id' => $assignment?->id,
-            'work_date' => ($assignment?->work_date ?? $in)->toDateString(),
+            'work_date' => $assignment?->work_date->toDateString() ?? self::local($in)->toDateString(),
             'clock_in_at' => $in,
             'clock_out_at' => $out,
             'is_night' => (bool) $assignment?->template?->is_night,

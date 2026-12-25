@@ -26,21 +26,23 @@ class AttendanceController extends Controller
 
     public function index(Request $request): View
     {
-        $date = $this->dateParam($request->query('date'), today());
+        $date = $this->dateParam($request->query('date'), AttendanceService::local(now()));
         $employees = Employee::where('status', 'active')->orderBy('first_name')->get();
         $assignments = ShiftAssignment::with('template', 'site')->whereDate('work_date', $date)->whereNotNull('published_at')->get()->keyBy('employee_id');
         $records = AttendanceRecord::with('site', 'editor')->whereDate('work_date', $date)->orderBy('clock_in_at')->get()->groupBy('employee_id');
         $onLeave = \App\Models\LeaveRequest::where('status', 'approved')->whereDate('start_date', '<=', $date)->whereDate('end_date', '>=', $date)->pluck('employee_id')->flip();
 
-        $rows = $employees->map(function (Employee $e) use ($assignments, $records, $onLeave, $date) {
+        $localToday = AttendanceService::local(now())->toDateString();
+        $isToday = $date->toDateString() === $localToday;
+        $rows = $employees->map(function (Employee $e) use ($assignments, $records, $onLeave, $date, $isToday, $localToday) {
             $shift = $assignments->get($e->id);
             $recs = $records->get($e->id, collect());
             $status = match (true) {
                 $recs->contains(fn ($r) => $r->isOpen()) => 'on_shift',
                 $recs->isNotEmpty() => 'done',
                 $onLeave->has($e->id) => 'leave',
-                $shift && $date->isToday() && now()->lt($shift->template->windowOn($date)[0]) => 'due',
-                $shift !== null && ($date->isPast() || $date->isToday()) => 'missing',
+                $shift && $isToday && now()->lt($shift->template->windowOn($date)[0]) => 'due',
+                $shift !== null && $date->toDateString() <= $localToday => 'missing',
                 $shift !== null => 'due',
                 default => 'off',
             };
@@ -62,8 +64,8 @@ class AttendanceController extends Controller
         $data = $request->validate([
             'record_id' => ['nullable', 'integer'],
             'employee_id' => ['required', 'integer'],
-            'clock_in' => ['required', 'date', 'before_or_equal:now'],
-            'clock_out' => ['nullable', 'date', 'after:clock_in', 'before_or_equal:now'],
+            'clock_in' => ['required', 'date', 'before_or_equal:'.AttendanceService::local(now())->format('Y-m-d H:i:s')],
+            'clock_out' => ['nullable', 'date', 'after:clock_in', 'before_or_equal:'.AttendanceService::local(now())->format('Y-m-d H:i:s')],
             'reason' => ['required', 'string', 'min:4', 'max:255'],
         ]);
         $employee = Employee::findOrFail($data['employee_id']);

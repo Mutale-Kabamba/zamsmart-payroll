@@ -6,6 +6,13 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'ZamSmart Payroll')</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#05214f">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ZamSmart">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -130,7 +137,7 @@
         }
     @endphp
 
-    <div class="min-h-screen flex flex-col md:flex-row">
+    <div class="min-h-screen flex flex-col md:flex-row {{ $user->isEmployerStaff() ? '' : 'pb-16 md:pb-0' }}">
         {{-- Mobile Top Bar (opens left sidebar drawer) --}}
         <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center shadow-md shadow-navy-950/20">
             <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
@@ -268,7 +275,7 @@
                         <div class="text-[11px] text-accent-light uppercase tracking-wider truncate">{{ $user->roleLabel() }}</div>
                     </div>
                 </a>
-                <form method="POST" action="{{ route('logout') }}">
+                <form method="POST" action="{{ route('logout') }}" onsubmit="window.zsClearPrivate && zsClearPrivate()">
                     @csrf
                     <button type="submit" class="w-full px-3 py-2 rounded-lg border border-white/20 text-white/85 hover:bg-white hover:text-navy-900 text-xs font-semibold transition">
                         Sign out
@@ -318,6 +325,9 @@
 
     @if($user->isEmployerStaff())
         @include('partials.command-palette')
+    @else
+        @include('partials.portal-tabbar')
     @endif
+    @include('partials.pwa')
 </body>
 </html>

@@ -5,6 +5,7 @@
 @include('admin.attendance._tabs', ['heading' => 'Attendance', 'intro' => 'Who is on shift, who has finished, and who has not clocked in. Correct any entry; every change keeps its reason.'])
 
 @php
+    $local = fn ($t) => \App\Services\AttendanceService::local($t);
     $statusUi = [
         'on_shift' => ['On shift', 'bg-emerald-100 text-emerald-700'],
         'done' => ['Clocked out', 'bg-slate-100 text-slate-700'],
@@ -20,7 +21,7 @@
         <a href="{{ route('attendance.index', ['date' => $date->copy()->subDay()->toDateString()]) }}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-sm" aria-label="Previous day">‹</a>
         <input type="date" name="date" value="{{ $date->toDateString() }}" onchange="this.form.submit()" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" aria-label="Day">
         <a href="{{ route('attendance.index', ['date' => $date->copy()->addDay()->toDateString()]) }}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-sm" aria-label="Next day">›</a>
-        @unless($date->isToday())<a href="{{ route('attendance.index') }}" class="text-xs font-semibold text-teal-700 hover:underline">Today</a>@endunless
+        @unless($date->toDateString() === $local(now())->toDateString())<a href="{{ route('attendance.index') }}" class="text-xs font-semibold text-teal-700 hover:underline">Today</a>@endunless
     </form>
     <div class="flex flex-wrap justify-center gap-2 text-xs">
         @foreach(['on_shift', 'done', 'missing', 'leave'] as $s)
@@ -46,13 +47,14 @@
                     </div>
                     @foreach($row['records'] as $r)
                         <div class="text-xs mt-1 flex flex-wrap items-center gap-x-2 {{ $r->isFlagged() ? 'text-amber-800' : 'text-slate-600' }}">
-                            <span class="font-semibold tabular-nums">{{ $r->clock_in_at->format('H:i') }} – {{ $r->clock_out_at?->format('H:i') ?? 'now' }}</span>
+                            <span class="font-semibold tabular-nums">{{ $local($r->clock_in_at)->format('H:i') }} – {{ $r->clock_out_at ? $local($r->clock_out_at)->format('H:i') : 'now' }}</span>
                             @if($r->hours_worked !== null)<span>{{ number_format($r->hours_worked, 2) }} h</span>@endif
                             @if($r->overtime_normal_hours > 0)<span>OT {{ number_format($r->overtime_normal_hours, 2) }} h</span>@endif
                             @if($r->overtime_holiday_hours > 0)<span>holiday/rest OT {{ number_format($r->overtime_holiday_hours, 2) }} h</span>@endif
                             @if($r->in_within_geofence === false)<span>• outside site{{ $r->in_distance_m ? ' ('.number_format($r->in_distance_m).' m away)' : ' (no location shared)' }}</span>@endif
                             @if($r->out_within_geofence === false)<span>• clocked out away from site</span>@endif
                             @if($r->source === 'manual')<span>• corrected by {{ $r->editor?->name ?? 'HR' }}: {{ $r->edit_reason }}</span>@endif
+                            @if($r->source === 'offline')<span>• sent later from a phone without signal (phone's time)</span>@endif
                         </div>
                     @endforeach
                 </div>
@@ -66,9 +68,9 @@
                 <input type="hidden" name="employee_id" value="{{ $e->id }}">
                 @if($r)<input type="hidden" name="record_id" value="{{ $r->id }}">@endif
                 <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Clock in</label>
-                    <input type="datetime-local" name="clock_in" required value="{{ $r?->clock_in_at->format('Y-m-d\TH:i') ?? $date->format('Y-m-d').'T'.($row['shift']?->template->start_time ?? '08:00') }}" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></div>
+                    <input type="datetime-local" name="clock_in" required value="{{ $r ? $local($r->clock_in_at)->format('Y-m-d\TH:i') : $date->format('Y-m-d').'T'.($row['shift']?->template->start_time ?? '08:00') }}" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></div>
                 <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Clock out</label>
-                    <input type="datetime-local" name="clock_out" value="{{ $r?->clock_out_at?->format('Y-m-d\TH:i') }}" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></div>
+                    <input type="datetime-local" name="clock_out" value="{{ $r?->clock_out_at ? $local($r->clock_out_at)->format('Y-m-d\TH:i') : '' }}" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></div>
                 <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Reason (kept on record)</label>
                     <input name="reason" required minlength="4" maxlength="255" placeholder="e.g. Forgot to clock out" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></div>
                 <button class="px-3 py-2 rounded-lg bg-navy hover:bg-navy-800 text-white text-xs font-semibold">Save</button>

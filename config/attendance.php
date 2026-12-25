@@ -3,6 +3,9 @@
 // Rota patterns. Each is a repeating cycle from the start date: D = day shift, N = night shift, O = off.
 // "weekdays" follows the calendar instead (Mon–Fri on, weekends off).
 return [
+    // Rota times ("07:00") and work dates are wall-clock times here; timestamps are stored in the app timezone.
+    'timezone' => env('ATTENDANCE_TIMEZONE', 'Africa/Lusaka'),
+
     'patterns' => [
         'weekdays' => ['label' => 'Monday to Friday', 'cycle' => null],
         '4on4off' => ['label' => '4 on, 4 off', 'cycle' => ['D', 'D', 'D', 'D', 'O', 'O', 'O', 'O']],

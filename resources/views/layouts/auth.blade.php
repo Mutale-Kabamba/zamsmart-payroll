@@ -9,6 +9,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <title>@yield('title') — ZamSmart Payroll</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#05214f">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -63,5 +66,11 @@
         </div>
     </main>
 </div>
+<script>
+    // Signed out (or about to sign in): remove any portal pages and payslips kept for offline use on this device.
+    if ('caches' in window) {
+        caches.keys().then((keys) => keys.filter((k) => k.startsWith('zs-private')).forEach((k) => caches.delete(k)));
+    }
+</script>
 </body>
 </html>

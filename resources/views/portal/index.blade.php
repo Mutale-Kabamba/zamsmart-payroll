@@ -2,7 +2,7 @@
 @section('title', 'My Self-Service Portal — ZamSmart Payroll')
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 text-center sm:text-left">
+<div id="top" class="scroll-mt-20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 text-center sm:text-left">
     <div>
         <h1 class="text-2xl font-bold text-slate-900">Welcome, {{ $employee->first_name }}</h1>
         <p class="text-sm text-slate-500">{{ $employee->job_title }} ({{ $employee->staff_no }}) • Annual Leave Balance: <strong class="text-teal-700">{{ number_format($employee->annual_leave_balance, 1) }} days</strong></p>
@@ -76,7 +76,7 @@
 @php
     $pendingDocsCount = $documents->filter(fn ($d) => $d->isPendingAction())->count();
 @endphp
-<div class="bg-white rounded-xl border {{ $pendingDocsCount > 0 ? 'border-amber-300' : 'border-slate-200' }} p-5 sm:p-6 mb-6">
+<div id="documents" class="bg-white rounded-xl border {{ $pendingDocsCount > 0 ? 'border-amber-300' : 'border-slate-200' }} p-5 sm:p-6 mb-6 scroll-mt-20">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 text-center sm:text-left">
         <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
             <h2 class="text-base font-bold text-slate-900">My Documents</h2>
@@ -165,8 +165,10 @@
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6">
+    <div id="payslips" class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6 scroll-mt-20">
         <h2 class="text-base font-bold text-slate-900 mb-4">My Payslip Vault</h2>
+        <p x-data="{ offline: ! navigator.onLine }" @online.window="offline = false" @offline.window="offline = true" x-show="offline" x-cloak
+           class="mb-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">You're offline. Payslips you opened recently, and your latest three, still open.</p>
         @if($payslips->isEmpty())
             <p class="text-sm text-slate-500 py-6 text-center">No approved payslips available yet.</p>
         @else
@@ -199,7 +201,7 @@
         @endif
     </div>
 
-    <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <div id="leave" class="bg-white rounded-xl border border-slate-200 p-6 scroll-mt-20">
         <h2 class="text-base font-bold text-slate-900 mb-3">Request Leave</h2>
         <div class="grid grid-cols-2 gap-2 mb-4">
             @foreach($leaveBalances as $row)
@@ -265,7 +267,7 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-xl border border-slate-200 p-6" x-data="{ open: {{ $errors->hasAny(['payment_method', 'bank_name', 'bank_account_no']) ? 'true' : 'false' }}, method: '{{ old('payment_method', $employee->payment_method) }}' }">
+    <div id="requests" class="bg-white rounded-xl border border-slate-200 p-6 scroll-mt-20" x-data="{ open: {{ $errors->hasAny(['payment_method', 'bank_name', 'bank_account_no']) ? 'true' : 'false' }}, method: '{{ old('payment_method', $employee->payment_method) }}' }">
         <h2 class="text-base font-bold text-slate-900 mb-1">How I'm paid</h2>
         <div class="text-sm text-slate-700">
             {{ \App\Models\BankDetailChange::PAYMENT_METHODS[$employee->payment_method] ?? ucfirst($employee->payment_method) }}
@@ -372,4 +374,13 @@
     </div>
 </div>
 @include('partials.leave-days-script')
+<script>
+    // Keep the latest payslips on the phone so they open without signal.
+    if ('serviceWorker' in navigator && navigator.onLine) {
+        navigator.serviceWorker.ready.then((reg) => reg.active && reg.active.postMessage({
+            type: 'cache-payslips',
+            urls: @js($payslips->take(3)->map(fn ($slip) => route('payslips.download', $slip))->values()),
+        }));
+    }
+</script>
 @endsection

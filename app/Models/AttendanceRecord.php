@@ -54,10 +54,10 @@ class AttendanceRecord extends Model
         return $this->clock_out_at === null;
     }
 
-    /** Needs HR's eye: outside the site, no location, or edited by hand. */
+    /** Needs HR's eye: outside the site, no location, sent later from a phone without signal, or edited by hand. */
     public function isFlagged(): bool
     {
-        return $this->in_within_geofence === false || $this->out_within_geofence === false || $this->source === 'manual';
+        return $this->in_within_geofence === false || $this->out_within_geofence === false || in_array($this->source, ['manual', 'offline'], true);
     }
 
     /** Dates are stored as Y-m-d 00:00:00, so compare by date, never as raw strings. */

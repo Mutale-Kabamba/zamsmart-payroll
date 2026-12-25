@@ -71,12 +71,15 @@ class PortalAttendanceController extends Controller
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'accuracy' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'client_time' => ['nullable', 'date'],
         ]);
 
         try {
+            $at = $this->attendance->offlineTime($location['client_time'] ?? null);
+            unset($location['client_time']);
             $record = $direction === 'in'
-                ? $this->attendance->clockIn($employee, $location)
-                : $this->attendance->clockOut($employee, $location);
+                ? $this->attendance->clockIn($employee, $location, $at)
+                : $this->attendance->clockOut($employee, $location, $at);
         } catch (RuntimeException $e) {
             return $request->expectsJson()
                 ? response()->json(['message' => $e->getMessage()], 422)
@@ -84,7 +87,9 @@ class PortalAttendanceController extends Controller
         }
 
         $within = $direction === 'in' ? $record->in_within_geofence : $record->out_within_geofence;
-        $message = ($direction === 'in' ? 'Clocked in at ' : 'Clocked out at ').now()->format('H:i').'.'
+        $time = AttendanceService::local($direction === 'in' ? $record->clock_in_at : $record->clock_out_at)->format('H:i');
+        $message = ($direction === 'in' ? 'Clocked in at ' : 'Clocked out at ').$time.'.'
+            .($at ? ' Sent after you were offline, so HR will check it.' : '')
             .($within === false ? (isset($location['latitude'], $location['longitude'])
                 ? ' You seem to be away from your work site, so HR will check this entry.'
                 : ' Your location was not shared, so HR will check this entry.') : '')

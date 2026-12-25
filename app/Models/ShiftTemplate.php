@@ -39,8 +39,9 @@ class ShiftTemplate extends Model
     /** @return array{0: Carbon, 1: Carbon} */
     public function windowOn(CarbonInterface $date): array
     {
-        $start = Carbon::parse($date->toDateString().' '.$this->start_time);
-        $end = Carbon::parse($date->toDateString().' '.$this->end_time);
+        $tz = config('attendance.timezone');
+        $start = Carbon::parse($date->toDateString().' '.$this->start_time, $tz);
+        $end = Carbon::parse($date->toDateString().' '.$this->end_time, $tz);
         if ($this->crossesMidnight()) {
             $end->addDay();
         }

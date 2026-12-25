@@ -5,7 +5,7 @@
         <div class="flex-1 text-center sm:text-left">
             <h2 class="text-base font-bold text-slate-900">Attendance</h2>
             @if($attendance['open'])
-                <p class="text-sm text-emerald-700 font-semibold mt-1">Clocked in since {{ $attendance['open']->clock_in_at->format('H:i') }}</p>
+                <p class="text-sm text-emerald-700 font-semibold mt-1">Clocked in since {{ \App\Services\AttendanceService::local($attendance['open']->clock_in_at)->format('H:i') }}</p>
             @elseif($attendance['current'])
                 <p class="text-sm text-slate-600 mt-1">Today: {{ $attendance['current']->template->name }} {{ $attendance['current']->template->timesLabel() }}{{ $attendance['current']->site ? ' at '.$attendance['current']->site->name : '' }}</p>
             @else
@@ -20,6 +20,7 @@
                     :class="clockedIn ? 'bg-rose-600 hover:bg-rose-700' : 'bg-teal-600 hover:bg-teal-700'"
                     x-text="busy ? 'Getting location…' : (clockedIn ? 'Clock out' : 'Clock in')"></button>
             <p class="text-[11px] text-slate-400 mt-1.5 max-w-52 mx-auto">Your location is checked once, when you press the button.</p>
+            <p x-show="pending" x-cloak class="text-[11px] font-semibold text-amber-700 mt-1" x-text="pending + (pending === 1 ? ' punch' : ' punches') + ' waiting to send'"></p>
         </div>
     </div>
     <p x-show="message" x-cloak x-text="message" role="status" class="mt-3 rounded-lg px-3 py-2 text-sm" :class="ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'"></p>
@@ -76,30 +77,97 @@
     @endif
 </section>
 <script>
+    // Punches made without signal wait on the phone (IndexedDB) and are sent, in order, once back online.
+    const zsPunchQueue = {
+        db() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open('zamsmart', 1);
+                req.onupgradeneeded = () => req.result.createObjectStore('punches', { keyPath: 'id', autoIncrement: true });
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        },
+        async run(mode, fn) {
+            const db = await this.db();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction('punches', mode);
+                const out = fn(tx.objectStore('punches'));
+                tx.oncomplete = () => resolve(out && 'result' in out ? out.result : undefined);
+                tx.onerror = () => reject(tx.error);
+            });
+        },
+        add(punch) { return this.run('readwrite', (s) => s.add(punch)); },
+        all() { return this.run('readonly', (s) => s.getAll()); },
+        remove(id) { return this.run('readwrite', (s) => s.delete(id)); },
+    };
+
     function clockCard(urls, clockedIn) {
         return {
-            clockedIn, busy: false, message: '', ok: true,
+            clockedIn, busy: false, message: '', ok: true, pending: 0,
+            async init() {
+                if (!('indexedDB' in window)) return;
+                const queued = await zsPunchQueue.all().catch(() => []);
+                this.pending = queued.length;
+                if (queued.length) this.clockedIn = queued[queued.length - 1].direction === 'in';
+                window.addEventListener('online', () => this.flush());
+                if (navigator.onLine) this.flush();
+            },
             punch() {
                 this.busy = true; this.message = '';
-                const send = (coords) => this.send(coords);
-                if (!navigator.geolocation) { send(null); return; }
-                navigator.geolocation.getCurrentPosition(p => send(p.coords), () => send(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+                if (!navigator.geolocation) { this.send(null); return; }
+                navigator.geolocation.getCurrentPosition((p) => this.send(p.coords), () => this.send(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+            },
+            payload(coords, extra = {}) {
+                return { ...(coords ? { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy } : {}), ...extra };
+            },
+            post(url, body) {
+                return fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                    body: JSON.stringify(body),
+                });
             },
             async send(coords) {
-                const body = coords ? { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy } : {};
+                const direction = this.clockedIn ? 'out' : 'in';
+                if (this.pending > 0 || !navigator.onLine) { await this.queue(direction, coords); return; }
                 try {
-                    const res = await fetch(this.clockedIn ? urls.out : urls.in, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
-                        body: JSON.stringify(body),
-                    });
+                    const res = await this.post(urls[direction], this.payload(coords));
                     const data = await res.json();
                     this.ok = res.ok && data.within_geofence !== false;
                     this.message = data.message;
                     if (res.ok) { this.clockedIn = !this.clockedIn; setTimeout(() => window.location.reload(), 1800); }
                 } catch (e) {
-                    this.ok = false; this.message = 'No connection. Try again when you have signal.';
+                    await this.queue(direction, coords); // no signal mid-request
                 } finally { this.busy = false; }
+            },
+            async queue(direction, coords) {
+                try {
+                    await zsPunchQueue.add({ direction, client_time: new Date().toISOString(), ...this.payload(coords) });
+                    this.pending++;
+                    this.clockedIn = direction === 'in';
+                    this.ok = true;
+                    this.message = (direction === 'in' ? 'Clock-in' : 'Clock-out') + ' saved on this phone at ' + new Date().toTimeString().slice(0, 5) + '. It is sent when you are back online.';
+                } catch (e) {
+                    this.ok = false; this.message = 'No connection, and this phone could not save the clock-in. Try again when you have signal.';
+                } finally { this.busy = false; }
+            },
+            async flush() {
+                const queued = await zsPunchQueue.all().catch(() => []);
+                for (const punch of queued) {
+                    let res;
+                    try {
+                        const { id, direction, ...body } = punch;
+                        res = await this.post(urls[direction], body);
+                    } catch (e) { return; } // still offline
+                    if (res.status === 419) { window.location.reload(); return; } // session token expired: reload, then retry
+                    if (res.ok || res.status === 422) {
+                        const data = await res.json().catch(() => ({}));
+                        await zsPunchQueue.remove(punch.id);
+                        this.pending = Math.max(0, this.pending - 1);
+                        this.ok = res.ok; this.message = data.message || '';
+                    } else { return; }
+                }
+                if (queued.length && this.pending === 0) setTimeout(() => window.location.reload(), 2000);
             },
         };
     }
