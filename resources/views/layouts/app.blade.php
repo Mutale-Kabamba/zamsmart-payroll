@@ -180,6 +180,17 @@
                 </div>
             @endif
 
+            @if($user->isEmployerStaff())
+                <div class="px-3 pt-4">
+                    <button type="button" x-data @click="$dispatch('open-palette')"
+                            class="w-full flex items-center gap-2 rounded-lg bg-white/10 hover:bg-white/15 px-3 py-2 text-sm text-white/70">
+                        <svg class="w-4 h-4 text-white/50" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                        <span class="flex-1 text-left">Search…</span>
+                        <kbd class="hidden md:inline rounded border border-white/20 px-1.5 text-[10px] font-semibold text-white/50">Ctrl K</kbd>
+                    </button>
+                </div>
+            @endif
+
             {{-- Primary Navigation Links --}}
             <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
                 <div class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">
@@ -270,5 +281,9 @@
             </footer>
         </div>
     </div>
+
+    @if($user->isEmployerStaff())
+        @include('partials.command-palette')
+    @endif
 </body>
 </html>
