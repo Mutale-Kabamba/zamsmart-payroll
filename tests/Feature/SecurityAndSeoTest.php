@@ -6,6 +6,31 @@ use Tests\TestCase;
 
 class SecurityAndSeoTest extends TestCase
 {
+    public function test_csp_allows_every_external_stylesheet_and_script_the_views_load(): void
+    {
+        $csp = $this->get(route('home'))->headers->get('Content-Security-Policy');
+        preg_match_all('/(\w+-src) ([^;]+)/', $csp, $m);
+        $directives = array_combine($m[1], $m[2]);
+
+        $views = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views')));
+        foreach ($views as $file) {
+            if (! str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            $html = file_get_contents($file->getPathname());
+            preg_match_all('/<link[^>]+rel="stylesheet"[^>]*>|<link[^>]+href="[^"]+"[^>]*rel="stylesheet"[^>]*>/', $html, $links);
+            foreach ($links[0] as $tag) {
+                if (preg_match('#href="(https://[^/"]+)#', $tag, $h)) {
+                    $this->assertStringContainsString($h[1], $directives['style-src'], "style-src blocks {$h[1]} used in {$file->getFilename()}");
+                }
+            }
+            preg_match_all('#<script[^>]+src="(https://[^/"]+)#', $html, $scripts);
+            foreach ($scripts[1] as $origin) {
+                $this->assertStringContainsString($origin, $directives['script-src'], "script-src blocks {$origin} used in {$file->getFilename()}");
+            }
+        }
+    }
+
     public function test_public_pages_include_security_headers_seo_geo_and_json_ld(): void
     {
         $response = $this->get(route('home'));
