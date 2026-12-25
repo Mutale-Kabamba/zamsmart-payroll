@@ -173,11 +173,17 @@ class PublicationsTest extends TestCase
 
         $this->post(route('logout'));
 
-        // Default /publications shows News cards only (not Documents)
+        // Default /publications is All: shows both News cards and minimal Documents list
         $this->get(route('publications.index'))
             ->assertOk()
             ->assertSee('News With Cover')
             ->assertSee(route('publications.cover', $news), false)
+            ->assertSee('Minimal Payroll Guide');
+
+        // News tab shows News cards only (not Documents)
+        $this->get(route('publications.index', ['type' => 'news']))
+            ->assertOk()
+            ->assertSee('News With Cover')
             ->assertDontSee('Minimal Payroll Guide');
 
         // Cover image route serves the uploaded file publicly once published

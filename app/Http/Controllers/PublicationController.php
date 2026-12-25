@@ -16,17 +16,16 @@ class PublicationController extends Controller
     {
         $requestedType = $request->query('type');
         $type = match (true) {
-            $requestedType === 'all' => 'all',
             in_array($requestedType, array_keys(Publication::TYPES), true) => $requestedType,
-            default => Publication::TYPE_NEWS,
+            default => 'all',
         };
 
         $category = array_key_exists((string) $request->query('category'), Publication::CATEGORIES) ? $request->query('category') : null;
         $search = trim((string) $request->query('q'));
         $isFiltered = $category || $search !== '';
 
-        // Only show the large featured banner on the default News tab (when not filtering)
-        $featured = (! $isFiltered && $type === Publication::TYPE_NEWS)
+        // Show the large featured banner on the default All view or News tab (when not filtering)
+        $featured = (! $isFiltered && in_array($type, ['all', Publication::TYPE_NEWS], true))
             ? Publication::published()->where('type', Publication::TYPE_NEWS)->where('is_featured', true)->latest('published_at')->first()
             : null;
 
@@ -39,6 +38,7 @@ class PublicationController extends Controller
 
         if ($type === 'all') {
             $news = $applyFilters(Publication::published()->where('type', Publication::TYPE_NEWS))
+                ->when($featured, fn ($q) => $q->whereKeyNot($featured->id))
                 ->latest('published_at')
                 ->paginate(6, ['*'], 'news_page')
                 ->withQueryString();
