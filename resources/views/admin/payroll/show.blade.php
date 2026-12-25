@@ -21,13 +21,19 @@
                 </span>
             </div>
             <p class="text-sm text-slate-500 mt-1">Pay Date: {{ $run->pay_date->format('d M Y') }} • Rule Set: {{ $run->statutoryRuleVersion->name }}</p>
+            <p class="text-xs text-slate-400 mt-1">
+                @if($run->creator) Prepared by {{ $run->creator->name }} @endif
+                @if($run->lastEditor && $run->last_edited_at) • last changed by {{ $run->lastEditor->name }} {{ $run->last_edited_at->diffForHumans() }} @endif
+                @if($run->approver) • approved by {{ $run->approver->name }} {{ $run->approved_at?->format('d M Y H:i') }} @endif
+            </p>
         </div>
 
         <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
             @if(!$run->isLocked())
                 <form method="POST" action="{{ route('payroll.approve', $run) }}">
                     @csrf
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
+                    <button type="submit" @disabled($approvalBlock) title="{{ $approvalBlock }}"
+                            class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed">
                         Approve & Lock Payroll
                     </button>
                 </form>
@@ -48,6 +54,41 @@
             </form>
         </div>
     </div>
+
+    @if($approvalBlock)
+        <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 text-center sm:text-left">
+            <strong>Waiting for a second admin.</strong> {{ $approvalBlock }}
+        </div>
+    @endif
+
+    @if($emailProgress)
+        <div x-data="emailProgress(@js($emailProgress), @js(route('payroll.email-status', $run)))" x-init="start()"
+             class="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span class="font-semibold text-slate-800" x-text="p.finished ? 'Payslip emails finished' : 'Emailing payslips…'"></span>
+                <span class="text-xs text-slate-500"><span x-text="p.sent"></span> sent • <span x-text="p.failed" :class="p.failed ? 'text-red-600 font-semibold' : ''"></span> failed • <span x-text="p.total"></span> total</span>
+            </div>
+            <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full bg-accent transition-all duration-500" :style="'width:' + (p.total ? Math.round(p.processed / p.total * 100) : 0) + '%'"></div>
+            </div>
+            <p x-show="p.failed > 0 && p.finished" class="mt-2 text-xs text-red-600">Some emails failed — usually a missing or wrong address. Check the employee's email and use the row's Email button to resend.</p>
+        </div>
+        <script>
+            function emailProgress(initial, url) {
+                return {
+                    p: initial,
+                    start() {
+                        if (this.p.finished) return;
+                        const timer = setInterval(async () => {
+                            const res = await fetch(url, { headers: { Accept: 'application/json' } });
+                            if (res.ok) this.p = await res.json();
+                            if (!res.ok || this.p.finished) clearInterval(timer);
+                        }, 3000);
+                    },
+                };
+            }
+        </script>
+    @endif
 
     {{-- Totals KPI Strip --}}
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6 text-center sm:text-left">
@@ -77,14 +118,29 @@
         </div>
     </div>
 
-    {{-- Statutory Exports Bar --}}
-    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-center sm:text-left">
-        <div class="text-sm font-semibold text-slate-800">Statutory Return & Bank Exports (Excel-ready CSV)</div>
-        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-xs font-semibold">
-            <a href="{{ route('payroll.export', [$run, 'zra-paye']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ ZRA PAYE Return</a>
-            <a href="{{ route('payroll.export', [$run, 'napsa']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NAPSA Schedule</a>
-            <a href="{{ route('payroll.export', [$run, 'nhima']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NHIMA Schedule</a>
-            <a href="{{ route('payroll.export', [$run, 'bank-batch']) }}" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200">↓ Bank Payment Batch</a>
+    {{-- Exports: statutory returns, payment files and reports, as Excel or CSV --}}
+    <div x-data="{ format: 'xlsx' }" class="bg-white rounded-xl border border-slate-200 p-4 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+            <div class="text-sm font-semibold text-slate-800 text-center sm:text-left">Exports &amp; returns
+                <span class="block text-xs font-normal text-slate-500">Excel keeps NRC, SSN, TPIN and account numbers as text, so they upload to the portals unchanged.</span>
+            </div>
+            <div class="inline-flex self-center sm:self-auto rounded-lg bg-slate-100 p-1 text-xs font-bold">
+                <button type="button" @click="format = 'xlsx'" :class="format === 'xlsx' ? 'bg-white shadow text-navy' : 'text-slate-500'" class="px-3 py-1 rounded-md">Excel (.xlsx)</button>
+                <button type="button" @click="format = 'csv'" :class="format === 'csv' ? 'bg-white shadow text-navy' : 'text-slate-500'" class="px-3 py-1 rounded-md">CSV</button>
+            </div>
+        </div>
+        <div class="grid gap-3 md:grid-cols-3">
+            @foreach(\App\Services\Payroll\StatutoryExportService::TYPES as $group => $types)
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 text-center md:text-left">{{ $group }}</div>
+                    <div class="flex flex-wrap justify-center md:justify-start gap-2 text-xs font-semibold">
+                        @foreach($types as $type => $label)
+                            <a :href="'{{ route('payroll.export', [$run, $type]) }}?format=' + format"
+                               class="px-3 py-1.5 rounded-lg {{ $type === 'bank-batch' ? 'bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-800' }}">↓ {{ $label }}</a>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
         </div>
     </div>
 

@@ -10,6 +10,7 @@
         "barryvdh/laravel-dompdf": "^3.1",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "openspout/openspout": "^5.18",
         "resend/resend-laravel": "^1.7",
         "symfony/html-sanitizer": "^8.2"
     },

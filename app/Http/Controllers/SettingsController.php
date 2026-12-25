@@ -54,6 +54,7 @@ class SettingsController extends Controller
             'nhima_employer_no' => ['nullable', 'string', 'max:50'],
             'wcfcb_rate' => ['required', 'numeric', 'min:0', 'max:1'],
             'sdl_applicable' => ['nullable', 'boolean'],
+            'require_dual_approval' => ['nullable', 'boolean'],
             'pay_day' => ['required', 'integer', 'min:1', 'max:31'],
             'address' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:150'],
@@ -65,6 +66,7 @@ class SettingsController extends Controller
         $company = Tenant::company();
         $company->update(array_merge($data, [
             'sdl_applicable' => $request->boolean('sdl_applicable'),
+            'require_dual_approval' => $request->boolean('require_dual_approval'),
         ]));
 
         return back()->with('success', 'Company profile updated.');

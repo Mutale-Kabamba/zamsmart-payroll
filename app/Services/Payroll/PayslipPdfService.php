@@ -21,12 +21,17 @@ class PayslipPdfService
         $company = $item->payrollRun->company;
         $year = substr($item->payrollRun->period, 0, 4);
 
+        // Year to date = earlier locked (approved/paid) runs of the same year + this payslip.
+        // Other draft runs are excluded so unfinished or abandoned drafts never inflate YTD totals.
         $ytdItems = PayrollItem::query()
             ->where('employee_id', $item->employee_id)
-            ->whereHas('payrollRun', function ($q) use ($year, $item) {
-                $q->where('period', 'like', "{$year}-%")
-                    ->where('period', '<=', $item->payrollRun->period)
-                    ->whereIn('status', ['approved', 'paid', 'draft']);
+            ->where(function ($q) use ($year, $item) {
+                $q->whereKey($item->getKey())
+                    ->orWhereHas('payrollRun', function ($run) use ($year, $item) {
+                        $run->where('period', 'like', "{$year}-%")
+                            ->where('period', '<', $item->payrollRun->period)
+                            ->whereIn('status', ['approved', 'paid']);
+                    });
             })
             ->get();
 

@@ -45,6 +45,7 @@ class PayrollRunService
                 'pay_date' => $resolvedPayDate->toDateString(),
                 'statutory_rule_version_id' => $rules->id,
                 'status' => 'draft',
+                'created_by' => auth()->id(),
                 'notes' => $notes,
             ]);
 
@@ -161,6 +162,10 @@ class PayrollRunService
         }
 
         return DB::transaction(function () use ($item, $run, $inputs) {
+            if (auth()->id()) {
+                $run->forceFill(['last_edited_by' => auth()->id(), 'last_edited_at' => now()])->save();
+            }
+
             $employee = $item->employee()->with('activeContract')->firstOrFail();
             $contract = $employee->activeContract;
             $rules = $run->statutoryRuleVersion;
@@ -380,6 +385,33 @@ class PayrollRunService
         ]);
     }
 
+    /**
+     * Maker-checker: when the employer has dual approval on and another admin exists, the person who
+     * prepared or last changed the run cannot approve it. A single-admin employer can still approve alone.
+     */
+    public function selfApprovalBlockReason(PayrollRun $run, User $approver): ?string
+    {
+        $company = $run->company;
+        if (! $company?->require_dual_approval) {
+            return null;
+        }
+
+        $preparedBy = array_filter([$run->created_by, $run->last_edited_by]);
+        if (! in_array($approver->id, $preparedBy, true)) {
+            return null;
+        }
+
+        $otherApprovers = User::query()
+            ->where('company_profile_id', $company->id)
+            ->where('role', User::ROLE_ADMIN)
+            ->whereKeyNot($approver->id)
+            ->exists();
+
+        return $otherApprovers
+            ? 'Dual approval is on: you prepared or last changed this payroll, so another admin must approve it.'
+            : null;
+    }
+
     public function approveRun(PayrollRun $run, User $approver): PayrollRun
     {
         if ($run->isLocked()) {
@@ -393,6 +425,10 @@ class PayrollRunService
 
         if ($unresolvedBlockers > 0) {
             throw new RuntimeException("Cannot approve payroll: {$unresolvedBlockers} unresolved blocker alert(s) must be resolved first.");
+        }
+
+        if ($reason = $this->selfApprovalBlockReason($run, $approver)) {
+            throw new RuntimeException($reason);
         }
 
         return DB::transaction(function () use ($run, $approver) {

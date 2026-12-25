@@ -13,6 +13,11 @@ use App\Services\Payroll\PayrollRunService;
 use App\Services\Payroll\PayslipDeliveryService;
 use App\Services\Payroll\PayslipPdfService;
 use App\Services\Payroll\StatutoryExportService;
+use App\Jobs\SendPayslipEmailJob;
+use App\Models\ActivityLog;
+use App\Models\PayslipDelivery;
+use Illuminate\Bus\Batch;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -149,6 +154,8 @@ class PayrollRunController extends Controller
 
         return view('admin.payroll.show', [
             'run' => $payrollRun,
+            'approvalBlock' => $payrollRun->isLocked() ? null : $this->runService->selfApprovalBlockReason($payrollRun, Auth::user()),
+            'emailProgress' => $this->emailProgress($payrollRun),
             'whatsappLinks' => $whatsappLinks,
             'drawerItems' => $drawerItems,
             'payComponents' => $payComponents,
@@ -305,20 +312,60 @@ class PayrollRunController extends Controller
 
     public function sendAllEmails(PayrollRun $payrollRun): RedirectResponse
     {
-        $payrollRun->load('items.employee');
-        $sent = 0;
-        $failed = 0;
-
-        foreach ($payrollRun->items as $item) {
-            $delivery = $this->deliveryService->sendEmail($item);
-            if ($delivery->status === 'sent') {
-                $sent++;
-            } else {
-                $failed++;
-            }
+        if ($this->emailBatch($payrollRun)?->finished() === false) {
+            return back()->withErrors(['email' => 'Payslips for this run are already being emailed. Watch the progress bar below.']);
         }
 
-        return back()->with('success', "Batch email dispatch finished: {$sent} sent, {$failed} failed.");
+        $jobs = $payrollRun->items()->pluck('id')->map(fn ($id) => new SendPayslipEmailJob($id))->all();
+        if ($jobs === []) {
+            return back()->withErrors(['email' => 'This run has no payslips to email.']);
+        }
+
+        $batch = Bus::batch($jobs)
+            ->name("Payslips {$payrollRun->period} (company {$payrollRun->company_profile_id})")
+            ->allowFailures()
+            ->dispatch();
+
+        $payrollRun->update(['email_batch_id' => $batch->id]);
+        ActivityLog::record('payroll', 'Emailed '.count($jobs).' payslips for '.$payrollRun->period, route('payroll.show', $payrollRun));
+
+        return back()->with('success', 'Sending '.count($jobs).' payslips in the background. You can keep working; progress is shown on this page.');
+    }
+
+    /** JSON progress of the background payslip email batch, polled by the run page. */
+    public function emailStatus(PayrollRun $payrollRun): JsonResponse
+    {
+        return response()->json($this->emailProgress($payrollRun));
+    }
+
+    /** @return array<string, mixed>|null */
+    private function emailProgress(PayrollRun $payrollRun): ?array
+    {
+        $batch = $this->emailBatch($payrollRun);
+        if (! $batch) {
+            return null;
+        }
+
+        $deliveries = PayslipDelivery::query()
+            ->whereIn('payroll_item_id', $payrollRun->items()->select('id'))
+            ->where('channel', 'email')
+            ->where('created_at', '>=', $batch->createdAt)
+            ->selectRaw("SUM(CASE WHEN status = 'sent' THEN 1 ELSE 0 END) as sent, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed")
+            ->first();
+
+        return [
+            'total' => $batch->totalJobs,
+            'processed' => $batch->processedJobs(),
+            'sent' => (int) ($deliveries->sent ?? 0),
+            'failed' => (int) ($deliveries->failed ?? 0),
+            'finished' => $batch->finished(),
+            'started_at' => $batch->createdAt->toIso8601String(),
+        ];
+    }
+
+    private function emailBatch(PayrollRun $payrollRun): ?Batch
+    {
+        return $payrollRun->email_batch_id ? Bus::findBatch($payrollRun->email_batch_id) : null;
     }
 
     public function openWhatsApp(PayrollItem $payrollItem): RedirectResponse
@@ -333,8 +380,10 @@ class PayrollRunController extends Controller
         return redirect()->away($url);
     }
 
-    public function export(PayrollRun $payrollRun, string $type): StreamedResponse
+    public function export(Request $request, PayrollRun $payrollRun, string $type): StreamedResponse
     {
-        return $this->exportService->exportCsv($payrollRun, $type);
+        $format = $request->query('format') === 'xlsx' ? 'xlsx' : 'csv';
+
+        return $this->exportService->export($payrollRun, $type, $format);
     }
 }

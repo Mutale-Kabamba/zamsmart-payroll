@@ -182,6 +182,7 @@ class PayrollCalculatorService
             $bonus = 0.0;
 
             $rawDeductionLines = [];
+            $deferredGrossLines = [];
 
             foreach ($inputs['lines'] as $line) {
                 $category = ($line['category'] ?? 'earning') === 'deduction' ? 'deduction' : 'earning';
@@ -211,7 +212,7 @@ class PayrollCalculatorService
                     'is_taxable' => $isTaxable,
                     'is_pro_rata' => $isProRata,
                     'consent_signed' => $category === 'deduction' ? (bool) ($line['consent_signed'] ?? true) : true,
-                    'source' => in_array($line['source'] ?? 'one_off', ['contract', 'one_off'], true) ? $line['source'] : 'one_off',
+                    'source' => in_array($line['source'] ?? null, ['contract', 'one_off'], true) ? $line['source'] : 'one_off',
                     'save_to_contract' => (bool) ($line['save_to_contract'] ?? false),
                     'notes' => isset($line['notes']) && trim((string) $line['notes']) !== '' ? trim((string) $line['notes']) : null,
                 ];
@@ -222,8 +223,16 @@ class PayrollCalculatorService
                     continue;
                 }
 
+                // Pass 2 lines: a percentage of gross can only be worked out once the other earnings are known.
+                if ($calcType === 'percentage_gross') {
+                    $computedLines[] = $normalized;
+                    $deferredGrossLines[] = array_key_last($computedLines);
+
+                    continue;
+                }
+
                 $rawAmount = match ($calcType) {
-                    'percentage_basic', 'percentage_gross' => $contractBasic * ($rate / 100.0),
+                    'percentage_basic' => $contractBasic * ($rate / 100.0),
                     'rate_x_qty' => $rate * $normalized['quantity'],
                     default => $rate,
                 };
@@ -231,14 +240,31 @@ class PayrollCalculatorService
                 $amount = round(max(0.0, $isProRata ? $rawAmount * $proRataFactor : $rawAmount), 2);
                 $normalized['amount'] = $amount;
                 $computedLines[] = $normalized;
+            }
 
-                if (! $isTaxable) {
+            if ($deferredGrossLines !== []) {
+                $baseGross = $effectiveBasic + $overtimePay;
+                foreach ($computedLines as $index => $computed) {
+                    if (! in_array($index, $deferredGrossLines, true)) {
+                        $baseGross += $computed['amount'];
+                    }
+                }
+                foreach ($deferredGrossLines as $index) {
+                    $line = $computedLines[$index];
+                    $rawAmount = $baseGross * ($line['rate'] / 100.0);
+                    $computedLines[$index]['amount'] = round(max(0.0, $line['is_pro_rata'] ? $rawAmount * $proRataFactor : $rawAmount), 2);
+                }
+            }
+
+            foreach ($computedLines as $computed) {
+                $amount = $computed['amount'];
+                if (! $computed['is_taxable']) {
                     $nonTaxable += $amount;
-                } elseif ($code === 'HOUSING') {
+                } elseif ($computed['code'] === 'HOUSING') {
                     $housing += $amount;
-                } elseif ($code === 'TRANSPORT') {
+                } elseif ($computed['code'] === 'TRANSPORT') {
                     $transport += $amount;
-                } elseif ($code === 'BONUS') {
+                } elseif ($computed['code'] === 'BONUS') {
                     $bonus += $amount;
                 } else {
                     $otherTaxable += $amount;

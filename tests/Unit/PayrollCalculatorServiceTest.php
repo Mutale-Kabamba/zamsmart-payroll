@@ -109,6 +109,35 @@ class PayrollCalculatorServiceTest extends TestCase
         $this->assertEquals(10000.00, $result['gratuity_accrual']);
     }
 
+    public function test_percentage_of_gross_earning_uses_gross_not_basic(): void
+    {
+        $calc = new PayrollCalculatorService();
+        $rules = $this->makeRules();
+        $company = $this->makeCompany();
+
+        $contract = new EmployeeContract([
+            'contract_type' => 'permanent',
+            'basic_salary' => 10000.00,
+            'gratuity_rate' => 0,
+            'recurring_deductions' => [],
+        ]);
+
+        $result = $calc->calculate($contract, $rules, $company, [
+            'lines' => [
+                ['category' => 'earning', 'code' => 'COMMISSION', 'name' => 'Commission', 'calculation_type' => 'percentage_gross', 'rate' => 10],
+                ['category' => 'earning', 'code' => 'HOUSING', 'name' => 'Housing', 'calculation_type' => 'fixed', 'rate' => 2000],
+                ['category' => 'earning', 'code' => 'ACTING', 'name' => 'Acting', 'calculation_type' => 'percentage_basic', 'rate' => 15],
+            ],
+        ]);
+
+        // Base gross = 10,000 basic + 2,000 housing + 1,500 acting = 13,500 -> commission 10% = 1,350
+        $lines = collect($result['computed_lines'])->keyBy('code');
+        $this->assertSame(['COMMISSION', 'HOUSING', 'ACTING'], collect($result['computed_lines'])->pluck('code')->all());
+        $this->assertEquals(1350.00, $lines['COMMISSION']['amount']);
+        $this->assertEquals(1500.00, $lines['ACTING']['amount']);
+        $this->assertEquals(14850.00, $result['gross_pay']);
+    }
+
     public function test_overtime_and_unpaid_leave_pro_rata(): void
     {
         $calc = new PayrollCalculatorService();

@@ -29,6 +29,7 @@ class CompanyProfile extends Model
         return [
             'wcfcb_rate' => 'float',
             'sdl_applicable' => 'boolean',
+            'require_dual_approval' => 'boolean',
             'pay_day' => 'integer',
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',

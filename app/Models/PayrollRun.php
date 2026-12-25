@@ -18,6 +18,7 @@ class PayrollRun extends Model
         return [
             'pay_date' => 'date',
             'approved_at' => 'datetime',
+            'last_edited_at' => 'datetime',
             'total_gross' => 'float',
             'total_paye' => 'float',
             'total_napsa_employee' => 'float',
@@ -55,5 +56,17 @@ class PayrollRun extends Model
     public function isLocked(): bool
     {
         return in_array($this->status, ['approved', 'paid'], true);
+    }
+
+    /** The user who created the draft run. */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** The user who last changed a payslip on the run (used for maker-checker approval). */
+    public function lastEditor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'last_edited_by');
     }
 }
