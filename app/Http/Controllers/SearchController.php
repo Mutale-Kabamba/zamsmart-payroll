@@ -124,6 +124,9 @@ class SearchController extends Controller
                 ['label' => 'Leave types', 'keywords' => 'settings annual sick maternity', 'url' => route('settings.leave-types.index')],
             );
         }
+        if ($user->memberships()->whereNull('deactivated_at')->count() > 1) {
+            $pages[] = ['label' => 'My companies', 'keywords' => 'switch employer workspace group accountant', 'url' => route('companies.index')];
+        }
         if ($user->can('manage-team')) {
             $pages[] = ['label' => 'Team', 'keywords' => 'users admin hr accountant invite', 'url' => route('settings.team.index')];
         }

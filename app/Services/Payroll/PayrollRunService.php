@@ -444,9 +444,7 @@ class PayrollRunService
         }
 
         $otherApprovers = User::query()
-            ->where('company_profile_id', $company->id)
-            ->where('role', User::ROLE_ADMIN)
-            ->whereNull('deactivated_at')
+            ->staffOf($company->id, User::ROLE_ADMIN)
             ->whereKeyNot($approver->id)
             ->exists();
 

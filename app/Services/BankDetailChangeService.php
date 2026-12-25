@@ -108,9 +108,7 @@ class BankDetailChangeService
     private function otherApproverExists(User $by): bool
     {
         return User::query()
-            ->where('company_profile_id', $by->company_profile_id)
-            ->where('role', User::ROLE_ADMIN)
-            ->whereNull('deactivated_at')
+            ->staffOf($by->company_profile_id, User::ROLE_ADMIN)
             ->whereKeyNot($by->id)
             ->exists();
     }

@@ -87,8 +87,7 @@ class ContractorService
             return null;
         }
 
-        $otherAdmin = User::where('company_profile_id', $company->id)->where('role', User::ROLE_ADMIN)
-            ->whereNull('deactivated_at')->whereKeyNot($by->id)->exists();
+        $otherAdmin = User::staffOf($company->id, User::ROLE_ADMIN)->whereKeyNot($by->id)->exists();
 
         return $otherAdmin ? 'Another admin must approve a payment you recorded.' : null;
     }

@@ -18,6 +18,7 @@ use App\Http\Controllers\ContractDocumentController;
 use App\Http\Controllers\ContractorController;
 use App\Http\Controllers\ComplianceController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\CompanySwitchController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\VerifyPayslipController;
 use App\Http\Controllers\MarketingController;
@@ -202,6 +203,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     // HR / Admin routes
     Route::middleware('admin')->group(function () {
         Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
+        Route::get('/companies', [CompanySwitchController::class, 'index'])->name('companies.index');
+        Route::post('/companies/{company}/switch', [CompanySwitchController::class, 'switch'])->middleware('throttle:30,1')->name('companies.switch');
         Route::middleware('can:manage-people')->prefix('employees/import')->name('employees.import.')->group(function () {
             Route::get('/', [EmployeeImportController::class, 'create'])->name('create');
             Route::get('/template', [EmployeeImportController::class, 'template'])->name('template');

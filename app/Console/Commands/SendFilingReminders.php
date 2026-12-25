@@ -33,9 +33,7 @@ class SendFilingReminders extends Command
                     return;
                 }
 
-                $recipients = User::where('company_profile_id', $company->id)
-                    ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_HR])
-                    ->whereNull('deactivated_at')
+                $recipients = User::staffOf($company->id)
                     ->whereNotNull('email_verified_at')
                     ->pluck('email');
 

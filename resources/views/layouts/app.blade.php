@@ -173,7 +173,40 @@
             </div>
 
             {{-- Company Subtitle --}}
-            @if($user->company)
+            @php $workspaces = $user->isEmployerStaff() ? $user->switchableMemberships() : collect(); @endphp
+            @if($user->company && $workspaces->count() > 1)
+                <div x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false" class="relative border-b border-white/10 bg-white/[0.03]">
+                    <button type="button" @click="open = ! open" :aria-expanded="open" aria-haspopup="true"
+                            class="w-full px-5 py-3 flex items-center gap-2 text-left hover:bg-white/5">
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-[10px] uppercase tracking-widest text-accent-light font-semibold">Workspace · {{ $workspaces->count() }} companies</span>
+                            <span class="block text-sm font-semibold text-white truncate mt-0.5">{{ $user->company->name }}</span>
+                        </span>
+                        <svg class="w-4 h-4 text-white/50 shrink-0 transition" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div x-show="open" x-cloak x-transition class="absolute left-3 right-3 top-full z-20 mt-1 rounded-xl bg-white text-slate-800 shadow-xl ring-1 ring-slate-200 py-1.5 max-h-80 overflow-y-auto">
+                        @foreach($workspaces as $ws)
+                            @if($ws->company_profile_id === $user->company_profile_id)
+                                <div class="px-3 py-2 flex items-center gap-2 text-sm font-semibold text-navy" aria-current="true">
+                                    <span class="h-2 w-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span><span class="truncate">{{ $ws->company->name }}</span>
+                                </div>
+                            @elseif($ws->company->isApproved())
+                                <form method="POST" action="{{ route('companies.switch', $ws->company) }}">
+                                    @csrf
+                                    <button class="w-full px-3 py-2 flex items-center gap-2 text-left text-sm hover:bg-slate-50">
+                                        <span class="h-2 w-2 shrink-0" aria-hidden="true"></span>
+                                        <span class="truncate flex-1">{{ $ws->company->name }}</span>
+                                        <span class="text-[10px] text-slate-400">{{ $ws->role === 'admin' ? 'Admin' : 'HR' }}</span>
+                                    </button>
+                                </form>
+                            @else
+                                <div class="px-3 py-2 flex items-center gap-2 text-sm text-slate-400"><span class="h-2 w-2 shrink-0"></span><span class="truncate flex-1">{{ $ws->company->name }}</span><span class="text-[10px]">Pending</span></div>
+                            @endif
+                        @endforeach
+                        <a href="{{ route('companies.index') }}" class="mt-1 block border-t border-slate-100 px-3 pt-2.5 pb-1.5 text-xs font-semibold text-teal-700 hover:underline">All my companies →</a>
+                    </div>
+                </div>
+            @elseif($user->company)
                 <div class="px-5 py-3 border-b border-white/10 bg-white/[0.03]">
                     <div class="text-[10px] uppercase tracking-widest text-accent-light font-semibold">Workspace</div>
                     <div class="text-sm font-semibold text-white truncate mt-0.5">{{ $user->company->name }}</div>
