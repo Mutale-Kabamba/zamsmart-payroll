@@ -1,0 +1,102 @@
+@php
+    $seoTitle = trim($__env->yieldContent('title', cms('home.meta_title')));
+    $seoDescription = trim($__env->yieldContent('description', cms('home.meta_description')));
+    $seoCanonical = url()->current();
+    $seoSiteUrl = url('/');
+
+    $graph = [
+        [
+            '@type' => 'Organization',
+            '@id' => $seoSiteUrl.'#organization',
+            'name' => 'ZamSmart Payroll',
+            'url' => $seoSiteUrl,
+            'email' => 'zamsmartpayroll@gmail.com',
+            'telephone' => '+260772640546',
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => 'Cairo Road Business District',
+                'addressLocality' => 'Lusaka',
+                'addressRegion' => 'Lusaka Province',
+                'addressCountry' => 'ZM',
+            ],
+            'areaServed' => [
+                '@type' => 'Country',
+                'name' => 'Zambia',
+            ],
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'contactType' => 'customer support',
+                'telephone' => '+260772640546',
+                'email' => 'zamsmartpayroll@gmail.com',
+                'areaServed' => 'ZM',
+                'availableLanguage' => ['English'],
+            ],
+        ],
+        [
+            '@type' => 'WebSite',
+            '@id' => $seoSiteUrl.'#website',
+            'url' => $seoSiteUrl,
+            'name' => 'ZamSmart Payroll',
+            'inLanguage' => 'en-ZM',
+            'publisher' => ['@id' => $seoSiteUrl.'#organization'],
+        ],
+        [
+            '@type' => 'SoftwareApplication',
+            '@id' => $seoSiteUrl.'#software',
+            'name' => 'ZamSmart Payroll',
+            'applicationCategory' => 'BusinessApplication',
+            'operatingSystem' => 'Web',
+            'url' => $seoSiteUrl,
+            'description' => $seoDescription,
+            'provider' => ['@id' => $seoSiteUrl.'#organization'],
+            'areaServed' => [
+                '@type' => 'Country',
+                'name' => 'Zambia',
+            ],
+            'currenciesAccepted' => 'ZMW',
+            'featureList' => [
+                'Automated ZRA PAYE progressive tax calculation',
+                'NAPSA (5% employee / 5% employer) with statutory ceiling',
+                'NHIMA (1% employee / 1% employer) calculation',
+                'Skills Development Levy (SDL) and WCFCB tracking',
+                'Employment Code Act No. 3 of 2019 gratuity and leave accrual',
+                'Smart anomaly checks before payroll approval',
+                'PDF payslips, annual P9 tax certificates, Email & WhatsApp dispatch',
+                'Employee Self-Service Portal and HR document compliance vault',
+                'Multi-tenant employer isolation with zero-visibility Super Admin governance',
+            ],
+        ],
+    ];
+@endphp
+
+<meta name="robots" content="@yield('robots', 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1')">
+<link rel="canonical" href="@yield('canonical', $seoCanonical)">
+<meta name="theme-color" content="#05214f">
+<meta name="author" content="ZamSmart Payroll">
+
+{{-- Open Graph --}}
+<meta property="og:type" content="@yield('og_type', 'website')">
+<meta property="og:site_name" content="ZamSmart Payroll">
+<meta property="og:locale" content="en_ZM">
+<meta property="og:title" content="{{ $seoTitle }}">
+<meta property="og:description" content="{{ $seoDescription }}">
+<meta property="og:url" content="@yield('canonical', $seoCanonical)">
+
+{{-- Twitter / X Cards --}}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $seoTitle }}">
+<meta name="twitter:description" content="{{ $seoDescription }}">
+
+{{-- Geographic / Local SEO (Lusaka, Zambia) --}}
+<meta name="geo.region" content="ZM-09">
+<meta name="geo.placename" content="Lusaka, Zambia">
+<meta name="geo.position" content="-15.4167;28.2833">
+<meta name="ICBM" content="-15.4167, 28.2833">
+
+{{-- Discovery for Search Engines & LLMs --}}
+<link rel="sitemap" type="application/xml" title="Sitemap" href="{{ url('/sitemap.xml') }}">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="{{ url('/llms.txt') }}">
+
+{{-- Structured Data (JSON-LD) --}}
+<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@stack('schema')

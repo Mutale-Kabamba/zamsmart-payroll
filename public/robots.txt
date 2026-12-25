@@ -1,2 +1,68 @@
 User-agent: *
-Disallow:
+Allow: /
+Allow: /features
+Allow: /how-it-works
+Allow: /compliance
+Allow: /publications
+Allow: /contact
+Allow: /terms
+Allow: /privacy
+Allow: /data-policy
+Allow: /cookies
+Allow: /dpa
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.xml
+Disallow: /login
+Disallow: /register
+Disallow: /password/
+Disallow: /set-password/
+Disallow: /email/
+Disallow: /account/
+Disallow: /profile
+Disallow: /platform
+Disallow: /dashboard
+Disallow: /portal
+Disallow: /employees
+Disallow: /documents
+Disallow: /payroll
+Disallow: /payroll-items/
+Disallow: /anomalies/
+Disallow: /leave
+Disallow: /settings
+Disallow: /payslips/
+
+# AI & Answer Engine Crawlers (public pages only)
+User-agent: GPTBot
+Allow: /
+Disallow: /platform
+Disallow: /dashboard
+Disallow: /portal
+Disallow: /payroll
+Disallow: /employees
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /platform
+Disallow: /dashboard
+Disallow: /portal
+Disallow: /payroll
+Disallow: /employees
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /platform
+Disallow: /dashboard
+Disallow: /portal
+Disallow: /payroll
+Disallow: /employees
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /platform
+Disallow: /dashboard
+Disallow: /portal
+Disallow: /payroll
+Disallow: /employees
+
+Sitemap: /sitemap.xml
