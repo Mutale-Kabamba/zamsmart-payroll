@@ -383,39 +383,71 @@
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @foreach($documentRequirements as $req)
-                    <tr class="{{ $req->is_active ? '' : 'opacity-50' }}">
+                    <tr x-data="docRequirement(@js(['is_required' => (bool) $req->is_required, 'has_expiry' => (bool) $req->has_expiry, 'is_active' => (bool) $req->is_active]))"
+                        class="{{ $req->is_active ? '' : 'opacity-50' }}" :class="{ 'opacity-50': ! s.is_active }">
                         <td class="px-3 py-2 font-semibold text-slate-900">{{ $req->name }}</td>
                         <td class="px-3 py-2 text-slate-600">{{ $req->description ?: '—' }}</td>
                         <td class="px-3 py-2 whitespace-nowrap space-x-1">
-                            <form method="POST" action="{{ route('settings.document-requirements.update', $req) }}" class="inline">
+                            <form method="POST" action="{{ route('settings.document-requirements.update', $req) }}" class="inline" @submit.prevent="send($el, 'toggle_required')">
                                 @csrf @method('PATCH')
-                                <button type="submit" name="toggle_required" value="1"
+                                <button type="submit" name="toggle_required" value="1" :disabled="busy"
                                         title="Click to switch between Required and Optional"
-                                        class="px-2 py-0.5 rounded text-[10px] font-semibold transition {{ $req->is_required ? 'bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200' }}">
-                                    {{ $req->is_required ? 'Required' : 'Optional' }}
-                                </button>
+                                        class="px-2 py-0.5 rounded text-[10px] font-semibold transition border disabled:opacity-60 {{ $req->is_required ? 'bg-teal-50 text-teal-700 hover:bg-teal-100 border-teal-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border-slate-200' }}"
+                                        :class="{ 'bg-teal-50 text-teal-700 hover:bg-teal-100 border-teal-200': s.is_required, 'bg-slate-100 text-slate-600 hover:bg-slate-200 border-slate-200': ! s.is_required }"
+                                        x-text="s.is_required ? 'Required' : 'Optional'">{{ $req->is_required ? 'Required' : 'Optional' }}</button>
                             </form>
-                            <form method="POST" action="{{ route('settings.document-requirements.update', $req) }}" class="inline">
+                            <form method="POST" action="{{ route('settings.document-requirements.update', $req) }}" class="inline" @submit.prevent="send($el, 'toggle_expiry')">
                                 @csrf @method('PATCH')
-                                <button type="submit" name="toggle_expiry" value="1"
+                                <button type="submit" name="toggle_expiry" value="1" :disabled="busy"
                                         title="Click to toggle expiry-date tracking"
-                                        class="px-2 py-0.5 rounded text-[10px] font-semibold transition {{ $req->has_expiry ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200' : 'bg-white text-slate-400 hover:text-slate-600 border border-slate-200' }}">
-                                    {{ $req->has_expiry ? 'Tracks Expiry' : 'No Expiry' }}
-                                </button>
+                                        class="px-2 py-0.5 rounded text-[10px] font-semibold transition border disabled:opacity-60 {{ $req->has_expiry ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-200' : 'bg-white text-slate-400 hover:text-slate-600 border-slate-200' }}"
+                                        :class="{ 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-200': s.has_expiry, 'bg-white text-slate-400 hover:text-slate-600 border-slate-200': ! s.has_expiry }"
+                                        x-text="s.has_expiry ? 'Tracks Expiry' : 'No Expiry'">{{ $req->has_expiry ? 'Tracks Expiry' : 'No Expiry' }}</button>
                             </form>
                         </td>
                         <td class="px-3 py-2 text-right">
-                            <form method="POST" action="{{ route('settings.document-requirements.toggle', $req) }}" class="inline">
+                            <form method="POST" action="{{ route('settings.document-requirements.toggle', $req) }}" class="inline" @submit.prevent="send($el)">
                                 @csrf @method('PATCH')
-                                <button type="submit" class="px-2 py-0.5 rounded text-[11px] font-semibold {{ $req->is_active ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
-                                    {{ $req->is_active ? 'Active' : 'Archived' }}
-                                </button>
+                                <button type="submit" :disabled="busy"
+                                        class="px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-60 {{ $req->is_active ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}"
+                                        :class="{ 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100': s.is_active, 'bg-slate-100 text-slate-600 hover:bg-slate-200': ! s.is_active }"
+                                        x-text="s.is_active ? 'Active' : 'Archived'">{{ $req->is_active ? 'Active' : 'Archived' }}</button>
                             </form>
                         </td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
+        <script>
+            // Requirement toggles save in the background and update only their own button.
+            function docRequirement(state) {
+                return {
+                    s: state,
+                    busy: false,
+                    async send(form, field = null) {
+                        if (this.busy) return;
+                        this.busy = true;
+                        const body = new FormData(form);
+                        if (field) body.append(field, '1');
+                        try {
+                            const res = await fetch(form.action, {
+                                method: 'POST',
+                                body,
+                                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                credentials: 'same-origin',
+                            });
+                            if (! res.ok) throw new Error(res.status);
+                            const data = await res.json();
+                            this.s = { is_required: data.is_required, has_expiry: data.has_expiry, is_active: data.is_active };
+                        } catch (e) {
+                            alert('That change could not be saved. Please refresh the page and try again.');
+                        } finally {
+                            this.busy = false;
+                        }
+                    },
+                };
+            }
+        </script>
     </div>
 </div>
 @endsection

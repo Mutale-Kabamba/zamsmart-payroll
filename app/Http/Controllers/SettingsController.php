@@ -7,6 +7,7 @@ use App\Models\DocumentRequirement;
 use App\Models\PayComponent;
 use App\Models\StatutoryRuleVersion;
 use App\Services\MailTestService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -152,20 +153,20 @@ class SettingsController extends Controller
         return back()->with('success', "Document requirement '{$data['name']}' added.");
     }
 
-    public function updateDocumentRequirement(Request $request, DocumentRequirement $documentRequirement): RedirectResponse
+    public function updateDocumentRequirement(Request $request, DocumentRequirement $documentRequirement): RedirectResponse|JsonResponse
     {
         if ($request->has('toggle_required')) {
             $documentRequirement->update(['is_required' => ! $documentRequirement->is_required]);
             $state = $documentRequirement->is_required ? 'marked Required' : 'marked Optional';
 
-            return back()->with('success', "Document requirement '{$documentRequirement->name}' {$state}.");
+            return $this->requirementToggled($request, $documentRequirement, "Document requirement '{$documentRequirement->name}' {$state}.");
         }
 
         if ($request->has('toggle_expiry')) {
             $documentRequirement->update(['has_expiry' => ! $documentRequirement->has_expiry]);
             $state = $documentRequirement->has_expiry ? 'now tracks expiry dates' : 'no longer tracks expiry dates';
 
-            return back()->with('success', "Document requirement '{$documentRequirement->name}' {$state}.");
+            return $this->requirementToggled($request, $documentRequirement, "Document requirement '{$documentRequirement->name}' {$state}.");
         }
 
         $data = $request->validate([
@@ -185,12 +186,27 @@ class SettingsController extends Controller
         return back()->with('success', "Document requirement '{$documentRequirement->name}' updated.");
     }
 
-    public function toggleDocumentRequirement(DocumentRequirement $documentRequirement): RedirectResponse
+    public function toggleDocumentRequirement(Request $request, DocumentRequirement $documentRequirement): RedirectResponse|JsonResponse
     {
         $documentRequirement->update(['is_active' => ! $documentRequirement->is_active]);
 
         $state = $documentRequirement->is_active ? 'activated' : 'archived';
 
-        return back()->with('success', "Document requirement '{$documentRequirement->name}' {$state}.");
+        return $this->requirementToggled($request, $documentRequirement, "Document requirement '{$documentRequirement->name}' {$state}.");
+    }
+
+    /** The settings table toggles in place (JSON); without JavaScript the form posts and the page reloads. */
+    private function requirementToggled(Request $request, DocumentRequirement $requirement, string $message): RedirectResponse|JsonResponse
+    {
+        if ($request->wantsJson()) {
+            return response()->json([
+                'is_required' => (bool) $requirement->is_required,
+                'has_expiry' => (bool) $requirement->has_expiry,
+                'is_active' => (bool) $requirement->is_active,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 }

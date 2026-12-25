@@ -14,6 +14,24 @@
     </div>
 </div>
 
+{{-- In-App Document Prompt Notification (shown immediately upon login) --}}
+@if($pendingDocsCount > 0)
+    <div role="alert" class="mb-6 rounded-xl border-2 border-amber-300 bg-amber-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
+        <div class="flex items-start gap-3">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500 text-white font-bold text-sm shrink-0">{{ $pendingDocsCount }}</span>
+            <div class="text-left">
+                <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Action Required · Document Upload</p>
+                <p class="text-sm font-semibold text-amber-950 mt-0.5">
+                    You have {{ $pendingDocsCount }} required {{ Str::plural('document', $pendingDocsCount) }} waiting to be uploaded for HR.
+                </p>
+            </div>
+        </div>
+        <a href="{{ route('portal.documents') }}" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold text-center shrink-0">
+            Upload Documents →
+        </a>
+    </div>
+@endif
+
 {{-- YTD KPI Strip --}}
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-center sm:text-left">
     <div class="bg-white rounded-xl border border-slate-200 p-4">
@@ -48,19 +66,6 @@
         <a href="{{ route('portal.documents') }}" class="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-700 text-white text-sm font-semibold text-center shrink-0">
             Open Documents →
         </a>
-    </div>
-@endif
-
-{{-- Action-required Documents Banner --}}
-@if($pendingDocsCount > 0)
-    <div class="mb-6 rounded-xl border border-amber-300 bg-amber-50/60 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div class="flex items-center gap-3">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-800 font-bold text-sm shrink-0">{{ $pendingDocsCount }}</span>
-            <p class="text-sm text-amber-900">
-                <strong>{{ $pendingDocsCount }} {{ Str::plural('document', $pendingDocsCount) }}</strong> {{ $pendingDocsCount === 1 ? 'needs' : 'need' }} to be uploaded for HR.
-            </p>
-        </div>
-        <a href="{{ route('portal.documents') }}" class="text-sm font-semibold text-amber-900 hover:underline shrink-0">Upload now →</a>
     </div>
 @endif
 

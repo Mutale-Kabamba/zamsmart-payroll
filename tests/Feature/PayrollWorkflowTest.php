@@ -254,7 +254,8 @@ class PayrollWorkflowTest extends TestCase
         $newEmp = Employee::where('staff_no', 'EMP-099')->firstOrFail();
         $requiredCount = DocumentRequirement::active()->where('is_required', true)->count();
         $this->assertEquals($requiredCount, $newEmp->documents()->count());
-        Mail::assertSent(DocumentRequestedMail::class, fn ($m) => $m->employee->id === $newEmp->id);
+        // Required document prompts are shown as an in-app notification on login rather than emailing on create.
+        Mail::assertNotSent(DocumentRequestedMail::class);
 
         // 2. HR Documents Hub & Bulk Prompt
         $this->actingAs($admin)->get(route('documents.index'))->assertOk();
@@ -275,7 +276,7 @@ class PayrollWorkflowTest extends TestCase
         // 3. Employee sees prompt on dedicated Documents page and uploads PDF
         $this->actingAs($employeeUser)->get(route('portal.index'))
             ->assertOk()
-            ->assertSee('Upload now');
+            ->assertSee('Upload Documents');
 
         $this->actingAs($employeeUser)->get(route('portal.documents'))
             ->assertOk()

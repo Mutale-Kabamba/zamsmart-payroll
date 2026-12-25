@@ -52,11 +52,20 @@ class EmployeeController extends Controller
         }
         $data = $this->validateEmployee($request);
 
-        DB::transaction(function () use ($data, $request) {
+        if ($request->boolean('create_portal_account') && empty($data['email'])) {
+            throw ValidationException::withMessages([
+                'email' => 'An email address is required to create a Self-Service Portal login and send sign-in details.',
+            ]);
+        }
+
+        $portalInviteSent = false;
+
+        DB::transaction(function () use ($data, $request, &$portalInviteSent) {
             $userId = null;
             if ($request->boolean('create_portal_account') && ! empty($data['email'])) {
                 $user = $this->portalUserFor($data);
                 $userId = $user->id;
+                $portalInviteSent = true;
             }
 
             $employee = Employee::create([
@@ -94,11 +103,15 @@ class EmployeeController extends Controller
                 ]);
             }
 
-            // Auto-assign all active required onboarding document prompts
-            $this->documentService->assignRequiredDocuments($employee, Auth::user());
+            // Auto-assign all active required onboarding document prompts as in-app notifications (no separate email on create).
+            $this->documentService->assignRequiredDocuments($employee, Auth::user(), sendEmail: false);
         });
 
-        return redirect()->route('employees.index')->with('success', 'Employee, contract, and required document prompts saved successfully.');
+        $message = $portalInviteSent
+            ? 'Employee saved. Portal login details have been sent by email, and required document prompts will show as an in-app notification upon login.'
+            : 'Employee, contract, and required document prompts saved successfully.';
+
+        return redirect()->route('employees.index')->with('success', $message);
     }
 
     public function edit(Employee $employee): View
@@ -120,6 +133,12 @@ class EmployeeController extends Controller
         $bankChange = null;
 
         DB::transaction(function () use ($data, $employee, $request, &$bankChange) {
+            if ($request->boolean('create_portal_account') && ! $employee->user_id && empty($data['email'])) {
+                throw ValidationException::withMessages([
+                    'email' => 'An email address is required to create a Self-Service Portal login and send sign-in details.',
+                ]);
+            }
+
             if ($request->boolean('create_portal_account') && ! $employee->user_id && ! empty($data['email'])) {
                 $user = $this->portalUserFor($data);
                 $employee->user_id = $user->id;
