@@ -52,6 +52,8 @@ class StatutoryRuleController extends Controller
             'nhima_employee_rate' => ['required', 'numeric', 'min:0', 'max:0.5'],
             'nhima_employer_rate' => ['required', 'numeric', 'min:0', 'max:0.5'],
             'sdl_rate' => ['required', 'numeric', 'min:0', 'max:0.2'],
+            'wht_rate' => ['nullable', 'numeric', 'min:0', 'max:0.5'],
+            'wht_rate_non_resident' => ['nullable', 'numeric', 'min:0', 'max:0.5'],
             'paye_bands' => ['nullable', 'array'],
             'paye_bands.*.min' => ['required_with:paye_bands', 'numeric', 'min:0'],
             'paye_bands.*.max' => ['nullable', 'numeric', 'min:0'],
@@ -102,6 +104,8 @@ class StatutoryRuleController extends Controller
             'nhima_employee_rate' => $data['nhima_employee_rate'],
             'nhima_employer_rate' => $data['nhima_employer_rate'],
             'sdl_rate' => $data['sdl_rate'],
+            'wht_rate' => $data['wht_rate'] ?? $statutoryRuleVersion->wht_rate,
+            'wht_rate_non_resident' => $data['wht_rate_non_resident'] ?? $statutoryRuleVersion->wht_rate_non_resident,
             'paye_bands' => $payeBands,
             'minimum_wages' => $minimumWages,
         ]);

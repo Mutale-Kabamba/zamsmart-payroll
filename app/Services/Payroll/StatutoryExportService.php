@@ -21,11 +21,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class StatutoryExportService
 {
-    private const TEXT = 'text';
+    public const TEXT = 'text';
 
-    private const MONEY = 'money';
+    public const MONEY = 'money';
 
-    private const NUMBER = 'number';
+    public const NUMBER = 'number';
 
     /** Export types shown on the payroll run page, grouped for the export bar. */
     public const TYPES = [
@@ -69,6 +69,21 @@ class StatutoryExportService
 
         $run->loadMissing(['items.employee', 'statutoryRuleVersion', 'company']);
         [$filename, $columns, $rows] = $this->build($run, $type);
+
+        return $format === 'xlsx'
+            ? $this->streamXlsx("{$filename}.xlsx", $columns, $rows)
+            : $this->streamCsv("{$filename}.csv", $columns, $rows);
+    }
+
+    /**
+     * Any table as CSV or Excel, with the same typed columns as the statutory returns.
+     *
+     * @param  array<int, array{0: string, 1: string}>  $columns
+     * @param  array<int, array<int, mixed>>  $rows
+     */
+    public function streamTable(string $filename, array $columns, array $rows, string $format = 'csv'): StreamedResponse
+    {
+        abort_unless(in_array($format, self::FORMATS, true), 404, 'Unknown export format.');
 
         return $format === 'xlsx'
             ? $this->streamXlsx("{$filename}.xlsx", $columns, $rows)

@@ -15,6 +15,7 @@ use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\LeaveTypeController;
 use App\Http\Controllers\BankChangeController;
 use App\Http\Controllers\ContractDocumentController;
+use App\Http\Controllers\ContractorController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\VerifyPayslipController;
 use App\Http\Controllers\MarketingController;
@@ -257,6 +258,15 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::get('/contracts/{contract}/pdf', [ContractDocumentController::class, 'preview'])->name('contracts.pdf');
             Route::post('/contracts/{contract}/void', [ContractDocumentController::class, 'void'])->name('contracts.void');
             Route::post('/contracts/{contract}/notified', [ContractDocumentController::class, 'notified'])->name('contracts.notified');
+        });
+        Route::middleware('can:prepare-payroll')->prefix('contractors')->name('contractors.')->group(function () {
+            Route::get('/', [ContractorController::class, 'index'])->name('index');
+            Route::post('/', [ContractorController::class, 'store'])->name('store');
+            Route::put('/{contractor}', [ContractorController::class, 'update'])->name('update');
+            Route::post('/payments', [ContractorController::class, 'storePayment'])->name('payments.store');
+            Route::post('/payments/{payment}/decide', [ContractorController::class, 'decide'])->middleware('can:approve-payroll')->name('payments.decide');
+            Route::delete('/payments/{payment}', [ContractorController::class, 'destroyPayment'])->name('payments.destroy');
+            Route::get('/export/{type}', [ContractorController::class, 'export'])->middleware('can:export-payroll')->name('export');
         });
         Route::middleware('can:manage-people')->prefix('bank-changes')->name('bank-changes.')->group(function () {
             Route::get('/', [BankChangeController::class, 'index'])->name('index');

@@ -23,6 +23,8 @@ class StatutoryRuleVersion extends Model
             'nhima_employee_rate' => 'float',
             'nhima_employer_rate' => 'float',
             'sdl_rate' => 'float',
+            'wht_rate' => 'float',
+            'wht_rate_non_resident' => 'float',
             'overtime_normal_multiplier' => 'float',
             'overtime_holiday_multiplier' => 'float',
             'standard_monthly_hours' => 'float',
