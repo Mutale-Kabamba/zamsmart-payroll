@@ -162,36 +162,41 @@
 
     <div class="bg-white rounded-xl border border-slate-200 p-6">
         <h2 class="text-base font-bold text-slate-900 mb-3">Request Leave</h2>
-        <form method="POST" action="{{ route('portal.leave.store') }}" class="space-y-3 mb-6">
+        <div class="grid grid-cols-2 gap-2 mb-4">
+            @foreach($leaveBalances as $row)
+                @continue($row['balance'] === null)
+                <div class="rounded-lg bg-slate-50 border border-slate-100 px-3 py-2">
+                    <div class="text-[11px] text-slate-500 truncate">{{ $row['type']->name }}</div>
+                    <div class="text-sm font-bold {{ $row['available'] < 0 ? 'text-red-600' : 'text-navy' }}">{{ rtrim(rtrim(number_format($row['available'], 1), '0'), '.') }} <span class="text-[11px] font-normal text-slate-500">days left</span></div>
+                </div>
+            @endforeach
+        </div>
+        @error('leave')<p class="mb-2 text-xs text-red-600">{{ $message }}</p>@enderror
+        <form method="POST" action="{{ route('portal.leave.store') }}" x-data="leaveDays(@js($holidays))" class="space-y-3 mb-6">
             @csrf
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Leave Type</label>
                 <select name="leave_type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    <option value="annual">Annual Leave</option>
-                    <option value="sick">Sick Leave</option>
-                    <option value="compassionate">Compassionate Leave</option>
-                    <option value="maternity">Maternity Leave</option>
-                    <option value="paternity">Paternity Leave</option>
-                    <option value="unpaid">Unpaid Leave</option>
+                    @foreach($leaveBalances as $code => $row)
+                        <option value="{{ $code }}" @selected(old('leave_type') === $code)>{{ $row['type']->name }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
-                    <input type="date" name="start_date" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">First day</label>
+                    <input type="date" name="start_date" x-model="start" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">End Date</label>
-                    <input type="date" name="end_date" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Last day</label>
+                    <input type="date" name="end_date" x-model="end" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
                 </div>
             </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Total Working Days</label>
-                <input type="number" step="0.5" min="0.5" name="days" value="1" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
-            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-700" x-show="start && start === end"><input type="checkbox" name="half_day" value="1" x-model="half"> Half day only</label>
+            <p class="text-xs text-slate-600" x-show="start && end"><strong class="text-navy" x-text="label()"></strong></p>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Reason</label>
-                <input name="reason" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                <input name="reason" value="{{ old('reason') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
             </div>
             <button type="submit" class="w-full rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 text-sm">Submit Request</button>
         </form>
@@ -201,12 +206,19 @@
             @forelse($leaveRequests->take(5) as $req)
                 <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
                     <div>
-                        <span class="font-semibold uppercase">{{ $req->leave_type }}</span> • {{ $req->days }}d
+                        <span class="font-semibold">{{ $leaveBalances[$req->leave_type]['type']->name ?? ucfirst($req->leave_type) }}</span> • {{ rtrim(rtrim(number_format($req->days, 1), '0'), '.') }}d
                         <div class="text-slate-500">{{ $req->start_date->format('d M') }} – {{ $req->end_date->format('d M Y') }}</div>
                     </div>
-                    <span class="px-2 py-0.5 rounded-full font-semibold {{ $req->status === 'approved' ? 'bg-emerald-100 text-emerald-700' : ($req->status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700') }}">
-                        {{ strtoupper($req->status) }}
-                    </span>
+                    <div class="text-right">
+                        <span class="px-2 py-0.5 rounded-full font-semibold {{ match($req->status) { 'approved' => 'bg-emerald-100 text-emerald-700', 'rejected' => 'bg-rose-100 text-rose-700', 'cancelled' => 'bg-slate-100 text-slate-500', default => 'bg-amber-100 text-amber-700' } }}">
+                            {{ strtoupper($req->status) }}
+                        </span>
+                        @if($req->status === 'pending' || ($req->status === 'approved' && $req->start_date->isFuture()))
+                            <form method="POST" action="{{ route('portal.leave.cancel', $req) }}" class="mt-1" onsubmit="return confirm('Withdraw this leave request?')">@csrf
+                                <button class="text-[11px] text-red-600 hover:underline">Withdraw</button>
+                            </form>
+                        @endif
+                    </div>
                 </div>
             @empty
                 <p class="text-slate-500">No requests yet.</p>
@@ -314,4 +326,5 @@
         </div>
     </div>
 </div>
+@include('partials.leave-days-script')
 @endsection

@@ -7,9 +7,14 @@
         <h1 class="text-2xl font-bold text-slate-900">Company & Zambia Statutory Rules</h1>
         <p class="text-sm text-slate-500">All tax bands, NAPSA ceilings, NHIMA rates, and minimum wages are data-driven so budget updates never require code changes.</p>
     </div>
-    @can('manage-team')
-        <a href="{{ route('settings.team.index') }}" class="self-center sm:self-auto px-4 py-2 rounded-lg bg-navy hover:bg-navy-800 text-white text-sm font-semibold">Team &amp; access →</a>
-    @endcan
+    <div class="flex flex-wrap gap-2 justify-center sm:justify-end self-center sm:self-auto">
+        @can('manage-settings')
+            <a href="{{ route('settings.leave-types.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">Leave types →</a>
+        @endcan
+        @can('manage-team')
+            <a href="{{ route('settings.team.index') }}" class="px-4 py-2 rounded-lg bg-navy hover:bg-navy-800 text-white text-sm font-semibold">Team &amp; access →</a>
+        @endcan
+    </div>
 </div>
 
 @can('manage-settings')

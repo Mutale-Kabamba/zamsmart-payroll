@@ -12,6 +12,7 @@ use App\Http\Controllers\EmployeeImportController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\LeaveTypeController;
 use App\Http\Controllers\BankChangeController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\VerifyPayslipController;
@@ -183,7 +184,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     // Employee Self-Service Portal
     Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/', [EmployeePortalController::class, 'index'])->name('index');
-        Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->name('leave.store');
+        Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->middleware('throttle:20,1')->name('leave.store');
+        Route::post('/leave/{leaveRequest}/cancel', [EmployeePortalController::class, 'cancelLeave'])->name('leave.cancel');
         Route::post('/payment-details', [EmployeePortalController::class, 'storeBankChange'])->middleware('throttle:5,1')->name('bank-change.store');
         Route::post('/advances', [EmployeePortalController::class, 'storeAdvance'])->middleware('throttle:10,1')->name('advances.store');
         Route::post('/documents/{employeeDocument}/upload', [EmployeePortalController::class, 'uploadDocument'])->name('documents.upload');
@@ -234,6 +236,14 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
 
         Route::get('/leave', [LeaveRequestController::class, 'index'])->name('leave.index');
         Route::post('/leave/{leaveRequest}/decide', [LeaveRequestController::class, 'decide'])->name('leave.decide');
+        Route::post('/leave', [LeaveRequestController::class, 'store'])->middleware('can:manage-people')->name('leave.record');
+        Route::post('/leave/{leaveRequest}/cancel', [LeaveRequestController::class, 'cancel'])->middleware('can:manage-people')->name('leave.cancel');
+        Route::get('/leave/employees/{employee}', [LeaveRequestController::class, 'ledger'])->middleware('can:manage-people')->name('leave.ledger');
+        Route::middleware('can:manage-settings')->prefix('settings/leave-types')->name('settings.leave-types.')->group(function () {
+            Route::get('/', [LeaveTypeController::class, 'index'])->name('index');
+            Route::post('/', [LeaveTypeController::class, 'store'])->name('store');
+            Route::put('/{leaveType}', [LeaveTypeController::class, 'update'])->name('update');
+        });
 
         Route::middleware('can:manage-people')->prefix('bank-changes')->name('bank-changes.')->group(function () {
             Route::get('/', [BankChangeController::class, 'index'])->name('index');

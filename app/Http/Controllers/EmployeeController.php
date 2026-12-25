@@ -83,6 +83,14 @@ class EmployeeController extends Controller
 
             $this->saveContract($employee, $data);
 
+            if ((float) $employee->annual_leave_balance != 0.0) {
+                \App\Models\LeaveLedgerEntry::create([
+                    'company_profile_id' => $employee->company_profile_id, 'employee_id' => $employee->id, 'leave_type' => 'annual',
+                    'entry_type' => 'opening', 'days' => $employee->annual_leave_balance, 'balance_after' => $employee->annual_leave_balance,
+                    'note' => 'Balance brought forward', 'recorded_by' => Auth::id(),
+                ]);
+            }
+
             // Auto-assign all active required onboarding document prompts
             $this->documentService->assignRequiredDocuments($employee, Auth::user());
         });
@@ -127,9 +135,12 @@ class EmployeeController extends Controller
                 'department' => $data['department'] ?? null,
                 'job_category' => $data['job_category'],
                 'hire_date' => $data['hire_date'],
-                'annual_leave_balance' => $data['annual_leave_balance'] ?? $employee->annual_leave_balance,
                 'status' => $data['status'],
             ])->save();
+
+            if (isset($data['annual_leave_balance'])) {
+                app(\App\Services\LeaveService::class)->adjustAnnual($employee, (float) $data['annual_leave_balance'], $request->user());
+            }
 
             $this->saveContract($employee, $data);
 

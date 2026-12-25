@@ -11,6 +11,8 @@ use App\Models\PayrollItem;
 use App\Services\EmployeeDocumentService;
 use App\Services\BankDetailChangeService;
 use App\Services\LoanService;
+use App\Services\LeaveService;
+use App\Support\LeaveCalendar;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,7 +72,10 @@ class EmployeePortalController extends Controller
         $bankChange = BankDetailChange::where('employee_id', $employee->id)->whereIn('status', ['pending', 'rejected'])
             ->where('created_at', '>=', now()->subDays(60))->latest()->first();
 
-        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans', 'bankChange'));
+        $leaveBalances = app(LeaveService::class)->balances($employee);
+        $holidays = LeaveCalendar::holidayListForJs();
+
+        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans', 'bankChange', 'leaveBalances', 'holidays'));
     }
 
     /** Employee asks to be paid to a different account; an admin approves before payroll uses it. */
@@ -151,7 +156,7 @@ class EmployeePortalController extends Controller
         return back()->with('success', "Uploaded \"{$employeeDocument->title}\". HR will review and verify it shortly.");
     }
 
-    public function storeLeave(Request $request): RedirectResponse
+    public function storeLeave(Request $request, LeaveService $leaveService): RedirectResponse
     {
         $employee = Auth::user()->employee;
         if (! $employee) {
@@ -159,25 +164,37 @@ class EmployeePortalController extends Controller
         }
 
         $data = $request->validate([
-            'leave_type' => ['required', 'in:annual,sick,maternity,paternity,compassionate,unpaid'],
-            'start_date' => ['required', 'date'],
-            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
-            'days' => ['required', 'numeric', 'min:0.5', 'max:120'],
+            'leave_type' => ['required', 'string', 'max:40'],
+            'start_date' => ['required', 'date', 'after_or_equal:'.now()->subDays(30)->toDateString()],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date', 'before_or_equal:'.now()->addYear()->toDateString()],
+            'half_day' => ['nullable', 'boolean'],
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
 
-        LeaveRequest::create([
-            'employee_id' => $employee->id,
-            'leave_type' => $data['leave_type'],
-            'start_date' => $data['start_date'],
-            'end_date' => $data['end_date'],
-            'days' => $data['days'],
-            'is_paid' => $data['leave_type'] !== 'unpaid',
-            'reason' => $data['reason'] ?? null,
-            'status' => 'pending',
-        ]);
+        try {
+            $leave = $leaveService->request($employee, [...$data, 'half_day' => $request->boolean('half_day')], Auth::user());
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['leave' => $e->getMessage()])->withInput();
+        }
 
-        return back()->with('success', 'Leave request submitted for HR approval.');
+        $days = rtrim(rtrim(number_format($leave->days, 1), '0'), '.');
+
+        return back()->with('success', "Leave request for {$days} working ".($leave->days == 1.0 ? 'day' : 'days').' sent for approval.');
+    }
+
+    /** Employees can withdraw a request still waiting, or approved leave that has not started. */
+    public function cancelLeave(LeaveRequest $leaveRequest, LeaveService $leaveService): RedirectResponse
+    {
+        $employee = Auth::user()->employee;
+        abort_unless($employee && $leaveRequest->employee_id === $employee->id, 404);
+
+        try {
+            $leaveService->cancel($leaveRequest, Auth::user());
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['leave' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Leave request withdrawn.');
     }
 
     public function downloadP9(?string $year = null): Response

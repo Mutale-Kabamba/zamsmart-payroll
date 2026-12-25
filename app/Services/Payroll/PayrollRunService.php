@@ -95,13 +95,17 @@ class PayrollRunService
                 }
 
                 // Auto-pull approved unpaid leave days falling in this payroll month
+                // (only the working days inside this month, so leave spanning two months is split correctly)
                 $unpaidLeaveDays = (float) LeaveRequest::query()
                     ->where('employee_id', $employee->id)
                     ->where('status', 'approved')
                     ->where('is_paid', false)
                     ->whereDate('start_date', '<=', $periodEnd)
                     ->whereDate('end_date', '>=', $periodStart)
-                    ->sum('days');
+                    ->get()
+                    ->sum(fn (LeaveRequest $leave) => $leave->half_day
+                        ? (float) $leave->days
+                        : \App\Support\LeaveCalendar::workingDays($leave->start_date->max($periodStart), $leave->end_date->min($periodEnd)));
 
                 // Contract lines plus this month's loan / salary advance instalments.
                 $defaultLines = [
@@ -494,8 +498,7 @@ class PayrollRunService
                 $employee = $item->employee;
 
                 if ($leaveAccrual > 0) {
-                    $employee->increment('annual_leave_balance', $leaveAccrual);
-                    $employee->refresh();
+                    app(\App\Services\LeaveService::class)->accrue($employee, $leaveAccrual, $run, $approver);
                 }
 
                 // Freeze immutable payslip snapshot
@@ -638,8 +641,8 @@ class PayrollRunService
 
             $accrued = (float) ($run->leave_accrued_days ?? ($run->isOffCycle() ? 0 : $run->statutoryRuleVersion->annual_leave_days_per_month));
             foreach ($run->items as $item) {
-                if ($accrued > 0) {
-                    $item->employee?->decrement('annual_leave_balance', $accrued);
+                if ($accrued > 0 && $item->employee) {
+                    app(\App\Services\LeaveService::class)->accrue($item->employee, $accrued, $run, $by, reverse: true);
                 }
                 $item->update(['verification_code' => null, 'snapshot' => null, 'pdf_path' => null]);
             }
