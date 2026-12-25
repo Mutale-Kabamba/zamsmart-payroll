@@ -12,7 +12,9 @@ use App\Http\Controllers\EmployeeImportController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\BankChangeController;
 use App\Http\Controllers\LoanController;
+use App\Http\Controllers\VerifyPayslipController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PayrollRunController;
 use App\Http\Controllers\Platform\DashboardController as PlatformDashboardController;
@@ -52,6 +54,12 @@ Route::get('/publications', [PublicationController::class, 'index'])->name('publ
 Route::get('/publications/{publication}', [PublicationController::class, 'show'])->name('publications.show');
 Route::get('/publications/{publication}/cover', [PublicationController::class, 'cover'])->name('publications.cover');
 Route::get('/publications/{publication}/download', [PublicationController::class, 'download'])->name('publications.download')->middleware('throttle:30,1');
+
+// Public payslip verification (code / QR printed on every approved payslip)
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/verify', [VerifyPayslipController::class, 'form'])->name('payslips.verify.form');
+    Route::get('/verify/{code}', [VerifyPayslipController::class, 'show'])->where('code', '[A-Za-z0-9-]{1,24}')->name('payslips.verify');
+});
 
 // SEO, Sitemap & AI Discovery (LLMO)
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -176,6 +184,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/', [EmployeePortalController::class, 'index'])->name('index');
         Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->name('leave.store');
+        Route::post('/payment-details', [EmployeePortalController::class, 'storeBankChange'])->middleware('throttle:5,1')->name('bank-change.store');
         Route::post('/advances', [EmployeePortalController::class, 'storeAdvance'])->middleware('throttle:10,1')->name('advances.store');
         Route::post('/documents/{employeeDocument}/upload', [EmployeePortalController::class, 'uploadDocument'])->name('documents.upload');
         Route::get('/p9/{year?}', [EmployeePortalController::class, 'downloadP9'])->name('p9');
@@ -223,6 +232,11 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/leave', [LeaveRequestController::class, 'index'])->name('leave.index');
         Route::post('/leave/{leaveRequest}/decide', [LeaveRequestController::class, 'decide'])->name('leave.decide');
 
+        Route::middleware('can:manage-people')->prefix('bank-changes')->name('bank-changes.')->group(function () {
+            Route::get('/', [BankChangeController::class, 'index'])->name('index');
+            Route::post('/{change}/approve', [BankChangeController::class, 'approve'])->middleware('can:approve-bank-changes')->name('approve');
+            Route::post('/{change}/reject', [BankChangeController::class, 'reject'])->middleware('can:approve-bank-changes')->name('reject');
+        });
         Route::middleware('can:manage-people')->prefix('loans')->name('loans.')->group(function () {
             Route::get('/', [LoanController::class, 'index'])->name('index');
             Route::post('/', [LoanController::class, 'store'])->name('store');

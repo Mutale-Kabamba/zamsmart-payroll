@@ -214,6 +214,53 @@
         </div>
     </div>
 
+    <div class="bg-white rounded-xl border border-slate-200 p-6" x-data="{ open: {{ $errors->hasAny(['payment_method', 'bank_name', 'bank_account_no']) ? 'true' : 'false' }}, method: '{{ old('payment_method', $employee->payment_method) }}' }">
+        <h2 class="text-base font-bold text-slate-900 mb-1">How I'm paid</h2>
+        <div class="text-sm text-slate-700">
+            {{ \App\Models\BankDetailChange::PAYMENT_METHODS[$employee->payment_method] ?? ucfirst($employee->payment_method) }}
+            @if($employee->bank_account_no)
+                • {{ $employee->bank_name }} • ending {{ substr(preg_replace('/\D/', '', $employee->bank_account_no), -4) }}
+            @endif
+        </div>
+        @if($bankChange?->status === 'pending')
+            <p class="mt-2 text-xs text-amber-700">Your change request ({{ collect($bankChange->diff())->map(fn ($r) => $r['label'].': '.($r['to'] ?? '—'))->implode(', ') }}) is waiting for approval.</p>
+        @elseif($bankChange?->status === 'rejected')
+            <p class="mt-2 text-xs text-rose-700">Your last change request was declined{{ $bankChange->decision_note ? ': '.$bankChange->decision_note : '' }}.</p>
+        @endif
+        <button type="button" @click="open = ! open" class="mt-3 text-xs font-semibold text-teal-700 hover:underline">Change payment details</button>
+        <form x-show="open" x-cloak method="POST" action="{{ route('portal.bank-change.store') }}" class="mt-3 space-y-3">
+            @csrf
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Paid by</label>
+                <select name="payment_method" x-model="method" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                    @foreach(\App\Models\BankDetailChange::PAYMENT_METHODS as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
+                </select>
+            </div>
+            <div x-show="method !== 'cash'" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="method === 'mobile_money' ? 'Provider (Airtel, MTN, Zamtel)' : 'Bank'"></label>
+                    <input name="bank_name" value="{{ old('bank_name') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                    @error('bank_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                </div>
+                <div x-show="method === 'bank'">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Branch</label>
+                    <input name="bank_branch" value="{{ old('bank_branch') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="method === 'mobile_money' ? 'Mobile number' : 'Account number'"></label>
+                    <input name="bank_account_no" inputmode="numeric" value="{{ old('bank_account_no') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                    @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Reason <span class="font-normal text-slate-400">(optional)</span></label>
+                <input name="reason" value="{{ old('reason') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+            </div>
+            <p class="text-xs text-slate-500">For your safety, HR confirms every change before it is used. You keep being paid to your current account until then.</p>
+            <button type="submit" class="w-full rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 text-sm">Send request</button>
+        </form>
+    </div>
+
     <div class="bg-white rounded-xl border border-slate-200 p-6">
         <h2 class="text-base font-bold text-slate-900 mb-1">Salary advance</h2>
         <p class="text-xs text-slate-500 mb-3">Repaid from your salary in equal monthly amounts, starting next month.</p>

@@ -162,6 +162,17 @@
                     @endforeach
                 </select>
             </div>
+            @php $pendingBank = $employee->exists ? \App\Models\BankDetailChange::where('employee_id', $employee->id)->where('status', 'pending')->latest()->first() : null; @endphp
+            @if($pendingBank)
+                <div class="md:col-span-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    A payment details change is waiting for approval
+                    ({{ collect($pendingBank->diff())->map(fn ($r) => $r['label'].': '.($r['to'] ?? '—'))->implode(', ') }}).
+                    <a href="{{ route('bank-changes.index') }}" class="font-semibold underline">Review</a>
+                </div>
+            @endif
+            @if($employee->exists)
+                <p class="md:col-span-3 text-xs text-slate-500">Changes to payment details need another admin's approval before payroll uses them.</p>
+            @endif
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method *</label>
                 <select name="payment_method" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">

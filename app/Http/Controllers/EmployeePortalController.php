@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Support\Tenant;
 use App\Models\EmployeeDocument;
+use App\Models\BankDetailChange;
 use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\PayrollItem;
 use App\Services\EmployeeDocumentService;
+use App\Services\BankDetailChangeService;
 use App\Services\LoanService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -64,8 +67,33 @@ class EmployeePortalController extends Controller
             ->values();
 
         $loans = EmployeeLoan::where('employee_id', $employee->id)->latest()->get();
+        $bankChange = BankDetailChange::where('employee_id', $employee->id)->whereIn('status', ['pending', 'rejected'])
+            ->where('created_at', '>=', now()->subDays(60))->latest()->first();
 
-        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans'));
+        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans', 'bankChange'));
+    }
+
+    /** Employee asks to be paid to a different account; an admin approves before payroll uses it. */
+    public function storeBankChange(Request $request, BankDetailChangeService $changes): RedirectResponse
+    {
+        $employee = Auth::user()->employee;
+        abort_unless($employee, 403);
+
+        $data = $request->validate([
+            'payment_method' => ['required', Rule::in(array_keys(BankDetailChange::PAYMENT_METHODS))],
+            'bank_name' => ['required_unless:payment_method,cash', 'nullable', 'string', 'max:100'],
+            'bank_branch' => ['nullable', 'string', 'max:100'],
+            'bank_account_no' => ['required_unless:payment_method,cash', 'nullable', 'string', 'max:50', 'regex:/^[0-9 +\-]+$/'],
+            'reason' => ['nullable', 'string', 'max:300'],
+        ], [
+            'bank_account_no.regex' => 'Use digits only for the account or mobile number.',
+        ]);
+
+        $change = $changes->propose($employee, collect($data)->except('reason')->all(), Auth::user(), 'portal', $data['reason'] ?? null);
+
+        return back()->with('success', $change
+            ? 'Request sent. You will keep being paid to your current account until HR approves the change.'
+            : 'Those are already your payment details.');
     }
 
     /** Employee asks for a salary advance; HR / an admin reviews it on the Loans page. */

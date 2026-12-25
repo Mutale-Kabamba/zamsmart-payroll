@@ -3,6 +3,8 @@
 namespace App\Services\Payroll;
 
 use App\Models\AnomalyFlag;
+use App\Models\BankDetailChange;
+use App\Services\BankDetailChangeService;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
 use Carbon\Carbon;
@@ -35,6 +37,16 @@ class AnomalyDetectionService
         $previousItemsByEmployee = $previousRun
             ? $previousRun->items->keyBy('employee_id')
             : collect();
+
+        $payDate = $run->pay_date ?? now();
+        $recentBankChanges = BankDetailChange::query()
+            ->where('status', 'approved')
+            ->whereBetween('decided_at', [$payDate->copy()->subDays(BankDetailChangeService::RECENT_DAYS)->startOfDay(), $payDate->copy()->endOfDay()])
+            ->get()
+            ->filter(fn (BankDetailChange $c) => $c->diff() !== [])
+            ->sortByDesc('decided_at')
+            ->unique('employee_id')
+            ->keyBy('employee_id');
 
         // Check for duplicate bank/mobile-money accounts across employees in this run
         $accountCounts = $run->items
@@ -118,6 +130,20 @@ class AnomalyDetectionService
                         $previouslyResolved
                     );
                 }
+            }
+
+            // 5b. Payment details changed shortly before pay day (common payroll-fraud pattern)
+            $recentChange = $recentBankChanges->get($employee->id);
+            if ($recentChange) {
+                $this->recordFlag(
+                    $run,
+                    $item,
+                    'warning',
+                    'RECENT_BANK_CHANGE',
+                    'Payment Details Changed Recently',
+                    "{$employee->full_name}'s payment details were changed on {$recentChange->decided_at->format('d M Y')}. Confirm the new account with the employee before paying.",
+                    $previouslyResolved
+                );
             }
 
             // 6. Smart Variance: >15% Net Pay jump/drop compared to prior approved run

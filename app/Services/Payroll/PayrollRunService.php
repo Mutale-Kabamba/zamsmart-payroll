@@ -452,6 +452,7 @@ class PayrollRunService
 
                 // Freeze immutable payslip snapshot
                 $item->update([
+                    'verification_code' => $item->verification_code ?: PayrollItem::newVerificationCode(),
                     'snapshot' => [
                         'company' => $company->only(['name', 'tpin', 'napsa_employer_no', 'nhima_employer_no', 'address', 'email', 'phone']),
                         'employee' => $employee->only(['staff_no', 'full_name', 'nrc_number', 'tpin', 'napsa_ssn', 'nhima_number', 'job_title', 'department', 'bank_name', 'bank_account_no', 'annual_leave_balance']),

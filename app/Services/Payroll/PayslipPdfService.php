@@ -5,6 +5,9 @@ namespace App\Services\Payroll;
 use App\Models\PayrollItem;
 use App\Services\LoanService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use chillerlan\QRCode\Output\QRGdImagePNG;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Illuminate\Support\Facades\Storage;
 
 class PayslipPdfService
@@ -51,11 +54,24 @@ class PayslipPdfService
             'employee' => $item->employee,
             'ytd' => $ytd,
             'loanBalances' => app(LoanService::class)->payslipBalances($item),
+            'verifyUrl' => $item->verification_code ? route('payslips.verify', $item->verification_code) : null,
+            'verifyQr' => $item->verification_code ? $this->qr(route('payslips.verify', $item->verification_code)) : null,
         ])->setPaper('a4', 'portrait');
 
         Storage::disk('local')->put($relativePath, $pdf->output());
         $item->update(['pdf_path' => $relativePath]);
 
         return $relativePath;
+    }
+
+    /** PNG data URI; DomPDF renders it without fetching anything. */
+    private function qr(string $url): string
+    {
+        return (new QRCode(new QROptions([
+            'outputInterface' => QRGdImagePNG::class,
+            'scale' => 4,
+            'quietzoneSize' => 1,
+            'outputBase64' => true,
+        ])))->render($url);
     }
 }

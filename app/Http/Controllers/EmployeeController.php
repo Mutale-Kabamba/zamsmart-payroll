@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Validation\ValidationException;
+use App\Services\BankDetailChangeService;
 use App\Services\EmployerOnboardingService;
 use App\Support\Tenant;
 use Illuminate\Validation\Rule;
@@ -104,8 +105,9 @@ class EmployeeController extends Controller
     public function update(Request $request, Employee $employee): RedirectResponse
     {
         $data = $this->validateEmployee($request, $employee->id);
+        $bankChange = null;
 
-        DB::transaction(function () use ($data, $employee, $request) {
+        DB::transaction(function () use ($data, $employee, $request, &$bankChange) {
             if ($request->boolean('create_portal_account') && ! $employee->user_id && ! empty($data['email'])) {
                 $user = $this->portalUserFor($data);
                 $employee->user_id = $user->id;
@@ -124,19 +126,28 @@ class EmployeeController extends Controller
                 'job_title' => $data['job_title'],
                 'department' => $data['department'] ?? null,
                 'job_category' => $data['job_category'],
-                'bank_name' => $data['bank_name'] ?? null,
-                'bank_branch' => $data['bank_branch'] ?? null,
-                'bank_account_no' => $data['bank_account_no'] ?? null,
-                'payment_method' => $data['payment_method'],
                 'hire_date' => $data['hire_date'],
                 'annual_leave_balance' => $data['annual_leave_balance'] ?? $employee->annual_leave_balance,
                 'status' => $data['status'],
             ])->save();
 
             $this->saveContract($employee, $data);
+
+            // Where pay goes is changed only through the approval gate.
+            $bankChange = app(BankDetailChangeService::class)->propose($employee, [
+                'payment_method' => $data['payment_method'],
+                'bank_name' => $data['bank_name'] ?? null,
+                'bank_branch' => $data['bank_branch'] ?? null,
+                'bank_account_no' => $data['bank_account_no'] ?? null,
+            ], $request->user(), 'staff');
         });
 
-        return redirect()->route('employees.index')->with('success', 'Employee updated successfully.');
+        $message = 'Employee updated successfully.';
+        if ($bankChange?->status === 'pending') {
+            $message .= ' The new payment details are waiting for another admin to approve them; payroll uses the current details until then.';
+        }
+
+        return redirect()->route('employees.index')->with('success', $message);
     }
 
     private function saveContract(Employee $employee, array $data): void

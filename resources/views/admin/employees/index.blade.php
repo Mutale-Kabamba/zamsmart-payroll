@@ -13,6 +13,14 @@
     </div>
 </div>
 
+@php $pendingBankChanges = \App\Models\BankDetailChange::where('status', 'pending')->count(); @endphp
+@if($pendingBankChanges)
+    <a href="{{ route('bank-changes.index') }}" class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 hover:bg-amber-100">
+        <span><strong>{{ $pendingBankChanges }}</strong> payment detail {{ Str::plural('change', $pendingBankChanges) }} waiting for approval.</span>
+        <span class="font-semibold shrink-0">Review →</span>
+    </a>
+@endif
+
 <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
     <table class="w-full text-sm text-left">
         <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">

@@ -176,6 +176,18 @@
         </table>
     @endif
 
+    @if(! empty($verifyQr))
+        <table style="width: 100%; margin-top: 14px;">
+            <tr>
+                <td style="width: 90px; vertical-align: top;"><img src="{{ $verifyQr }}" style="width: 80px; height: 80px;" alt="Verify"></td>
+                <td style="vertical-align: middle; font-size: 9px; color: #475569;">
+                    <strong style="color: #05214f;">Verify this payslip:</strong> scan the code or visit {{ $verifyUrl }}<br>
+                    Verification code <strong style="font-size: 11px; color: #05214f; letter-spacing: 1px;">{{ $item->formattedVerificationCode() }}</strong>
+                </td>
+            </tr>
+        </table>
+    @endif
+
     <div class="footer">
         Generated in compliance with the Employment Code Act No. 3 of 2019 (Laws of Zambia). Rule Set: {{ $run->statutoryRuleVersion->name }}.
     </div>
