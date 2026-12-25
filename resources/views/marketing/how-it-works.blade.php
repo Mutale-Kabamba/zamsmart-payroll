@@ -5,11 +5,11 @@
 
 @php
     $setup = [
-        ['Company profile', 'Add your company details, TPIN and bank information. They appear on every payslip and export.'],
-        ['Statutory rules', 'Confirm the PAYE bands, NAPSA, NHIMA, overtime and minimum wage settings, or add a new rule version when rates change.'],
-        ['Pay components', 'Switch on the allowances and deductions you use from the built-in catalogue, and add your own.'],
-        ['Employees & contracts', 'Add each employee with their statutory IDs, bank or mobile-money details, and an active contract with basic pay and recurring components.'],
-        ['Documents', 'Choose the documents every employee must provide and send requests in bulk.'],
+        ['Company profile & team', 'Add your company details, TPIN and bank info, invite HR / Accountant staff, and choose whether maker-checker dual approval is required.'],
+        ['Statutory rules', 'National PAYE bands, NAPSA, NHIMA, overtime and minimum wage rules are maintained for you by ZamSmart as dated rule versions.'],
+        ['Pay components & working hours', 'Switch on allowances and deductions, then configure weekly or rotating work schedules, lunch windows, and geofenced work sites.'],
+        ['Employees & contracts', 'Add staff individually or bulk-import via Excel/CSV with statutory IDs, payout details, ZMW or USD contracts, and written e-sign contracts.'],
+        ['Documents & leave types', 'Choose required employee documents, send bulk requests, and confirm leave types and opening balances.'],
     ];
 
     $steps = [
@@ -35,13 +35,13 @@
             'visual' => 'review',
         ],
         [
-            'title' => 'Approve & lock',
-            'lead' => 'Approve once every blocker is cleared. The run is then locked for good.',
+            'title' => 'Approve & lock (with safe reopen)',
+            'lead' => 'Approve once every blocker is cleared — with maker-checker controls and full audit history.',
             'points' => [
                 'Runs with unresolved blocker alerts cannot be approved.',
-                'Approval records who approved the run and when.',
-                'A snapshot of each payslip is frozen and PDF payslips are generated.',
-                'Annual leave balances accrue for every employee in the run.',
+                'Optional dual approval ensures one person prepares the run and another approves it.',
+                'A frozen snapshot and QR-verifiable PDF payslip are generated for every employee.',
+                'If a mistake is found later, admins can safely reopen the run (storing a full revision snapshot) or issue off-cycle / back-pay runs.',
             ],
             'visual' => 'approve',
         ],
@@ -172,7 +172,7 @@
                             </ul>
                             <div class="mt-6 flex items-center gap-3 border-t border-white/10 pt-4 text-sm text-white/70">
                                 <svg class="h-5 w-5 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                                Run locked. No further edits.
+                                Run locked · Safe reopen keeps full revision history.
                             </div>
                         </div>
                     @else
@@ -197,18 +197,19 @@
     <section class="relative overflow-hidden bg-gradient-to-br from-navy-900 via-navy-800 to-navy-950 text-white">
         <div class="pointer-events-none absolute right-[10%] top-0 h-full w-64 bg-gradient-to-b from-accent/20 to-transparent clip-shard-b"></div>
         <div class="relative max-w-7xl mx-auto px-6 lg:px-12 py-24">
-            <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> Two roles</p>
-            <h2 class="mt-4 text-4xl font-bold tracking-tight">Built for HR. <span class="font-light text-accent">Open to everyone.</span></h2>
-            <div class="mt-12 grid md:grid-cols-2 gap-8">
+            <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> Three roles</p>
+            <h2 class="mt-4 text-4xl font-bold tracking-tight">Built for teams. <span class="font-light text-accent">Clear boundaries for everyone.</span></h2>
+            <div class="mt-12 grid md:grid-cols-3 gap-6">
                 @foreach([
-                    ['HR / Admin', ['Manage employees, contracts and documents', 'Create, review, approve and pay payroll runs', 'Approve or reject leave requests', 'Maintain statutory rules and pay components', 'Download statutory and bank exports']],
-                    ['Employee', ['View and download their own payslips', 'Download annual P9 tax forms', 'Request leave and check their balance', 'Upload documents HR has requested']],
+                    ['Employer Admin', ['Manage team access, roles & dual-approval settings', 'Approve or reopen payroll runs and mark them paid', 'Approve bank-detail changes, loans & apologies', 'Switch between companies you manage']],
+                    ['HR / Accountant', ['Manage employees, Excel imports, contracts & documents', 'Prepare draft regular, off-cycle & back-pay runs', 'Review attendance, rotas, swaps & contractor WHT', 'Track statutory filings in the Compliance Centre']],
+                    ['Employee (Offline PWA)', ['View & cache payslips and annual P9 forms offline', 'Request leave, check balances & e-sign contracts', 'Clock in with GPS, send apologies & swap shifts', 'Request advances or bank-detail updates']],
                 ] as [$role, $abilities])
-                    <div class="border border-white/15 bg-white/5 p-8">
-                        <h3 class="text-2xl font-semibold">{{ $role }}</h3>
-                        <ul class="mt-6 space-y-3 text-white/80">
+                    <div class="border border-white/15 bg-white/5 p-7">
+                        <h3 class="text-xl font-semibold">{{ $role }}</h3>
+                        <ul class="mt-5 space-y-3 text-sm text-white/80">
                             @foreach($abilities as $a)
-                                <li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 bg-accent"></span>{{ $a }}</li>
+                                <li class="flex gap-3"><span class="mt-1.5 h-2 w-2 shrink-0 bg-accent"></span>{{ $a }}</li>
                             @endforeach
                         </ul>
                     </div>

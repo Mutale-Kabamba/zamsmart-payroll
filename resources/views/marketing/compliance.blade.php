@@ -21,7 +21,9 @@
         ['Overtime', 'Normal and public-holiday overtime are paid at separate multipliers of the hourly rate, derived from standard monthly hours.'],
         ['Annual leave', 'Leave accrues monthly at the configured rate, and approved annual leave is deducted from the balance automatically.'],
         ['Fixed-term contracts & gratuity', 'Gratuity accrues on fixed-term contracts, and you are reminded 30 days before a contract ends to prepare the payout.'],
-        ['Payslip records', 'Approved runs are locked and each payslip is stored as a frozen snapshot, giving you a reliable record of every payment.'],
+        ['Written contracts & e-signing', 'Generate ECA 2019 written contracts, send them to the employee portal, and record electronic acceptance or decline with timestamps.'],
+        ['Bank-change gates & verifiable payslips', 'Employee bank or mobile-money changes require admin approval before payroll uses them. Every approved payslip carries a QR/code verifiable at /verify.'],
+        ['Payslip records & safe reopen', 'Approved runs are locked with frozen snapshots. Reopening keeps a complete revision history, and off-cycle/back-pay runs preserve prior periods.'],
     ];
 @endphp
 
@@ -204,10 +206,10 @@
         <div class="max-w-7xl mx-auto px-6 lg:px-12 py-24 grid lg:grid-cols-2 gap-16">
             <div>
                 <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> Returns</p>
-                <h2 class="mt-4 text-3xl font-bold tracking-tight text-navy-900">Statutory return files</h2>
-                <p class="mt-4 text-slate-600 leading-relaxed">Every approved run produces CSV files with the figures needed for each return, including employee TPIN, NAPSA SSN and NHIMA numbers.</p>
+                <h2 class="mt-4 text-3xl font-bold tracking-tight text-navy-900">Compliance Centre &amp; return files</h2>
+                <p class="mt-4 text-slate-600 leading-relaxed">Track due and filed returns in the Compliance Centre with automatic email reminders 7 days before due dates and when overdue. Export ready files for every run, including employee TPIN, NAPSA SSN, and NHIMA numbers.</p>
                 <ul class="mt-6 space-y-3">
-                    @foreach(['ZRA PAYE return', 'NAPSA return', 'NHIMA return', 'Bank payment batch'] as $f)
+                    @foreach(['ZRA PAYE return & Contractor WHT schedules', 'NAPSA return', 'NHIMA return', 'Bank & mobile-money payout files with pre-checks'] as $f)
                         <li class="flex items-center gap-3 text-slate-700"><span class="h-2.5 w-2.5 bg-accent"></span>{{ $f }}</li>
                     @endforeach
                 </ul>

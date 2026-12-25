@@ -7,7 +7,9 @@
     $sections = [
         ['id' => 'calculations', 'label' => 'Calculations'],
         ['id' => 'components', 'label' => 'Pay components'],
-        ['id' => 'anomalies', 'label' => 'Anomaly detection'],
+        ['id' => 'attendance', 'label' => 'Attendance'],
+        ['id' => 'controls', 'label' => 'Loans & controls'],
+        ['id' => 'anomalies', 'label' => 'Anomalies'],
         ['id' => 'payslips', 'label' => 'Payslips'],
         ['id' => 'self-service', 'label' => 'Self-service'],
         ['id' => 'documents', 'label' => 'Documents'],
@@ -41,7 +43,7 @@
         ['ZRA PAYE return', 'TPIN, gross pay, taxable pay and PAYE deducted per employee.'],
         ['NAPSA return', 'SSN, insurable earnings and employee and employer contributions.'],
         ['NHIMA return', 'Membership number, basic pay and employee and employer contributions.'],
-        ['Bank payment batch', 'Account details and net pay for bank or mobile-money disbursement.'],
+        ['Bank & mobile-money payouts', 'Formatted payment files with pre-checks and duplicate-account warnings.'],
     ];
 @endphp
 
@@ -199,6 +201,59 @@
         </div>
     </section>
 
+    {{-- 2b. Attendance & Shifts --}}
+    <section id="attendance" class="scroll-mt-16 bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-6 lg:px-12 py-24">
+            <div class="max-w-3xl">
+                <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> Attendance &amp; Shifts</p>
+                <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">Smart clock-in, <span class="font-light text-accent">built around your shifts.</span></h2>
+                <p class="mt-4 text-lg text-slate-600 leading-relaxed">An optional attendance module tailored to Zambian offices, branches, and 24-hour sites — running in Africa/Lusaka time with direct payroll integration.</p>
+            </div>
+            <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-sky-200 border border-sky-200">
+                @foreach([
+                    ['Schedules', 'Weekly & rotating rosters', 'Set Mon–Fri, Mon–Sat half-day, or rotating multi-shift cycles (Morning, Afternoon, Night) with shift swaps.'],
+                    ['Geofence', 'Location-verified clock-in', 'Clock-in requires the employee to be inside the work site radius, with configurable GPS accuracy limits.'],
+                    ['Smart COB', '20-min away auto clock-out', 'Prompts clock-out at end of shift. Keeps counting if staff stay late; auto-closes if away 20 min past COB (capped at shift end).'],
+                    ['Lunch', 'Automatic break deductions', 'Deducts lunch using a fixed lunch window (e.g. 13:00–14:00) or minimum shift hours, with paid/unpaid break options.'],
+                    ['Apologies', 'Excuses & remote bypass', 'Staff send late, sick, absent, or offsite/remote apologies. Approved remote requests bypass the geofence for that day.'],
+                    ['Push', 'Shift alerts & payroll pull', 'Web Push alerts on arrival and COB (skipping holidays and leave). Pull overtime, missed shifts, and night allowances straight into payroll.'],
+                ] as [$tag, $t, $b])
+                    <div class="group bg-sky-50 p-6 hover:bg-navy-900 transition-colors duration-300">
+                        <span class="inline-block bg-accent text-white text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5">{{ $tag }}</span>
+                        <h3 class="mt-3 text-lg font-semibold text-navy-900 group-hover:text-white transition">{{ $t }}</h3>
+                        <p class="mt-1.5 text-sm text-slate-600 leading-relaxed group-hover:text-white/75 transition">{{ $b }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    {{-- 2c. Loans, Contractors & Enterprise Controls --}}
+    <section id="controls" class="scroll-mt-16 bg-slate-50 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-6 lg:px-12 py-24">
+            <div class="max-w-3xl">
+                <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> Beyond basic payroll</p>
+                <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">Loans, contractors &amp; <span class="font-light text-accent">stronger controls.</span></h2>
+                <p class="mt-4 text-lg text-slate-600 leading-relaxed">Built for real finance teams running multiple approvals, currencies, and companies.</p>
+            </div>
+            <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                @foreach([
+                    ['Loans & salary advances', 'Issue staff loans or advances and deduct scheduled repayments automatically in each payroll run with full payoff tracking.'],
+                    ['Contractors & WHT', 'Pay independent contractors, calculate withholding tax (WHT), approve payouts, and export contractor schedules.'],
+                    ['USD contracts paid in ZMW', 'Support optional USD-denominated contracts converted automatically into kwacha at each payroll run\'s exchange rate.'],
+                    ['Off-cycle, reopen & back pay', 'Run bonus/off-cycle payrolls, safely reopen approved runs with full revision history, and issue retroactive back pay.'],
+                    ['Bulk Excel/CSV imports', 'Import employees and month-end variable payroll inputs from Excel/CSV with column mapping and pre-import validation.'],
+                    ['Team roles & multi-company', 'Separate Employer Admin and HR / Accountant permissions, maker-checker dual approval, bank-change gates, multi-company switching, and Ctrl+K search.'],
+                ] as [$t, $b])
+                    <div class="border-l-4 border-accent bg-white p-6 shadow-sm">
+                        <h3 class="text-lg font-semibold text-navy-900">{{ $t }}</h3>
+                        <p class="mt-2 text-sm text-slate-600 leading-relaxed">{{ $b }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
     {{-- 3. Anomaly detection --}}
     <section id="anomalies" class="scroll-mt-16 relative overflow-hidden bg-gradient-to-br from-navy-900 via-navy-800 to-navy-950 text-white">
         <div class="pointer-events-none absolute right-[8%] top-0 h-full w-64 bg-gradient-to-b from-accent/20 to-transparent clip-shard-b"></div>
@@ -245,9 +300,9 @@
                 <p class="mt-4 text-lg text-slate-600 leading-relaxed">Professional PDF payslips with your company details and every earning and deduction itemised.</p>
                 <div class="mt-8 grid sm:grid-cols-2 gap-6">
                     @foreach([
-                        ['Bulk email', 'Send every payslip in a run with one click, or resend to a single employee.'],
+                        ['Queued bulk email', 'Send every payslip in a run in the background with live delivery status, or resend to a single employee.'],
                         ['WhatsApp links', 'Share a secure, signed download link that expires after 14 days. No app or login needed.'],
-                        ['Portal download', 'Employees can download any past payslip from their self-service portal.'],
+                        ['QR & code verification', 'Every approved payslip includes a unique verification code and QR code anyone can verify at /verify.'],
                         ['Year-to-date totals', 'Each payslip shows running year-to-date figures alongside the current month.'],
                     ] as [$t, $b])
                         <div class="border-t-2 border-accent pt-4">
@@ -266,14 +321,14 @@
             <div class="max-w-3xl">
                 <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> Employee self-service</p>
                 <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">Fewer questions for HR. <span class="font-light text-accent">More answers for staff.</span></h2>
-                <p class="mt-4 text-lg text-slate-600 leading-relaxed">Every employee gets their own portal login to handle the everyday tasks that usually land on HR's desk.</p>
+                <p class="mt-4 text-lg text-slate-600 leading-relaxed">An installable, offline-ready web app (PWA) with dedicated tabs — <strong>Home</strong>, <strong>Payslips</strong>, <strong>Leave</strong>, <strong>Docs</strong>, and <strong>Requests</strong> — so staff handle everyday tasks from their phone.</p>
             </div>
             <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 @foreach([
-                    ['Payslips', 'View and download every payslip once a run is approved.', 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-                    ['P9 tax forms', 'Download an annual P9 summary for any tax year.', 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-                    ['Leave requests', 'Apply for annual, sick, maternity, paternity, compassionate or unpaid leave and track the balance.', 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-                    ['Document uploads', 'Upload requested documents straight from the portal.', 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12'],
+                    ['Payslips & P9 forms', 'View, download, and cache recent payslips offline, plus download annual P9 summaries for any tax year.', 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+                    ['Leave & balances', 'Apply for leave using working-day counting from your schedule and inspect the full leave ledger.', 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                    ['Docs & e-signing', 'Upload requested documents and review/accept written employment contracts electronically (ECA 2019).', 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12'],
+                    ['Requests & attendance', 'Submit salary advance or bank-detail change requests, swap shifts, send apologies, and clock in with GPS.', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
                 ] as [$t, $b, $icon])
                     <div class="bg-white border border-slate-200 p-6">
                         <span class="inline-flex h-12 w-12 items-center justify-center bg-accent text-white">

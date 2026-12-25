@@ -87,6 +87,10 @@
                         <span class="text-sm font-semibold text-accent-light uppercase tracking-wider">Net pay</span>
                         <span class="text-2xl font-bold tabular-nums">K 10,954.00</span>
                     </div>
+                    <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500">
+                        <span>QR &amp; code verified</span>
+                        <a href="{{ route('payslips.verify.form') }}" class="font-semibold text-accent hover:text-navy-900 transition">Verify a payslip →</a>
+                    </div>
                 </div>
                 <div class="keep-left absolute -bottom-5 left-2 sm:-left-5 flex items-center gap-3 bg-white px-4 py-3 shadow-xl text-slate-800">
                     <span class="inline-flex h-8 w-8 items-center justify-center bg-accent text-white">
