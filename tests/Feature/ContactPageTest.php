@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Mail\ContactInquiryMail;
+use App\Models\Inquiry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class ContactPageTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_contact_page_renders_and_sends_email(): void
     {
         Mail::fake();
@@ -29,6 +33,10 @@ class ContactPageTest extends TestCase
             return $mail->inquiry['email'] === 'chanda@example.co.zm'
                 && $mail->hasReplyTo('chanda@example.co.zm', 'Chanda Mulenga');
         });
+
+        $inquiry = Inquiry::firstOrFail();
+        $this->assertSame('Request a Demo', $inquiry->topic);
+        $this->assertSame(Inquiry::STATUS_NEW, $inquiry->status);
     }
 
     public function test_contact_form_validates_required_fields(): void

@@ -4,6 +4,7 @@
 
 @section('content')
 @component('partials.marketing.legal-shell', [
+    'legalKey' => 'terms',
     'pageTitle' => 'Terms &',
     'pageSubtitle' => 'Conditions.',
     'pageIntro' => 'The rules, responsibilities, and service terms governing your use of the ZamSmart Payroll platform.',

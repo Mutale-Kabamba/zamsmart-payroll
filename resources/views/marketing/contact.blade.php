@@ -1,13 +1,15 @@
 @extends('layouts.marketing')
-@section('title', 'Contact Us — ZamSmart Payroll')
-@section('description', 'Get in touch with the ZamSmart Payroll team in Zambia for demos, employer onboarding, compliance questions, or support.')
+@section('title', cms('contact.meta_title'))
+@section('description', cms('contact.meta_description'))
+
+@php($phoneDigits = preg_replace('/\D+/', '', (string) cms('site.phone')))
 
 @section('content')
     @include('partials.marketing.page-hero', [
         'eyebrow' => 'Contact Us',
-        'title' => 'Let’s talk',
-        'subtitle' => 'payroll.',
-        'intro' => 'Have a question about ZRA PAYE, NAPSA, NHIMA, onboarding your team, or booking a live demo? Send us a message and our Lusaka team will respond promptly.',
+        'title' => cms('contact.hero_title'),
+        'subtitle' => cms('contact.hero_subtitle'),
+        'intro' => cms('contact.hero_intro'),
     ])
 
     <section class="bg-white">
@@ -18,9 +20,9 @@
                     <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent">
                         <span class="h-3 w-3 bg-accent"></span> Direct channels
                     </p>
-                    <h2 class="mt-4 text-3xl font-bold tracking-tight text-navy-900">Reach our team <span class="font-light text-accent">directly.</span></h2>
+                    <h2 class="mt-4 text-3xl font-bold tracking-tight text-navy-900">{{ cms('contact.channels_heading') }} <span class="font-light text-accent">{{ cms('contact.channels_heading_accent') }}</span></h2>
                     <p class="mt-3 text-slate-600 leading-relaxed">
-                        Whether you're an HR officer, accountant, or business founder evaluating ZamSmart Payroll, we're happy to help.
+                        {{ cms('contact.channels_intro') }}
                     </p>
                 </div>
 
@@ -28,24 +30,24 @@
                     <div class="keep-left bg-sky-50 p-5">
                         <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Email</p>
                         <p class="mt-1 text-base font-semibold text-navy-900 break-all">
-                            <a href="mailto:zamsmartpayroll@gmail.com" class="hover:text-accent transition">zamsmartpayroll@gmail.com</a>
+                            <a href="mailto:{{ cms('site.email') }}" class="hover:text-accent transition">{{ cms('site.email') }}</a>
                         </p>
-                        <p class="mt-0.5 text-xs text-slate-500">Typically answered within 1 business day</p>
+                        <p class="mt-0.5 text-xs text-slate-500">{{ cms('site.email_note') }}</p>
                     </div>
                     <div class="keep-left bg-sky-50 p-5">
                         <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Phone & WhatsApp</p>
                         <p class="mt-1 text-base font-semibold text-navy-900 tabular-nums">
                             <button type="button" id="open-phone-prompt"
                                 class="text-left hover:text-accent underline decoration-accent/50 underline-offset-4 transition cursor-pointer">
-                                +260 772 640 546
+                                {{ cms('site.phone') }}
                             </button>
                         </p>
-                        <p class="mt-0.5 text-xs text-slate-500">Tap to Call or open WhatsApp • Mon – Fri, 08:00 – 17:00 CAT</p>
+                        <p class="mt-0.5 text-xs text-slate-500">Tap to Call or open WhatsApp • {{ cms('site.hours') }}</p>
                     </div>
                     <div class="keep-left bg-sky-50 p-5">
                         <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Office</p>
-                        <p class="mt-1 text-base font-semibold text-navy-900">Lusaka, Zambia</p>
-                        <p class="mt-0.5 text-xs text-slate-500">Cairo Road Business District</p>
+                        <p class="mt-1 text-base font-semibold text-navy-900">{{ cms('site.office') }}</p>
+                        <p class="mt-0.5 text-xs text-slate-500">{{ cms('site.office_detail') }}</p>
                     </div>
                 </div>
 
@@ -64,7 +66,7 @@
             <div class="lg:col-span-7">
                 <div class="keep-left bg-white border border-slate-200 shadow-xl shadow-navy-950/5 p-6 sm:p-10">
                     <h3 class="text-2xl font-bold text-navy-900">Send us a message</h3>
-                    <p class="mt-1 text-sm text-slate-500">Fill in the form below and your inquiry will be emailed straight to our team.</p>
+                    <p class="mt-1 text-sm text-slate-500">Fill in the form below and your inquiry will go straight to our team.</p>
 
                     @if(session('success'))
                         <div class="mt-6 border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
@@ -117,7 +119,7 @@
                             <label for="topic" class="block text-sm font-semibold text-navy-900 mb-1.5">How can we help? *</label>
                             <select id="topic" name="topic" required
                                     class="w-full border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15">
-                                @foreach(['General Inquiry', 'Request a Demo', 'Employer Onboarding', 'Compliance & Statutory Question', 'Technical Support'] as $t)
+                                @foreach(\App\Models\Inquiry::TOPICS as $t)
                                     <option value="{{ $t }}" @selected(old('topic') === $t)>{{ $t }}</option>
                                 @endforeach
                             </select>
@@ -149,18 +151,18 @@
         <div id="phone-prompt-backdrop" class="fixed inset-0 bg-navy-950/60 backdrop-blur-[2px]"></div>
         <div class="relative z-10 w-full max-w-sm bg-white border border-slate-200 shadow-2xl p-6 text-center">
             <p class="text-xs font-bold uppercase tracking-widest text-accent">Contact ZamSmart</p>
-            <h3 id="phone-prompt-title" class="mt-1 text-xl font-bold text-navy-900 tabular-nums">+260 772 640 546</h3>
+            <h3 id="phone-prompt-title" class="mt-1 text-xl font-bold text-navy-900 tabular-nums">{{ cms('site.phone') }}</h3>
             <p class="mt-1 text-sm text-slate-500">Choose how you would like to reach us:</p>
 
             <div class="mt-6 grid grid-cols-2 gap-3">
-                <a href="tel:+260772640546" id="phone-choice-call"
+                <a href="tel:+{{ $phoneDigits }}" id="phone-choice-call"
                    class="flex flex-col items-center justify-center gap-2 bg-navy-900 hover:bg-navy-700 text-white px-4 py-4 font-semibold text-sm transition">
                     <svg class="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
                     </svg>
                     <span>Call</span>
                 </a>
-                <a href="https://wa.me/260772640546?text={{ rawurlencode('Hello ZamSmart Payroll, I would like to inquire about your payroll system.') }}"
+                <a href="https://wa.me/{{ $phoneDigits }}?text={{ rawurlencode(cms('site.whatsapp_greeting')) }}"
                    target="_blank" rel="noopener" id="phone-choice-whatsapp"
                    class="flex flex-col items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-4 font-semibold text-sm transition">
                     <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -176,6 +178,30 @@
         </div>
     </div>
 @endsection
+
+@push('schema')
+<script type="application/ld+json">{!! json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'ContactPage',
+    'name' => 'Contact ZamSmart Payroll',
+    'url' => route('contact.show'),
+    'mainEntity' => [
+        '@type' => 'LocalBusiness',
+        'name' => 'ZamSmart Payroll',
+        'email' => 'zamsmartpayroll@gmail.com',
+        'telephone' => '+260772640546',
+        'address' => [
+            '@type' => 'PostalAddress',
+            'streetAddress' => 'Cairo Road Business District',
+            'addressLocality' => 'Lusaka',
+            'addressRegion' => 'Lusaka Province',
+            'addressCountry' => 'ZM',
+        ],
+        'areaServed' => 'ZM',
+        'openingHours' => 'Mo-Fr 08:00-17:00',
+    ],
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 @push('scripts')
 <script>

@@ -112,7 +112,7 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         if ($this->isSuperAdmin()) {
-            return route('platform.employers.index');
+            return route('platform.dashboard');
         }
 
         if (! $this->company?->isApproved()) {

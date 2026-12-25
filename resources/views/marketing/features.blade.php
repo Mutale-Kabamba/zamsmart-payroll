@@ -1,7 +1,7 @@
 @extends('layouts.marketing')
 
-@section('title', 'Features — ZamSmart Payroll')
-@section('description', 'Statutory calculations, anomaly detection, payslip delivery, employee self-service, document management and statutory exports, built for Zambian employers.')
+@section('title', cms('features.meta_title'))
+@section('description', cms('features.meta_description'))
 
 @php
     $sections = [
@@ -48,9 +48,9 @@
 @section('content')
     @include('partials.marketing.page-hero', [
         'eyebrow' => 'Features',
-        'title' => 'Every Feature',
-        'subtitle' => 'Built for Zambian Payroll',
-        'intro' => 'From the first calculation to the last payslip, ZamSmart covers the full payroll cycle for HR teams, with a self-service portal for every employee.',
+        'title' => cms('features.hero_title'),
+        'subtitle' => cms('features.hero_subtitle'),
+        'intro' => cms('features.hero_intro'),
     ])
 
     {{-- Section jump bar --}}

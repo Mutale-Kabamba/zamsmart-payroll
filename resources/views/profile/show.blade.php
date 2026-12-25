@@ -55,7 +55,7 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-center md:justify-end gap-2">
-            <a href="{{ $user->isSuperAdmin() ? route('platform.employers.index') : ($user->isAdmin() ? route('dashboard') : route('portal.index')) }}" class="px-4 py-2 rounded-lg border border-white/30 bg-white/10 hover:bg-white hover:text-navy-900 text-xs font-semibold text-white transition">
+            <a href="{{ $user->isSuperAdmin() ? route('platform.dashboard') : ($user->isAdmin() ? route('dashboard') : route('portal.index')) }}" class="px-4 py-2 rounded-lg border border-white/30 bg-white/10 hover:bg-white hover:text-navy-900 text-xs font-semibold text-white transition">
                 ← Back to Workspace
             </a>
         </div>

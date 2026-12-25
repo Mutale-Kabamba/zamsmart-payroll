@@ -4,6 +4,7 @@
 
 @section('content')
 @component('partials.marketing.legal-shell', [
+    'legalKey' => 'privacy',
     'pageTitle' => 'Privacy',
     'pageSubtitle' => 'Policy.',
     'pageIntro' => 'How we collect, process, and safeguard personal information in alignment with the Zambia Data Protection Act No. 3 of 2021.',

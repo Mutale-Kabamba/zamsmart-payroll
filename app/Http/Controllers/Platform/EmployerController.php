@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\CompanyProfile;
 use App\Models\CompanyVerificationDocument;
 use App\Services\EmployerOnboardingService;
@@ -64,6 +65,8 @@ class EmployerController extends Controller
 
         $employer = $this->onboarding->registerBySuperAdmin($data['company'], $data['admin'], $request->file('documents', []), $request->user());
 
+        ActivityLog::record('employers', "Registered and approved {$employer->name}", route('platform.employers.show', $employer));
+
         return redirect()->route('platform.employers.show', $employer)
             ->with('success', "{$employer->name} is registered and approved. An invitation to set a password was emailed to {$data['admin']['email']}.");
     }
@@ -97,6 +100,8 @@ class EmployerController extends Controller
         $admin = $employer->admins()->firstOrFail();
         $this->onboarding->sendInvite($admin);
 
+        ActivityLog::record('employers', "Re-sent the set-password link to {$employer->name}", route('platform.employers.show', $employer));
+
         return back()->with('success', "A new set-password link was emailed to {$admin->email}.");
     }
 
@@ -115,6 +120,8 @@ class EmployerController extends Controller
         } catch (RuntimeException $e) {
             return back()->withErrors(['status' => $e->getMessage()]);
         }
+
+        ActivityLog::record('employers', $message, url()->previous());
 
         return back()->with('success', $message);
     }

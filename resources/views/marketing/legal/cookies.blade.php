@@ -4,6 +4,7 @@
 
 @section('content')
 @component('partials.marketing.legal-shell', [
+    'legalKey' => 'cookies',
     'pageTitle' => 'Cookie',
     'pageSubtitle' => 'Policy.',
     'pageIntro' => 'We keep cookies minimal, transparent, and strictly focused on security and keeping you signed in.',

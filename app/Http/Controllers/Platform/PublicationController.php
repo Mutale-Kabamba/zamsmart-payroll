@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Publication;
 use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
@@ -57,6 +58,8 @@ class PublicationController extends Controller
         $this->attachFile($publication, $request->file('file'));
         $publication->save();
 
+        ActivityLog::record('publications', "Created {$publication->typeLabel()} “{$publication->title}” ({$publication->statusLabel()})", route('platform.publications.edit', $publication));
+
         return redirect()->route('platform.publications.edit', $publication)
             ->with('success', "“{$publication->title}” saved as {$this->statusWord($publication)}.");
     }
@@ -78,6 +81,8 @@ class PublicationController extends Controller
         $this->attachFile($publication, $request->file('file'));
         $publication->save();
 
+        ActivityLog::record('publications', "Updated {$publication->typeLabel()} “{$publication->title}” ({$publication->statusLabel()})", route('platform.publications.edit', $publication));
+
         return back()->with('success', "“{$publication->title}” updated — {$this->statusWord($publication)}.");
     }
 
@@ -85,6 +90,8 @@ class PublicationController extends Controller
     {
         $this->deleteFile($publication);
         $publication->delete();
+
+        ActivityLog::record('publications', "Deleted {$publication->typeLabel()} “{$publication->title}”");
 
         return redirect()->route('platform.publications.index')->with('success', "“{$publication->title}” deleted.");
     }

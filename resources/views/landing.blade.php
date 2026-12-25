@@ -1,23 +1,27 @@
 @php
     $heroImage = file_exists(public_path('images/hero.jpg')) ? asset('images/hero.jpg') : null;
 
-    $slides = [
-        ['Payroll', 'Done Right', 'Calculate PAYE, NAPSA and NHIMA automatically, catch errors before approval, and pay your team accurately every single month.'],
-        ['Compliance', 'Built In', 'Versioned ZRA tax bands, NAPSA ceilings and NHIMA rates, kept in line with the Employment Code Act No. 3 of 2019.'],
-        ['Payslips', 'Delivered Fast', 'Send professional PDF payslips in bulk by email, or share a secure, expiring link straight to WhatsApp.'],
-        ['Your Team', 'Self-Served', 'Employees view payslips, download P9 forms, request leave and upload documents on their own.'],
-    ];
+    $slides = collect(range(1, 4))->map(fn ($n) => [cms("home.slide{$n}_title"), cms("home.slide{$n}_subtitle"), cms("home.slide{$n}_body")])
+        ->filter(fn ($slide) => filled($slide[0]))->values()->all();
 
-    $features = [
-        ['title' => 'Automatic statutory deductions', 'body' => 'Progressive PAYE bands, NAPSA with its ceiling and NHIMA, from versioned rules you can update as legislation changes.', 'icon' => 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
-        ['title' => 'Anomaly detection', 'body' => 'Spot unusual pay changes, missing TPIN, NAPSA or NHIMA numbers and other issues before a run is approved.', 'icon' => 'M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z'],
-        ['title' => 'Payslips by email or WhatsApp', 'body' => 'Send professional PDF payslips in bulk, or share a secure, expiring link over WhatsApp.', 'icon' => 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
-        ['title' => 'Employee self-service', 'body' => 'Employees view payslips, download P9 forms, request leave and upload documents themselves.', 'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
-        ['title' => 'Flexible pay components', 'body' => 'Define allowances and deductions once, mark them taxable or not, and apply them across your team.', 'icon' => 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4'],
-        ['title' => 'Statutory exports', 'body' => 'Generate ZRA PAYE, NAPSA and NHIMA return files and bank schedules for each run in one click.', 'icon' => 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+    $featureIcons = [
+        'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z',
+        'M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z',
+        'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
+        'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
+        'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4',
+        'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
     ];
+    $features = collect($featureIcons)->map(fn ($icon, $i) => [
+        'title' => cms('home.feature'.($i + 1).'_title'),
+        'body' => cms('home.feature'.($i + 1).'_body'),
+        'icon' => $icon,
+    ])->filter(fn ($f) => filled($f['title']))->values()->all();
 @endphp
 @extends('layouts.marketing')
+
+@section('title', cms('home.meta_title'))
+@section('description', cms('home.meta_description'))
 
 @section('content')
 
@@ -57,8 +61,8 @@
                 @endforeach
 
                 <div class="relative mt-10 flex flex-wrap gap-6">
-                    <a href="{{ route('features') }}" class="border-2 border-accent px-8 py-3 text-lg font-semibold text-accent hover:bg-accent hover:text-white transition">More Info</a>
-                    <a href="{{ route('register') }}" class="bg-accent px-8 py-3 text-lg font-semibold text-white hover:bg-accent-light transition">Start Now</a>
+                    <a href="{{ route('features') }}" class="border-2 border-accent px-8 py-3 text-lg font-semibold text-accent hover:bg-accent hover:text-white transition">{{ cms('home.hero_secondary_label') }}</a>
+                    <a href="{{ route('register') }}" class="bg-accent px-8 py-3 text-lg font-semibold text-white hover:bg-accent-light transition">{{ cms('home.hero_primary_label') }}</a>
                 </div>
             </div>
 
@@ -112,8 +116,8 @@
                 <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent">
                     <span class="h-3 w-3 bg-accent"></span> Features
                 </p>
-                <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">Everything payroll needs. <span class="font-light text-accent">Nothing it doesn't.</span></h2>
-                <p class="mt-4 text-lg text-slate-600">One focused tool for HR teams, with a self-service portal for employees.</p>
+                <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">{{ cms('home.features_heading') }} <span class="font-light text-accent">{{ cms('home.features_heading_accent') }}</span></h2>
+                <p class="mt-4 text-lg text-slate-600">{{ cms('home.features_intro') }}</p>
             </div>
 
             <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-slate-200 border border-slate-200">
@@ -139,14 +143,10 @@
                 <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent">
                     <span class="h-3 w-3 bg-accent"></span> How it works
                 </p>
-                <h2 class="mt-4 text-4xl font-bold tracking-tight">From draft to paid <span class="font-light text-accent">in three steps.</span></h2>
+                <h2 class="mt-4 text-4xl font-bold tracking-tight">{{ cms('home.steps_heading') }} <span class="font-light text-accent">{{ cms('home.steps_heading_accent') }}</span></h2>
             </div>
             <ol class="mt-16 grid md:grid-cols-3 gap-12">
-                @foreach([
-                    ['Create a run', 'Pick the period. Salaries, allowances and statutory deductions are calculated for every active employee.'],
-                    ['Review & approve', 'Resolve any flagged anomalies, adjust individual items, then approve the run with confidence.'],
-                    ['Pay & distribute', 'Export bank and statutory files, mark the run as paid and send payslips to your team.'],
-                ] as $i => [$title, $body])
+                @foreach(collect(range(1, 3))->map(fn ($n) => [cms("home.step{$n}_title"), cms("home.step{$n}_body")]) as $i => [$title, $body])
                     <li>
                         <span class="text-5xl font-light text-accent tabular-nums">0{{ $i + 1 }}</span>
                         <div class="mt-4 mx-auto md:mx-0 h-0.5 w-12 bg-accent"></div>
@@ -162,7 +162,7 @@
     {{-- ================= COMPLIANCE ================= --}}
     <section id="compliance" class="bg-slate-50">
         <div class="max-w-7xl mx-auto px-6 lg:px-12 py-20">
-            <p class="text-center text-sm font-semibold uppercase tracking-widest text-slate-400">Designed around Zambian requirements</p>
+            <p class="text-center text-sm font-semibold uppercase tracking-widest text-slate-400">{{ cms('home.compliance_label') }}</p>
             <div class="mt-10 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
                 @foreach([
                     ['ZRA', 'PAYE returns'],

@@ -13,12 +13,19 @@ use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PayrollRunController;
+use App\Http\Controllers\Platform\DashboardController as PlatformDashboardController;
 use App\Http\Controllers\Platform\EmployerController as PlatformEmployerController;
+use App\Http\Controllers\Platform\FaqController as PlatformFaqController;
+use App\Http\Controllers\Platform\InquiryController as PlatformInquiryController;
+use App\Http\Controllers\Platform\LegalPageController as PlatformLegalPageController;
+use App\Http\Controllers\Platform\PageController as PlatformPageController;
+use App\Http\Controllers\Platform\SiteSettingsController as PlatformSiteSettingsController;
 use App\Http\Controllers\Platform\PublicationController as PlatformPublicationController;
 use App\Http\Controllers\Platform\StatutoryRuleController as PlatformStatutoryRuleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicationController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SetPasswordController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +48,11 @@ Route::post('/contact', [ContactController::class, 'send'])->name('contact.send'
 Route::get('/publications', [PublicationController::class, 'index'])->name('publications.index');
 Route::get('/publications/{publication}', [PublicationController::class, 'show'])->name('publications.show');
 Route::get('/publications/{publication}/download', [PublicationController::class, 'download'])->name('publications.download')->middleware('throttle:30,1');
+
+// SEO, Sitemap & AI Discovery (LLMO)
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/llms.txt', [SeoController::class, 'llms'])->name('llms');
+Route::get('/llms-full.txt', [SeoController::class, 'llmsFull'])->name('llms.full');
 
 // Legal & Compliance Documentation
 Route::get('/terms', [MarketingController::class, 'terms'])->name('legal.terms');
@@ -96,7 +108,35 @@ Route::middleware(['auth', 'password.changed', 'email.verified'])->group(functio
 
 // ZamSmart Super Admin console: employer verification and national statutory rules only.
 Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])->prefix('platform')->name('platform.')->group(function () {
-    Route::get('/', fn () => redirect()->route('platform.employers.index'))->name('home');
+    Route::get('/', [PlatformDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/activity', [PlatformDashboardController::class, 'activity'])->name('activity');
+
+    // Public website CMS
+    Route::get('/pages', [PlatformPageController::class, 'index'])->name('pages.index');
+    Route::get('/pages/{page}', [PlatformPageController::class, 'edit'])->name('pages.edit');
+    Route::put('/pages/{page}', [PlatformPageController::class, 'update'])->name('pages.update');
+    Route::post('/pages/{page}/reset', [PlatformPageController::class, 'reset'])->name('pages.reset');
+
+    Route::get('/legal', [PlatformLegalPageController::class, 'index'])->name('legal.index');
+    Route::get('/legal/{document}', [PlatformLegalPageController::class, 'edit'])->name('legal.edit');
+    Route::put('/legal/{document}', [PlatformLegalPageController::class, 'update'])->name('legal.update');
+    Route::post('/legal/{document}/reset', [PlatformLegalPageController::class, 'reset'])->name('legal.reset');
+
+    Route::get('/faqs', [PlatformFaqController::class, 'index'])->name('faqs.index');
+    Route::post('/faqs', [PlatformFaqController::class, 'store'])->name('faqs.store');
+    Route::put('/faqs/{faq}', [PlatformFaqController::class, 'update'])->name('faqs.update');
+    Route::delete('/faqs/{faq}', [PlatformFaqController::class, 'destroy'])->name('faqs.destroy');
+    Route::post('/faqs/{faq}/move', [PlatformFaqController::class, 'move'])->name('faqs.move');
+
+    Route::get('/inquiries', [PlatformInquiryController::class, 'index'])->name('inquiries.index');
+    Route::get('/inquiries/{inquiry}', [PlatformInquiryController::class, 'show'])->name('inquiries.show');
+    Route::patch('/inquiries/{inquiry}', [PlatformInquiryController::class, 'update'])->name('inquiries.update');
+    Route::post('/inquiries/{inquiry}/reply', [PlatformInquiryController::class, 'reply'])->name('inquiries.reply')->middleware('throttle:20,1');
+    Route::delete('/inquiries/{inquiry}', [PlatformInquiryController::class, 'destroy'])->name('inquiries.destroy');
+
+    Route::get('/site-settings', [PlatformSiteSettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('/site-settings', [PlatformSiteSettingsController::class, 'update'])->name('settings.update');
+
     Route::get('/employers', [PlatformEmployerController::class, 'index'])->name('employers.index');
     Route::get('/employers/create', [PlatformEmployerController::class, 'create'])->name('employers.create');
     Route::post('/employers', [PlatformEmployerController::class, 'store'])->name('employers.store');

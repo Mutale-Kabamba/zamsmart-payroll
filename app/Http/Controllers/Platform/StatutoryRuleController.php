@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\StatutoryRuleVersion;
 use Database\Seeders\StatutoryRulesSeeder;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +31,10 @@ class StatutoryRuleController extends Controller
     public function installDefaults(): RedirectResponse
     {
         $created = (new StatutoryRulesSeeder)->run();
+
+        if ($created) {
+            ActivityLog::record('rules', "Installed {$created} default Zambian rule ".str('set')->plural($created), route('platform.statutory-rules.index'));
+        }
 
         return redirect()->route('platform.statutory-rules.index')->with('success', $created
             ? "Default Zambian rule sets installed ({$created}). Review the rates before employers run payroll."
@@ -100,6 +105,8 @@ class StatutoryRuleController extends Controller
             'paye_bands' => $payeBands,
             'minimum_wages' => $minimumWages,
         ]);
+
+        ActivityLog::record('rules', "Updated statutory rules “{$statutoryRuleVersion->name}”", route('platform.statutory-rules.index', ['rule' => $statutoryRuleVersion->id]));
 
         return back()->with('success', 'Statutory rules updated for all employers.');
     }

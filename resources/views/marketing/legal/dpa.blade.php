@@ -4,6 +4,7 @@
 
 @section('content')
 @component('partials.marketing.legal-shell', [
+    'legalKey' => 'dpa',
     'pageTitle' => 'Data Processing',
     'pageSubtitle' => 'Agreement.',
     'pageIntro' => 'Our standard Data Processor commitments to Employers under the Zambia Data Protection Act No. 3 of 2021.',

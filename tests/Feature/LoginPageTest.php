@@ -25,7 +25,7 @@ class LoginPageTest extends TestCase
         $cases = [
             'admin@zamsmart.co.zm' => route('dashboard'),
             'mwansa@zamsmart.co.zm' => route('portal.index'),
-            'superadmin@zamsmart.co.zm' => route('platform.employers.index'),
+            'superadmin@zamsmart.co.zm' => route('platform.dashboard'),
             'owner@kafuevalley.example' => route('account.status'), // pending employer
         ];
 

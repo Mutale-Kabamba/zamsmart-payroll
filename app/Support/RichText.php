@@ -87,6 +87,20 @@ class RichText
             ->allowElement('span', ['class', 'style'])
             ->allowElement('a', ['href', 'title']);
 
+        foreach (['table', 'thead', 'tbody', 'tr'] as $table) {
+            $config = $config->allowElement($table);
+        }
+        foreach (['th', 'td'] as $cell) {
+            $config = $config->allowElement($cell, ['colspan', 'rowspan']);
+        }
+
+        // Layout wrappers (e.g. pasted from a web page) are removed but their text is kept.
+        // Anything not listed here or above, such as script, style and iframe, is dropped entirely.
+        foreach (['div', 'section', 'article', 'header', 'footer', 'main', 'aside', 'nav', 'figure', 'figcaption',
+            'h1', 'h5', 'h6', 'small', 'mark', 'font', 'center', 'label', 'abbr', 'cite', 'q', 'del', 'ins', 'dl', 'dt', 'dd', 'caption'] as $wrapper) {
+            $config = $config->blockElement($wrapper);
+        }
+
         return self::$sanitizer = new HtmlSanitizer($config);
     }
 }

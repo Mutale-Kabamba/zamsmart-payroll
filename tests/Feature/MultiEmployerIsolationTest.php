@@ -160,7 +160,7 @@ class MultiEmployerIsolationTest extends TestCase
         $this->assertSame(0, LeaveRequest::count());
 
         foreach (['dashboard', 'employees.index', 'payroll.index', 'leave.index', 'documents.index', 'settings.index', 'portal.index'] as $route) {
-            $this->get(route($route))->assertRedirect(route('platform.employers.index'));
+            $this->get(route($route))->assertRedirect(route('platform.dashboard'));
         }
 
         $this->get(route('payroll.show', $b['run']))->assertNotFound();

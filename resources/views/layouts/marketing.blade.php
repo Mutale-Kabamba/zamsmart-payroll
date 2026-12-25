@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en-ZM" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'ZamSmart Payroll — Zambia-Compliant Payroll & Payslips')</title>
-    <meta name="description" content="@yield('description', 'Run accurate, Zambia-compliant payroll in minutes. PAYE, NAPSA and NHIMA calculated automatically, payslips delivered by email or WhatsApp.')">
+    <title>@yield('title', cms('home.meta_title'))</title>
+    <meta name="description" content="@yield('description', cms('home.meta_description'))">
+    @include('partials.marketing.seo-head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -159,8 +160,10 @@
             }
         }
     </style>
+    @include('partials.marketing.rich-text-styles')
 </head>
 <body class="bg-white text-slate-800 antialiased font-sans">
+    @include('partials.marketing.announcement')
 
     @yield('content')
 

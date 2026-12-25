@@ -20,7 +20,7 @@ class EnsureCompanyApproved
         if ($user?->isSuperAdmin()) {
             return $request->expectsJson()
                 ? abort(403, 'The ZamSmart Super Admin cannot access employer data.')
-                : redirect()->route('platform.employers.index');
+                : redirect()->route('platform.dashboard');
         }
 
         if (! $user?->company?->isApproved()) {

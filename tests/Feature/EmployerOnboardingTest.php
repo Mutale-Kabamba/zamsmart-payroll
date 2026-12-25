@@ -281,7 +281,7 @@ class EmployerOnboardingTest extends TestCase
         $this->post(route('password.set.store'), [
             'token' => basename(parse_url($url, PHP_URL_PATH)), 'email' => $query['email'],
             'password' => 'platform2027', 'password_confirmation' => 'platform2027',
-        ])->assertRedirect(route('platform.employers.index'));
+        ])->assertRedirect(route('platform.dashboard'));
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
 
         // Running it again is safe: nothing new is created; --invite sends a fresh link.

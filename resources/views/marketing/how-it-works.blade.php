@@ -1,7 +1,7 @@
 @extends('layouts.marketing')
 
-@section('title', 'How it Works — ZamSmart Payroll')
-@section('description', 'Set up once, then run payroll in three steps: create a draft, review and approve, pay and distribute payslips.')
+@section('title', cms('how-it-works.meta_title'))
+@section('description', cms('how-it-works.meta_description'))
 
 @php
     $setup = [
@@ -58,21 +58,15 @@
         ],
     ];
 
-    $faqs = [
-        ['Can I change a payroll run after it\'s approved?', 'No. Approval locks the run and freezes each payslip, so what employees received always matches your records. Make corrections in the next run, for example with an arrears or back pay component.'],
-        ['What happens when tax rates change?', 'Add a new statutory rule version with its effective date. New runs use the version in force on their pay date, and older runs keep the rates they were calculated with.'],
-        ['What counts as a blocker?', 'Zero or negative net pay, basic pay below the minimum wage for the employee\'s category, and two employees sharing a bank or mobile-money account. These must be resolved before approval.'],
-        ['Do employees need an account to get their payslip?', 'No. WhatsApp links work without logging in and expire after 14 days. Employees with a portal account can also download all their payslips and P9 forms.'],
-        ['Who can see what?', 'HR / Admin users manage employees, payroll, leave and settings. Employees only see their own payslips, leave and documents in the self-service portal.'],
-    ];
+    $faqs = \App\Models\Faq::published()->ordered()->get();
 @endphp
 
 @section('content')
     @include('partials.marketing.page-hero', [
         'eyebrow' => 'How it Works',
-        'title' => 'From Draft to Paid',
-        'subtitle' => 'In Four Clear Steps',
-        'intro' => 'Set up your company once. After that, every month follows the same simple workflow, with checks built in at each step so nothing slips through.',
+        'title' => cms('how-it-works.hero_title'),
+        'subtitle' => cms('how-it-works.hero_subtitle'),
+        'intro' => cms('how-it-works.hero_intro'),
     ])
 
     {{-- Status pipeline --}}
@@ -223,24 +217,43 @@
         </div>
     </section>
 
-    {{-- FAQ --}}
-    <section class="bg-white">
+    {{-- FAQ (managed in Super Admin → FAQs) --}}
+    @if($faqs->isNotEmpty())
+    <section id="faq" class="bg-white scroll-mt-8">
         <div class="max-w-4xl mx-auto px-6 lg:px-12 py-24">
             <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> FAQ</p>
-            <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">Common <span class="font-light text-accent">questions.</span></h2>
+            <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">{{ cms('how-it-works.faq_heading') }} <span class="font-light text-accent">{{ cms('how-it-works.faq_heading_accent') }}</span></h2>
             <div class="keep-left mt-10 divide-y divide-slate-200 border-y border-slate-200">
-                @foreach($faqs as [$q, $a])
+                @foreach($faqs as $faq)
                     <details class="group py-6">
                         <summary class="flex cursor-pointer items-center justify-between gap-6 text-lg font-semibold text-navy-900 text-left">
-                            <span class="text-left">{{ $q }}</span>
+                            <span class="text-left">{{ $faq->question }}</span>
                             <span class="faq-icon flex h-8 w-8 shrink-0 items-center justify-center bg-accent/10 text-accent text-xl transition-transform">+</span>
                         </summary>
-                        <p class="mt-4 text-slate-600 leading-relaxed text-left">{{ $a }}</p>
+                        <p class="mt-4 text-slate-600 leading-relaxed text-left whitespace-pre-line">{{ $faq->answer }}</p>
                     </details>
                 @endforeach
             </div>
         </div>
     </section>
+    @endif
 
     @include('partials.marketing.cta', ['ctaSecondaryUrl' => route('compliance'), 'ctaSecondaryLabel' => 'Compliance'])
 @endsection
+
+@if(isset($faqs) && $faqs->isNotEmpty())
+@push('schema')
+<script type="application/ld+json">{!! json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'FAQPage',
+    'mainEntity' => $faqs->map(fn ($faq) => [
+        '@type' => 'Question',
+        'name' => $faq->question,
+        'acceptedAnswer' => [
+            '@type' => 'Answer',
+            'text' => trim(strip_tags((string) $faq->answer)),
+        ],
+    ])->values()->all(),
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
+@endif

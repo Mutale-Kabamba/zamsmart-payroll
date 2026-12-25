@@ -1,14 +1,14 @@
 @extends('layouts.marketing')
 
-@section('title', 'Publications — News & Documents — ZamSmart Payroll')
-@section('description', 'ZamSmart Payroll news, Zambian payroll and tax updates, and downloadable guides, circulars and forms for employers.')
+@section('title', cms('publications.meta_title'))
+@section('description', cms('publications.meta_description'))
 
 @section('content')
     @include('partials.marketing.page-hero', [
         'eyebrow' => 'Publications',
-        'title' => 'Publications',
-        'subtitle' => 'News & Documents',
-        'intro' => 'Payroll and tax updates for Zambian employers, ZamSmart product news, and guides, circulars and forms to download.',
+        'title' => cms('publications.hero_title'),
+        'subtitle' => cms('publications.hero_subtitle'),
+        'intro' => cms('publications.hero_intro'),
     ])
 
     <section class="bg-slate-50 border-b border-slate-200">

@@ -4,6 +4,7 @@
 
 @section('content')
 @component('partials.marketing.legal-shell', [
+    'legalKey' => 'data-policy',
     'pageTitle' => 'Data & Security',
     'pageSubtitle' => 'Policy.',
     'pageIntro' => 'Our architectural safeguards for tenant isolation, private document storage, audit trails, and zero-visibility platform governance.',

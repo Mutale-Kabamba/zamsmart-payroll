@@ -1,7 +1,7 @@
 @extends('layouts.marketing')
 
-@section('title', 'Compliance — ZamSmart Payroll')
-@section('description', 'How ZamSmart Payroll handles ZRA PAYE, NAPSA, NHIMA, minimum wages and the Employment Code Act No. 3 of 2019.')
+@section('title', cms('compliance.meta_title'))
+@section('description', cms('compliance.meta_description'))
 
 @php
     $money = fn ($v) => 'K '.number_format((float) $v, 2);
@@ -28,9 +28,9 @@
 @section('content')
     @include('partials.marketing.page-hero', [
         'eyebrow' => 'Compliance',
-        'title' => 'Compliance',
-        'subtitle' => 'Without the Guesswork',
-        'intro' => 'ZamSmart is built around Zambian payroll law and statutory bodies. Rates are stored as dated rule versions, so every run uses the rules that applied on its pay date.',
+        'title' => cms('compliance.hero_title'),
+        'subtitle' => cms('compliance.hero_subtitle'),
+        'intro' => cms('compliance.hero_intro'),
     ])
 
     {{-- Bodies --}}

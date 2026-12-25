@@ -17,7 +17,7 @@ class AccountStatusController extends Controller
         $user = $request->user();
 
         if ($user->isSuperAdmin()) {
-            return redirect()->route('platform.employers.index');
+            return redirect()->route('platform.dashboard');
         }
 
         $company = $user->company;
