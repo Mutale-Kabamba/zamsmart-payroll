@@ -74,6 +74,7 @@ class EmployeeController extends Controller
                 'job_category' => $data['job_category'],
                 'bank_name' => $data['bank_name'] ?? null,
                 'bank_branch' => $data['bank_branch'] ?? null,
+                'bank_sort_code' => $data['bank_sort_code'] ?? null,
                 'bank_account_no' => $data['bank_account_no'] ?? null,
                 'payment_method' => $data['payment_method'],
                 'hire_date' => $data['hire_date'],
@@ -149,6 +150,7 @@ class EmployeeController extends Controller
                 'payment_method' => $data['payment_method'],
                 'bank_name' => $data['bank_name'] ?? null,
                 'bank_branch' => $data['bank_branch'] ?? null,
+                'bank_sort_code' => $data['bank_sort_code'] ?? null,
                 'bank_account_no' => $data['bank_account_no'] ?? null,
             ], $request->user(), 'staff');
         });
@@ -312,7 +314,7 @@ class EmployeeController extends Controller
 
     private function validateEmployee(Request $request, ?int $ignoreId = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'staff_no' => ['required', 'string', 'max:32', Rule::unique('employees', 'staff_no')->where('company_profile_id', Tenant::id())->ignore($ignoreId)],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
@@ -327,6 +329,7 @@ class EmployeeController extends Controller
             'job_category' => ['required', 'in:domestic,general,shop,skilled,management'],
             'bank_name' => ['nullable', 'string', 'max:100'],
             'bank_branch' => ['nullable', 'string', 'max:100'],
+            'bank_sort_code' => ['nullable', 'string', 'max:20', 'regex:/^[0-9 \-]*$/'],
             'bank_account_no' => ['nullable', 'string', 'max:60'],
             'payment_method' => ['required', 'in:bank,mobile_money,cash'],
             'hire_date' => ['required', 'date'],
@@ -362,5 +365,15 @@ class EmployeeController extends Controller
             'recurring_deductions.*.quantity' => ['nullable', 'numeric', 'min:0'],
             'recurring_deductions.*.consent_signed' => ['nullable', 'boolean'],
         ]);
+
+        // Payment details must be usable for a payout file: Zambian mobile numbers that match the provider, sane bank accounts.
+        $data = \App\Support\PaymentDetails::normalize($data);
+        // Details can be added later (the payout panel flags anyone still missing them); what is entered must be usable.
+        if (filled($data['bank_account_no'] ?? null)
+            && $problems = \App\Support\PaymentDetails::problems($data['payment_method'], $data['bank_name'] ?? null, $data['bank_account_no'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['bank_account_no' => $problems]);
+        }
+
+        return $data;
     }
 }

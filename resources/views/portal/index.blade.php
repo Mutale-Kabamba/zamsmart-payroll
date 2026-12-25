@@ -293,9 +293,15 @@
                     <input name="bank_name" value="{{ old('bank_name') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
                     @error('bank_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                 </div>
-                <div x-show="method === 'bank'">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Branch</label>
-                    <input name="bank_branch" value="{{ old('bank_branch') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                <div x-show="method === 'bank'" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Branch</label>
+                        <input name="bank_branch" value="{{ old('bank_branch') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Sort code</label>
+                        <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code') }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="method === 'mobile_money' ? 'Mobile number' : 'Account number'"></label>

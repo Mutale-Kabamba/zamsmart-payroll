@@ -15,6 +15,7 @@ class BankDetailChange extends Model
         'payment_method' => 'Payment method',
         'bank_name' => 'Bank / provider',
         'bank_branch' => 'Branch',
+        'bank_sort_code' => 'Sort code',
         'bank_account_no' => 'Account / mobile number',
     ];
 

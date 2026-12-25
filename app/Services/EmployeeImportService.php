@@ -446,6 +446,16 @@ class EmployeeImportService
         };
         if ($clean['payment_method'] !== 'cash' && $clean['bank_account_no'] === '') {
             $warnings[] = 'No account or mobile number — add it before the first payroll.';
+        } elseif ($clean['payment_method'] !== 'cash') {
+            if ($clean['payment_method'] === 'mobile_money' && trim((string) $clean['bank_name']) === '' && preg_match('/airtel|mtn|zamtel/', $method)) {
+                $clean['bank_name'] = $method; // "Airtel" in the payment column names the provider
+            }
+            $normalized = \App\Support\PaymentDetails::normalize($clean);
+            $clean['bank_name'] = $normalized['bank_name'] ?? $clean['bank_name'];
+            $clean['bank_account_no'] = $normalized['bank_account_no'] ?? $clean['bank_account_no'];
+            foreach (\App\Support\PaymentDetails::problems($clean['payment_method'], $clean['bank_name'], $clean['bank_account_no']) as $problem) {
+                $warnings[] = $problem.' Fix it before the first payroll.';
+            }
         }
 
         return [$clean, $errors, $warnings];

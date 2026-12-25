@@ -112,13 +112,19 @@ class EmployeePortalController extends Controller
             'payment_method' => ['required', Rule::in(array_keys(BankDetailChange::PAYMENT_METHODS))],
             'bank_name' => ['required_unless:payment_method,cash', 'nullable', 'string', 'max:100'],
             'bank_branch' => ['nullable', 'string', 'max:100'],
+            'bank_sort_code' => ['nullable', 'string', 'max:20', 'regex:/^[0-9 \-]*$/'],
             'bank_account_no' => ['required_unless:payment_method,cash', 'nullable', 'string', 'max:50', 'regex:/^[0-9 +\-]+$/'],
             'reason' => ['nullable', 'string', 'max:300'],
         ], [
             'bank_account_no.regex' => 'Use digits only for the account or mobile number.',
         ]);
 
-        $change = $changes->propose($employee, collect($data)->except('reason')->all(), Auth::user(), 'portal', $data['reason'] ?? null);
+        $details = \App\Support\PaymentDetails::normalize(collect($data)->except('reason')->all());
+        if ($problems = \App\Support\PaymentDetails::problems($details['payment_method'], $details['bank_name'] ?? null, $details['bank_account_no'] ?? null)) {
+            return back()->withErrors(['bank_account_no' => $problems])->withInput();
+        }
+
+        $change = $changes->propose($employee, $details, Auth::user(), 'portal', $data['reason'] ?? null);
 
         return back()->with('success', $change
             ? 'Request sent. You will keep being paid to your current account until HR approves the change.'

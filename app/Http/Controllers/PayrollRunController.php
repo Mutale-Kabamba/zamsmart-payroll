@@ -175,6 +175,7 @@ class PayrollRunController extends Controller
             'approvalBlock' => $payrollRun->isLocked() ? null : $this->runService->selfApprovalBlockReason($payrollRun, Auth::user()),
             'emailProgress' => $this->emailProgress($payrollRun),
             'insights' => app(\App\Services\Payroll\PayrollInsightsService::class)->forRun($payrollRun),
+            'payouts' => $payrollRun->isLocked() ? app(\App\Services\Payroll\PaymentFileService::class)->check($payrollRun, $payrollRun->company->payout_bank_layout) : null,
             'whatsappLinks' => $whatsappLinks,
             'drawerItems' => $drawerItems,
             'payComponents' => $payComponents,
@@ -514,5 +515,20 @@ class PayrollRunController extends Controller
         $format = $request->query('format') === 'xlsx' ? 'xlsx' : 'csv';
 
         return $this->exportService->export($payrollRun, $type, $format);
+    }
+
+    /** Bank / mobile money payout file in the chosen layout. Locked runs only: amounts must not change after upload. */
+    public function payouts(Request $request, PayrollRun $payrollRun, string $layout): StreamedResponse|RedirectResponse
+    {
+        if (! $payrollRun->isLocked()) {
+            return back()->withErrors(['payouts' => 'Approve and lock the payroll before making payment files.']);
+        }
+        abort_unless(array_key_exists($layout, config('payment_layouts')), 404);
+        if (config("payment_layouts.{$layout}.channel") === 'bank') {
+            $payrollRun->company->update(['payout_bank_layout' => $layout]);
+        }
+        \App\Models\ActivityLog::record('payroll', 'Downloaded '.config("payment_layouts.{$layout}.label")." file for {$payrollRun->displayName()}", route('payroll.show', $payrollRun));
+
+        return app(\App\Services\Payroll\PaymentFileService::class)->download($payrollRun, $layout, $request->query('format') === 'xlsx' ? 'xlsx' : 'csv');
     }
 }

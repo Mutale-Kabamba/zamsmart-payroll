@@ -252,6 +252,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/payroll/{payrollRun}/email-status', [PayrollRunController::class, 'emailStatus'])->name('payroll.email-status');
         Route::get('/payroll-items/{payrollItem}/whatsapp', [PayrollRunController::class, 'openWhatsApp'])->name('payroll.items.whatsapp');
         Route::get('/payroll/{payrollRun}/export/{type}', [PayrollRunController::class, 'export'])->name('payroll.export');
+        Route::get('/payroll/{payrollRun}/payouts/{layout}', [PayrollRunController::class, 'payouts'])->middleware('can:export-payroll')->name('payroll.payouts');
 
         Route::get('/leave', [LeaveRequestController::class, 'index'])->name('leave.index');
         Route::post('/leave/{leaveRequest}/decide', [LeaveRequestController::class, 'decide'])->name('leave.decide');

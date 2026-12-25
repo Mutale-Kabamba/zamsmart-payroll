@@ -184,11 +184,21 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Bank / Mobile Provider</label>
-                <input name="bank_name" value="{{ old('bank_name', $employee->bank_name) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="bank_name" value="{{ old('bank_name', $employee->bank_name) }}" list="payment-providers" placeholder="e.g. Zanaco, or Airtel Money" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <datalist id="payment-providers">
+                    @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)<option value="{{ $p['label'] }}">@endforeach
+                    @foreach(['Zanaco', 'Stanbic Bank', 'FNB Zambia', 'Absa Bank Zambia', 'Indo Zambia Bank', 'Access Bank', 'Ecobank', 'Investrust', 'ZICB'] as $b)<option value="{{ $b }}">@endforeach
+                </datalist>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Branch sort code <span class="font-normal text-slate-400">(banks)</span></label>
+                <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code', $employee->bank_sort_code) }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Account / Mobile Number</label>
                 <input name="bank_account_no" value="{{ old('bank_account_no', $employee->bank_account_no) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                <p class="text-[11px] text-slate-400 mt-1">Mobile money: 097/077 Airtel, 096/076 MTN, 095/075 Zamtel.</p>
             </div>
         </div>
     </div>

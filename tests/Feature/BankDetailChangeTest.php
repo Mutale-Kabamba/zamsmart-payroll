@@ -147,15 +147,15 @@ class BankDetailChangeTest extends TestCase
 
     public function test_newer_request_supersedes_and_stale_request_cannot_be_approved(): void
     {
-        $this->actingAs($this->employeeUser)->post(route('portal.bank-change.store'), ['payment_method' => 'bank', 'bank_name' => 'Zanaco', 'bank_account_no' => '111']);
-        $this->actingAs($this->employeeUser)->post(route('portal.bank-change.store'), ['payment_method' => 'bank', 'bank_name' => 'Zanaco', 'bank_account_no' => '222']);
+        $this->actingAs($this->employeeUser)->post(route('portal.bank-change.store'), ['payment_method' => 'bank', 'bank_name' => 'Zanaco', 'bank_account_no' => '1111111111']);
+        $this->actingAs($this->employeeUser)->post(route('portal.bank-change.store'), ['payment_method' => 'bank', 'bank_name' => 'Zanaco', 'bank_account_no' => '2222222222']);
 
         $this->assertSame(1, BankDetailChange::where('status', 'pending')->count());
         $this->assertSame(1, BankDetailChange::where('status', 'superseded')->count());
 
         // Details changed directly (single admin) after the request was made.
         $pending = BankDetailChange::where('status', 'pending')->firstOrFail();
-        $this->actingAs($this->admin)->put(route('employees.update', $this->employee), $this->editPayload(['bank_account_no' => '333']));
+        $this->actingAs($this->admin)->put(route('employees.update', $this->employee), $this->editPayload(['bank_account_no' => '3333333333']));
         $this->assertSame('superseded', $pending->fresh()->status, 'A staff edit replaces the waiting portal request.');
     }
 
@@ -175,7 +175,7 @@ class BankDetailChangeTest extends TestCase
 
     public function test_other_company_cannot_see_or_decide_requests(): void
     {
-        $this->actingAs($this->employeeUser)->post(route('portal.bank-change.store'), ['payment_method' => 'bank', 'bank_name' => 'Zanaco', 'bank_account_no' => '111']);
+        $this->actingAs($this->employeeUser)->post(route('portal.bank-change.store'), ['payment_method' => 'bank', 'bank_name' => 'Zanaco', 'bank_account_no' => '1111111111']);
         $change = BankDetailChange::firstOrFail();
 
         $otherAdmin = User::where('email', 'owner@kafuevalley.example')->firstOrFail();

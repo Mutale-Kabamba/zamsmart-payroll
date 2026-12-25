@@ -235,6 +235,10 @@
         @endcan
     @endif
 
+    @if($payouts)
+        @include('admin.payroll._payouts')
+    @endif
+
     {{-- Exports: statutory returns, payment files and reports, as Excel or CSV --}}
     <div id="exports" x-data="{ format: 'xlsx' }" class="bg-white rounded-xl border border-slate-200 p-4 mb-6 scroll-mt-24">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
