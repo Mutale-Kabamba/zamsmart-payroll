@@ -16,6 +16,7 @@ class StatutoryRuleVersion extends Model
             'effective_to' => 'date',
             'paye_bands' => 'array',
             'minimum_wages' => 'array',
+            'filing_due_days' => 'array',
             'napsa_employee_rate' => 'float',
             'napsa_employer_rate' => 'float',
             'napsa_insurable_ceiling' => 'float',

@@ -32,6 +32,20 @@ return [
     // 'YYYY-MM-DD' => 'Name'
     'extra_holidays' => [],
 
+    // Statutory returns: day of the following month each is due (ZRA, NAPSA, NHIMA); WCFCB is yearly.
+    // The Super Admin can override per rule set (statutory_rule_versions.filing_due_days).
+    'filing_due_days' => ['PAYE' => 10, 'NAPSA' => 10, 'NHIMA' => 10, 'SDL' => 10, 'WHT' => 14],
+    'wcfcb_annual_due' => '03-31', // return of earnings for the previous year
+
+    'agencies' => [
+        'PAYE' => ['name' => 'PAYE', 'body' => 'Zambia Revenue Authority'],
+        'NAPSA' => ['name' => 'NAPSA', 'body' => 'National Pension Scheme Authority'],
+        'NHIMA' => ['name' => 'NHIMA', 'body' => 'National Health Insurance Management Authority'],
+        'SDL' => ['name' => 'Skills Development Levy', 'body' => 'Zambia Revenue Authority'],
+        'WHT' => ['name' => 'Withholding tax', 'body' => 'Zambia Revenue Authority'],
+        'WCFCB' => ['name' => "Workers' Compensation", 'body' => "Workers' Compensation Fund Control Board"],
+    ],
+
     // Default leave types for a new employer.
     // days_per_year: null = no yearly limit. accrues: balance is built up by payroll each month (annual leave).
     'leave_types' => [

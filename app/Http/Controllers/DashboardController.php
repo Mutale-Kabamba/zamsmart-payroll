@@ -73,6 +73,13 @@ class DashboardController extends Controller
                 'tone' => $late ? 'rose' : 'amber',
             ];
         }
+        foreach (app(\App\Services\ComplianceService::class)->needingAttention() as $row) {
+            $todos[] = [
+                'label' => "{$row['label']} for {$row['period_label']}: K".number_format($row['amount'], 2).($row['status'] === 'overdue' ? ' — overdue since ' : ' — due ').$row['due']->format('d M'),
+                'url' => route('compliance.index'),
+                'tone' => $row['status'] === 'overdue' ? 'rose' : 'amber',
+            ];
+        }
         $add((clone $contracts)->where('status', 'sent')->where('sent_at', '<=', now()->subDays(7))->count(),
             'contract unsigned for over a week', 'contracts unsigned for over a week', route('employees.index'), 'slate');
 

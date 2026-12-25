@@ -17,3 +17,6 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=55')
     ->everyMinute()
     ->withoutOverlapping()
     ->runInBackground();
+
+// Statutory returns due within a week or overdue: one email a day to each employer's admins and HR.
+Schedule::command('zamsmart:filing-reminders')->dailyAt('07:30')->timezone('Africa/Lusaka')->withoutOverlapping();

@@ -16,6 +16,7 @@ use App\Http\Controllers\LeaveTypeController;
 use App\Http\Controllers\BankChangeController;
 use App\Http\Controllers\ContractDocumentController;
 use App\Http\Controllers\ContractorController;
+use App\Http\Controllers\ComplianceController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\VerifyPayslipController;
 use App\Http\Controllers\MarketingController;
@@ -258,6 +259,11 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::get('/contracts/{contract}/pdf', [ContractDocumentController::class, 'preview'])->name('contracts.pdf');
             Route::post('/contracts/{contract}/void', [ContractDocumentController::class, 'void'])->name('contracts.void');
             Route::post('/contracts/{contract}/notified', [ContractDocumentController::class, 'notified'])->name('contracts.notified');
+        });
+        Route::middleware('can:export-payroll')->prefix('compliance')->name('compliance.')->group(function () {
+            Route::get('/', [ComplianceController::class, 'index'])->name('index');
+            Route::post('/', [ComplianceController::class, 'record'])->name('record');
+            Route::get('/{filing}/proof', [ComplianceController::class, 'proof'])->name('proof');
         });
         Route::middleware('can:prepare-payroll')->prefix('contractors')->name('contractors.')->group(function () {
             Route::get('/', [ContractorController::class, 'index'])->name('index');
