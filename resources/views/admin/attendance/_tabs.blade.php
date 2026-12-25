@@ -4,7 +4,7 @@
         <p class="text-sm text-slate-500">{{ $intro }}</p>
     </div>
     <nav class="flex gap-1 justify-center text-xs font-semibold" aria-label="Attendance sections">
-        @foreach(['attendance.index' => 'Today', 'attendance.roster' => 'Rota', 'attendance.setup' => 'Sites & shifts'] as $route => $label)
+        @foreach(['attendance.index' => 'Today', 'attendance.roster' => 'Rota', 'attendance.apologies.index' => 'Apologies', 'attendance.setup' => 'Sites & shifts'] as $route => $label)
             <a href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif
                class="px-3 py-1.5 rounded-full {{ request()->routeIs($route) ? 'bg-navy text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-accent' }}">{{ $label }}</a>
         @endforeach

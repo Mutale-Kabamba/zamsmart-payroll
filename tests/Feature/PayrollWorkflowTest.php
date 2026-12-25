@@ -272,10 +272,19 @@ class PayrollWorkflowTest extends TestCase
             ->firstOrFail();
         $this->assertEquals('requested', $mwansaDoc->status);
 
-        // 3. Employee sees prompt on portal and uploads PDF
+        // 3. Employee sees prompt on dedicated Documents page and uploads PDF
         $this->actingAs($employeeUser)->get(route('portal.index'))
             ->assertOk()
+            ->assertSee('Upload now');
+
+        $this->actingAs($employeeUser)->get(route('portal.documents'))
+            ->assertOk()
             ->assertSee('2026 Tax Clearance');
+
+        // Verify all other dedicated employee portal pages render cleanly
+        $this->actingAs($employeeUser)->get(route('portal.payslips'))->assertOk();
+        $this->actingAs($employeeUser)->get(route('portal.leave'))->assertOk();
+        $this->actingAs($employeeUser)->get(route('portal.requests'))->assertOk();
 
         $fakePdf = UploadedFile::fake()->create('clearance.pdf', 120, 'application/pdf');
         $this->actingAs($employeeUser)->post(route('portal.documents.upload', $mwansaDoc), [

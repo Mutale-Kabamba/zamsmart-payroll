@@ -21,6 +21,7 @@ class Employee extends Model
             'termination_date' => 'date',
             'annual_leave_balance' => 'float',
             'schedule_offset' => 'integer',
+            'bypass_geofence' => 'boolean',
         ];
     }
 

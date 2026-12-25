@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\AttendanceApology;
 use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Models\PayrollRun;
@@ -160,7 +161,71 @@ class AttendanceController extends Controller
         return view('admin.attendance.setup', [
             'sites' => WorkSite::orderByDesc('is_active')->orderBy('name')->get(),
             'schedules' => WorkSchedule::where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get(),
+            'company' => \App\Support\Tenant::company(),
         ]);
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $company = \App\Support\Tenant::company();
+        abort_unless($company, 403);
+
+        $data = $request->validate([
+            'require_geofence_clock_in' => ['nullable', 'boolean'],
+            'auto_clock_out_after_away_minutes' => ['required', 'integer', 'min:5', 'max:180'],
+            'geofence_max_accuracy_m' => ['required', 'integer', 'min:25', 'max:1000'],
+            'shift_prompts_enabled' => ['nullable', 'boolean'],
+        ]);
+
+        $company->update([
+            'require_geofence_clock_in' => $request->boolean('require_geofence_clock_in'),
+            'auto_clock_out_after_away_minutes' => (int) $data['auto_clock_out_after_away_minutes'],
+            'geofence_max_accuracy_m' => (int) $data['geofence_max_accuracy_m'],
+            'shift_prompts_enabled' => $request->boolean('shift_prompts_enabled'),
+        ]);
+
+        ActivityLog::record('attendance', 'Updated smart attendance settings', route('attendance.setup'));
+
+        return back()->with('success', 'Smart attendance settings saved.');
+    }
+
+    public function apologies(Request $request): View
+    {
+        $status = $request->query('status', 'pending');
+        $query = AttendanceApology::with('employee', 'decider')->latest('work_date')->latest();
+        if (in_array($status, ['pending', 'approved', 'declined'], true)) {
+            $query->where('status', $status);
+        }
+
+        return view('admin.attendance.apologies', [
+            'apologies' => $query->paginate(30),
+            'status' => $status,
+            'pendingCount' => AttendanceApology::where('status', 'pending')->count(),
+        ]);
+    }
+
+    public function decideApology(Request $request, AttendanceApology $apology): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:approve,decline'],
+            'decision_note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $approved = $data['decision'] === 'approve';
+        $apology->update([
+            'status' => $approved ? 'approved' : 'declined',
+            'decided_by' => $request->user()->id,
+            'decided_at' => now(),
+            'decision_note' => $data['decision_note'] ?? null,
+        ]);
+
+        ActivityLog::record(
+            'attendance',
+            ($approved ? 'Approved' : 'Declined')." {$apology->typeLabel()} apology for {$apology->employee->full_name} ({$apology->work_date->format('d M')})",
+            route('attendance.apologies.index'),
+        );
+
+        return back()->with('success', 'Apology '.($approved ? 'approved.' : 'declined.'));
     }
 
     public function storeSite(Request $request): RedirectResponse

@@ -20,3 +20,6 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=55')
 
 // Statutory returns due within a week or overdue: one email a day to each employer's admins and HR.
 Schedule::command('zamsmart:filing-reminders')->dailyAt('07:30')->timezone('Africa/Lusaka')->withoutOverlapping();
+
+// Smart attendance: send COB clock-out prompts & auto-close shifts away from site >= 20 min past shift end.
+Schedule::command('zamsmart:attendance-automation')->everyFiveMinutes()->timezone('Africa/Lusaka')->withoutOverlapping();

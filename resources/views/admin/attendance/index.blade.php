@@ -49,10 +49,13 @@
                         <div class="text-xs mt-1 flex flex-wrap items-center gap-x-2 {{ $r->isFlagged() ? 'text-amber-800' : 'text-slate-600' }}">
                             <span class="font-semibold tabular-nums">{{ $local($r->clock_in_at)->format('H:i') }} – {{ $r->clock_out_at ? $local($r->clock_out_at)->format('H:i') : 'now' }}</span>
                             @if($r->hours_worked !== null)<span>{{ number_format($r->hours_worked, 2) }} h</span>@endif
+                            @if($r->break_minutes_deducted)<span>({{ $r->break_minutes_deducted }} min lunch deducted)</span>@endif
                             @if($r->overtime_normal_hours > 0)<span>OT {{ number_format($r->overtime_normal_hours, 2) }} h</span>@endif
                             @if($r->overtime_holiday_hours > 0)<span>holiday/rest OT {{ number_format($r->overtime_holiday_hours, 2) }} h</span>@endif
+                            @if($r->away_since_at && ! $r->clock_out_at)<span class="text-amber-700 font-semibold">• left site at {{ $local($r->away_since_at)->format('H:i') }} (auto-out pending)</span>@endif
                             @if($r->in_within_geofence === false)<span>• outside site{{ $r->in_distance_m ? ' ('.number_format($r->in_distance_m).' m away)' : ' (no location shared)' }}</span>@endif
                             @if($r->out_within_geofence === false)<span>• clocked out away from site</span>@endif
+                            @if($r->source === 'auto_geofence_out')<span class="font-semibold text-amber-800">• {{ $r->auto_note ?: 'auto-clocked out after leaving site' }}</span>@endif
                             @if($r->source === 'manual')<span>• corrected by {{ $r->editor?->name ?? 'HR' }}: {{ $r->edit_reason }}</span>@endif
                             @if($r->source === 'offline')<span>• sent later from a phone without signal (phone's time)</span>@endif
                         </div>

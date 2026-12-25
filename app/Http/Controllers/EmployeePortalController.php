@@ -177,6 +177,10 @@ class EmployeePortalController extends Controller
         return [
             'open' => $service->openRecord($employee),
             'current' => $service->currentAssignment($employee),
+            'eligibility' => app(\App\Services\AttendanceAutomationService::class)->checkEligibility($employee),
+            'apologies' => \App\Models\AttendanceApology::where('employee_id', $employee->id)->latest('work_date')->limit(10)->get(),
+            'vapidPublicKey' => app(\App\Services\WebPushService::class)->publicKey(),
+            'pushSubscribed' => \App\Models\PushSubscription::where('user_id', Auth::id())->exists(),
             'upcoming' => $upcoming,
             'month' => $service->monthSummary($employee, now()->format('Y-m')),
             'incoming' => \App\Models\ShiftSwap::with('requesterAssignment.employee', 'requesterAssignment.template', 'colleagueAssignment.template')

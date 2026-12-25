@@ -70,4 +70,14 @@ return [
 
     // Code of the pay component used for night-shift allowance lines when pulling attendance into payroll.
     'night_component_code' => 'NIGHT',
+
+    // Default minutes an employee must be away from site after COB before auto clock-out triggers.
+    'auto_clock_out_after_away_minutes' => 20,
+
+    // Web Push (VAPID) credentials — generate via `php artisan zamsmart:vapid-keys`.
+    'vapid' => [
+        'subject' => env('VAPID_SUBJECT', 'mailto:zamsmartpayroll@gmail.com'),
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+    ],
 ];

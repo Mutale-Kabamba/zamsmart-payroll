@@ -194,6 +194,10 @@ class WorkScheduleController extends Controller
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'different:start_time'],
             'break_minutes' => ['nullable', 'integer', 'min:0', 'max:180'],
+            'break_start_time' => ['nullable', 'date_format:H:i'],
+            'break_end_time' => ['nullable', 'date_format:H:i'],
+            'break_is_paid' => ['nullable', 'boolean'],
+            'min_hours_for_break' => ['nullable', 'numeric', 'min:0', 'max:16'],
             'is_night' => ['nullable', 'boolean'],
             'is_half_day' => ['nullable', 'boolean'],
         ]);
@@ -201,6 +205,10 @@ class WorkScheduleController extends Controller
         return [
             ...$data,
             'break_minutes' => (int) ($data['break_minutes'] ?? 0),
+            'break_start_time' => $data['break_start_time'] ?: null,
+            'break_end_time' => $data['break_end_time'] ?: null,
+            'break_is_paid' => $request->boolean('break_is_paid'),
+            'min_hours_for_break' => isset($data['min_hours_for_break']) ? (float) $data['min_hours_for_break'] : 5.00,
             'is_night' => $request->boolean('is_night'),
             'is_half_day' => $request->boolean('is_half_day'),
         ];

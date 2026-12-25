@@ -15,7 +15,43 @@ class ShiftTemplate extends Model
 
     protected function casts(): array
     {
-        return ['break_minutes' => 'integer', 'is_night' => 'boolean', 'is_half_day' => 'boolean', 'is_active' => 'boolean'];
+        return [
+            'break_minutes' => 'integer',
+            'break_is_paid' => 'boolean',
+            'min_hours_for_break' => 'float',
+            'is_night' => 'boolean',
+            'is_half_day' => 'boolean',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function lunchLabel(): ?string
+    {
+        if ($this->break_start_time && $this->break_end_time) {
+            return "{$this->break_start_time}–{$this->break_end_time}";
+        }
+
+        return $this->break_minutes > 0 ? "{$this->break_minutes} min break" : null;
+    }
+
+    /** Optional fixed lunch window [start, end] on the given work date (in local attendance timezone). */
+    public function breakWindowOn(CarbonInterface $date): ?array
+    {
+        if (! $this->break_start_time || ! $this->break_end_time) {
+            return null;
+        }
+        $tz = config('attendance.timezone');
+        $start = Carbon::parse($date->toDateString().' '.$this->break_start_time, $tz);
+        $end = Carbon::parse($date->toDateString().' '.$this->break_end_time, $tz);
+        if ($this->crossesMidnight() && $this->break_start_time < $this->start_time) {
+            $start->addDay();
+            $end->addDay();
+        }
+        if ($end->lte($start)) {
+            $end->addDay();
+        }
+
+        return [$start, $end];
     }
 
     public function crossesMidnight(): bool

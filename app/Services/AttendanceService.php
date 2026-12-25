@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
+use App\Models\AttendanceApology;
 use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
@@ -10,6 +11,7 @@ use App\Models\PayComponent;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
 use App\Models\ShiftAssignment;
+use App\Models\ShiftTemplate;
 use App\Models\User;
 use App\Models\WorkSite;
 use App\Services\Payroll\PayrollRunService;
@@ -87,6 +89,28 @@ class AttendanceService
         return $yesterday ?? $candidates->first(fn ($a) => $a->work_date->toDateString() === $today);
     }
 
+    /** The shift template for a date: published roster override, or the employee's/company's WorkSchedule. */
+    public function resolveTemplateFor(Employee $employee, CarbonInterface $date): ?ShiftTemplate
+    {
+        $assignment = $this->currentAssignment($employee, $date);
+        if ($assignment?->template) {
+            return $assignment->template;
+        }
+
+        $schedule = $employee->schedule();
+
+        return $schedule?->shiftOn(self::local($date), (int) $employee->schedule_offset);
+    }
+
+    public function hasApprovedRemoteApology(Employee $employee, CarbonInterface $date): bool
+    {
+        return AttendanceApology::where('employee_id', $employee->id)
+            ->whereDate('work_date', self::local($date)->toDateString())
+            ->where('type', 'remote')
+            ->where('status', 'approved')
+            ->exists();
+    }
+
     /** @param array{latitude?: ?float, longitude?: ?float, accuracy?: ?float} $location */
     public function clockIn(Employee $employee, array $location, ?CarbonInterface $at = null): AttendanceRecord
     {
@@ -97,21 +121,46 @@ class AttendanceService
             throw new RuntimeException('You are already clocked in. Clock out first.');
         }
 
+        $company = Tenant::company();
         $assignment = $this->currentAssignment($employee, $at);
+        $workDate = $assignment?->work_date ?? self::local($at)->startOfDay();
+        $template = $assignment?->template ?? $employee->schedule()?->shiftOn($workDate, (int) $employee->schedule_offset);
         [$site, $distance, $within] = $this->geofence($location, $assignment?->site);
+
+        $bypass = (bool) $employee->bypass_geofence || $this->hasApprovedRemoteApology($employee, $workDate);
+        $strict = (bool) ($company?->require_geofence_clock_in ?? true);
+        $maxAccuracy = (int) ($company?->geofence_max_accuracy_m ?? config('attendance.max_accuracy_m', 150));
+
+        if ($strict && ! $bypass && ! $offline && WorkSite::where('is_active', true)->exists()) {
+            if (! isset($location['latitude'], $location['longitude'])) {
+                throw new RuntimeException('Location is required to clock in. Enable GPS/location access and try again.');
+            }
+            if (isset($location['accuracy']) && $location['accuracy'] > $maxAccuracy) {
+                throw new RuntimeException('Your GPS signal is too weak (±'.round($location['accuracy']).' m). Move closer to an open area or window and try again.');
+            }
+            if ($within === false) {
+                $where = $site ? " ({$distance} m from {$site->name}; allowed within {$site->radius_m} m)" : '';
+                throw new RuntimeException("You must be at your work site to clock in{$where}.");
+            }
+        }
+
+        $scheduledEnd = $template ? $template->windowOn($workDate)[1]->setTimezone(config('app.timezone')) : null;
 
         return AttendanceRecord::create([
             'employee_id' => $employee->id,
             'shift_assignment_id' => $assignment?->id,
             'work_site_id' => $site?->id,
-            'work_date' => $assignment?->work_date->toDateString() ?? self::local($at)->toDateString(),
+            'work_date' => $workDate->toDateString(),
             'clock_in_at' => $at,
+            'scheduled_end_at' => $scheduledEnd,
             'in_latitude' => $location['latitude'] ?? null,
             'in_longitude' => $location['longitude'] ?? null,
             'in_accuracy_m' => isset($location['accuracy']) ? (int) round($location['accuracy']) : null,
             'in_distance_m' => $distance,
             'in_within_geofence' => $within,
-            'is_night' => (bool) $assignment?->template?->is_night,
+            'last_seen_at' => $at,
+            'last_within_geofence' => $within,
+            'is_night' => (bool) $template?->is_night,
             'source' => $offline ? 'offline' : 'web',
         ]);
     }
@@ -199,8 +248,10 @@ class AttendanceService
                 $restDay = $schedule ? $template === null : $record->work_date->isSunday();
             }
         }
-        $breakHours = ($template?->break_minutes ?? 0) / 60;
-        $hours = max(0, $record->clock_in_at->diffInMinutes($record->clock_out_at) / 60 - $breakHours);
+        $rawMinutes = max(0, $record->clock_in_at->diffInMinutes($record->clock_out_at));
+        $breakMinutes = $this->calculateBreakMinutes($record, $template, $rawMinutes);
+        $record->break_minutes_deducted = $breakMinutes;
+        $hours = max(0, ($rawMinutes - $breakMinutes) / 60);
         $step = (float) config('attendance.rounding_hours', 0.25);
         $round = fn (float $h) => $step > 0 ? floor($h / $step + 1e-9) * $step : round($h, 2);
 
@@ -216,6 +267,31 @@ class AttendanceService
     }
 
     /** Rostered staff: a day with no shift while they have published shifts that month is a rest day. */
+    private function calculateBreakMinutes(AttendanceRecord $record, ?ShiftTemplate $template, int $rawMinutes): int
+    {
+        if (! $template || $template->break_minutes <= 0 || $template->break_is_paid) {
+            return 0;
+        }
+
+        $breakWindow = $template->breakWindowOn($record->work_date);
+        if ($breakWindow) {
+            [$bStart, $bEnd] = $breakWindow;
+            $bStartUtc = $bStart->copy()->setTimezone(config('app.timezone'));
+            $bEndUtc = $bEnd->copy()->setTimezone(config('app.timezone'));
+            $overlapStart = $record->clock_in_at->gt($bStartUtc) ? $record->clock_in_at : $bStartUtc;
+            $overlapEnd = $record->clock_out_at->lt($bEndUtc) ? $record->clock_out_at : $bEndUtc;
+            if ($overlapEnd->gt($overlapStart)) {
+                return (int) min($template->break_minutes, $overlapStart->diffInMinutes($overlapEnd));
+            }
+
+            return 0;
+        }
+
+        $minMinutes = (int) round(((float) ($template->min_hours_for_break ?? 5.0)) * 60);
+
+        return $rawMinutes >= $minMinutes ? (int) $template->break_minutes : 0;
+    }
+
     private function hasRosterThatMonth(int $employeeId, CarbonInterface $date): bool
     {
         return ShiftAssignment::where('employee_id', $employeeId)

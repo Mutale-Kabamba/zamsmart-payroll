@@ -208,6 +208,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::middleware('can:use-attendance')->group(function () {
             Route::post('/clock-in', [PortalAttendanceController::class, 'clockIn'])->middleware('throttle:10,1')->name('attendance.clock-in');
             Route::post('/clock-out', [PortalAttendanceController::class, 'clockOut'])->middleware('throttle:10,1')->name('attendance.clock-out');
+            Route::post('/attendance/ping', [PortalAttendanceController::class, 'ping'])->middleware('throttle:30,1')->name('attendance.ping');
+            Route::post('/attendance/apologies', [PortalAttendanceController::class, 'storeApology'])->middleware('throttle:10,1')->name('attendance.apologies.store');
+            Route::post('/push/subscribe', [PortalAttendanceController::class, 'subscribePush'])->middleware('throttle:10,1')->name('push.subscribe');
+            Route::post('/push/unsubscribe', [PortalAttendanceController::class, 'unsubscribePush'])->middleware('throttle:10,1')->name('push.unsubscribe');
             Route::post('/shift-swaps', [PortalAttendanceController::class, 'requestSwap'])->middleware('throttle:10,1')->name('swaps.store');
             Route::post('/shift-swaps/{swap}/respond', [PortalAttendanceController::class, 'respondSwap'])->name('swaps.respond');
         });
@@ -299,6 +303,9 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/roster/publish', [AttendanceController::class, 'publish'])->name('roster.publish');
             Route::post('/swaps/{swap}/decide', [AttendanceController::class, 'decideSwap'])->name('swaps.decide');
             Route::get('/setup', [AttendanceController::class, 'setup'])->name('setup');
+            Route::patch('/settings', [AttendanceController::class, 'updateSettings'])->name('settings.update');
+            Route::get('/apologies', [AttendanceController::class, 'apologies'])->name('apologies.index');
+            Route::post('/apologies/{apology}/decide', [AttendanceController::class, 'decideApology'])->name('apologies.decide');
             Route::post('/sites', [AttendanceController::class, 'storeSite'])->name('sites.store');
             Route::patch('/sites/{site}', [AttendanceController::class, 'updateSite'])->name('sites.update');
         });

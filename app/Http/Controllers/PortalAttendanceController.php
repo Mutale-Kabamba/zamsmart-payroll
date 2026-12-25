@@ -2,21 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AttendanceApology;
 use App\Models\Employee;
+use App\Models\PushSubscription;
 use App\Models\ShiftAssignment;
 use App\Models\ShiftSwap;
+use App\Services\AttendanceAutomationService;
 use App\Services\AttendanceService;
 use App\Services\RosterService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 
-/** Employee side of attendance: clock in / out with location, and shift swaps. */
+/** Employee side of attendance: clock in / out with location, smart pings, apologies, push alerts, and shift swaps. */
 class PortalAttendanceController extends Controller
 {
-    public function __construct(private readonly AttendanceService $attendance, private readonly RosterService $roster) {}
+    public function __construct(
+        private readonly AttendanceService $attendance,
+        private readonly RosterService $roster,
+        private readonly AttendanceAutomationService $automation,
+    ) {}
 
     public function clockIn(Request $request): JsonResponse|RedirectResponse
     {
@@ -26,6 +34,72 @@ class PortalAttendanceController extends Controller
     public function clockOut(Request $request): JsonResponse|RedirectResponse
     {
         return $this->punch($request, 'out');
+    }
+
+    public function ping(Request $request): JsonResponse
+    {
+        $employee = $this->employee();
+        $location = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'accuracy' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+        ]);
+
+        return response()->json($this->automation->handleLocationPing($employee, $location));
+    }
+
+    public function storeApology(Request $request): RedirectResponse
+    {
+        $employee = $this->employee();
+        $data = $request->validate([
+            'work_date' => ['required', 'date'],
+            'type' => ['required', Rule::in(array_keys(AttendanceApology::TYPES))],
+            'reason' => ['required', 'string', 'min:4', 'max:500'],
+        ]);
+
+        AttendanceApology::create([
+            'employee_id' => $employee->id,
+            'work_date' => $data['work_date'],
+            'type' => $data['type'],
+            'reason' => $data['reason'],
+            'status' => 'pending',
+        ]);
+
+        return back()->with('success', 'Apology sent to HR for review.');
+    }
+
+    public function subscribePush(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'endpoint' => ['required', 'url', 'max:500'],
+            'keys.p256dh' => ['required', 'string', 'max:255'],
+            'keys.auth' => ['required', 'string', 'max:255'],
+            'contentEncoding' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        $user = Auth::user();
+        PushSubscription::updateOrCreate(
+            ['endpoint' => $data['endpoint']],
+            [
+                'company_profile_id' => $user->company_profile_id,
+                'user_id' => $user->id,
+                'p256dh' => $data['keys']['p256dh'],
+                'auth' => $data['keys']['auth'],
+                'content_encoding' => $data['contentEncoding'] ?? 'aes128gcm',
+                'platform' => 'web',
+                'last_used_at' => now(),
+            ],
+        );
+
+        return response()->json(['subscribed' => true]);
+    }
+
+    public function unsubscribePush(Request $request): JsonResponse
+    {
+        $data = $request->validate(['endpoint' => ['required', 'string', 'max:500']]);
+        PushSubscription::where('user_id', Auth::id())->where('endpoint', $data['endpoint'])->delete();
+
+        return response()->json(['subscribed' => false]);
     }
 
     public function requestSwap(Request $request): RedirectResponse
