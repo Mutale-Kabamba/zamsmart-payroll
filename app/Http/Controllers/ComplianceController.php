@@ -52,8 +52,8 @@ class ComplianceController extends Controller
 
     public function proof(StatutoryFiling $filing): StreamedResponse
     {
-        abort_unless($filing->proof_path && Storage::disk('local')->exists($filing->proof_path), 404);
+        abort_unless($filing->proof_path && Storage::disk()->exists($filing->proof_path), 404);
 
-        return Storage::disk('local')->download($filing->proof_path, "{$filing->agency}-{$filing->period}-proof.".pathinfo($filing->proof_path, PATHINFO_EXTENSION));
+        return Storage::disk()->download($filing->proof_path, "{$filing->agency}-{$filing->period}-proof.".pathinfo($filing->proof_path, PATHINFO_EXTENSION));
     }
 }

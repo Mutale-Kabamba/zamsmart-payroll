@@ -6,7 +6,6 @@ use App\Models\Publication;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Public Publications page: ZamSmart news (default) and downloadable documents. Only published items are visible. */
@@ -75,19 +74,19 @@ class PublicationController extends Controller
         return view('marketing.publications.show', compact('publication', 'related'));
     }
 
-    public function cover(Publication $publication): BinaryFileResponse
+    public function cover(Publication $publication): StreamedResponse
     {
-        abort_unless($publication->isPublished() && $publication->hasCoverImage() && Storage::disk('local')->exists($publication->cover_image_path), 404);
+        abort_unless($publication->isPublished() && $publication->hasCoverImage() && Storage::disk()->exists($publication->cover_image_path), 404);
 
-        return response()->file(Storage::disk('local')->path($publication->cover_image_path));
+        return Storage::disk()->response($publication->cover_image_path);
     }
 
     public function download(Publication $publication): StreamedResponse
     {
-        abort_unless($publication->isPublished() && $publication->hasFile() && Storage::disk('local')->exists($publication->file_path), 404);
+        abort_unless($publication->isPublished() && $publication->hasFile() && Storage::disk()->exists($publication->file_path), 404);
 
         $publication->increment('download_count');
 
-        return Storage::disk('local')->download($publication->file_path, $publication->original_filename);
+        return Storage::disk()->download($publication->file_path, $publication->original_filename);
     }
 }

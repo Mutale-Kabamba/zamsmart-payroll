@@ -65,7 +65,7 @@ class ContractDocumentController extends Controller
         // Drafts are rendered fresh so the preview always shows the latest wording.
         $path = $contract->isEditable() || ! $contract->pdf_path ? $this->contracts->renderPdf($contract) : $contract->pdf_path;
 
-        return response(Storage::disk('local')->get($path), 200, [
+        return response(Storage::disk()->get($path), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="contract-'.$contract->id.'.pdf"',
         ]);

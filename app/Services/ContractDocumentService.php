@@ -205,7 +205,7 @@ class ContractDocumentService
         $doc->loadMissing('employee');
         $path = Tenant::company()?->storagePath("contracts/contract-{$doc->id}.pdf") ?? "contracts/contract-{$doc->id}.pdf";
         $pdf = Pdf::loadView('pdf.contract', ['doc' => $doc, 'p' => $doc->particulars])->setPaper('a4');
-        Storage::disk('local')->put($path, $pdf->output());
+        Storage::disk()->put($path, $pdf->output());
         $doc->forceFill(['pdf_path' => $path])->save();
 
         return $path;

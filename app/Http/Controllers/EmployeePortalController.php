@@ -308,7 +308,7 @@ class EmployeePortalController extends Controller
         $this->ownContract($contract);
         abort_unless(in_array($contract->status, ['sent', 'accepted'], true) && $contract->pdf_path, 404);
 
-        return response(Storage::disk('local')->get($contract->pdf_path), 200, [
+        return response(Storage::disk()->get($contract->pdf_path), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="employment-contract.pdf"',
         ]);

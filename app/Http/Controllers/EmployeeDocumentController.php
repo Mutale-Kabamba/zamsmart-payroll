@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EmployeeDocumentController extends Controller
 {
@@ -178,8 +178,8 @@ class EmployeeDocumentController extends Controller
      */
     public function destroy(EmployeeDocument $employeeDocument): RedirectResponse
     {
-        if ($employeeDocument->file_path && Storage::disk('local')->exists($employeeDocument->file_path)) {
-            Storage::disk('local')->delete($employeeDocument->file_path);
+        if ($employeeDocument->file_path && Storage::disk()->exists($employeeDocument->file_path)) {
+            Storage::disk()->delete($employeeDocument->file_path);
         }
 
         $title = $employeeDocument->title;
@@ -191,19 +191,19 @@ class EmployeeDocumentController extends Controller
     /**
      * Authorized private file download (HR Admin or owning Employee).
      */
-    public function download(EmployeeDocument $employeeDocument): BinaryFileResponse
+    public function download(EmployeeDocument $employeeDocument): StreamedResponse
     {
         $user = Auth::user();
         if (! $user->isEmployerStaff() && $employeeDocument->employee->user_id !== $user->id) {
             abort(403);
         }
 
-        if (! $employeeDocument->file_path || ! Storage::disk('local')->exists($employeeDocument->file_path)) {
+        if (! $employeeDocument->file_path || ! Storage::disk()->exists($employeeDocument->file_path)) {
             abort(404, 'Document file not found.');
         }
 
-        return response()->download(
-            Storage::disk('local')->path($employeeDocument->file_path),
+        return Storage::disk()->download(
+            $employeeDocument->file_path,
             $employeeDocument->original_filename ?: basename($employeeDocument->file_path)
         );
     }

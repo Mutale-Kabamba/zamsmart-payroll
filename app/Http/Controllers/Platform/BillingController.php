@@ -92,9 +92,9 @@ class BillingController extends Controller
 
     public function downloadProof(SubscriptionInvoice $invoice): StreamedResponse
     {
-        abort_unless($invoice->proof_path && Storage::disk('local')->exists($invoice->proof_path), 404);
+        abort_unless($invoice->proof_path && Storage::disk()->exists($invoice->proof_path), 404);
 
-        return Storage::disk('local')->download($invoice->proof_path);
+        return Storage::disk()->download($invoice->proof_path);
     }
 
     public function updateSubscription(Request $request, CompanyProfile $company): RedirectResponse

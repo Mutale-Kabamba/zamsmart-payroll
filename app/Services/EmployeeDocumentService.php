@@ -149,14 +149,14 @@ class EmployeeDocumentService
         $document->loadMissing('employee');
 
         // Delete previous file if replacing
-        if ($document->file_path && Storage::disk('local')->exists($document->file_path)) {
-            Storage::disk('local')->delete($document->file_path);
+        if ($document->file_path && Storage::disk()->exists($document->file_path)) {
+            Storage::disk()->delete($document->file_path);
         }
 
         $safeStaffNo = Str::slug($document->employee->staff_no ?: 'emp-'.$document->employee_id);
         $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin');
         $filename = Str::slug($document->title).'-'.now()->format('YmdHis').'-'.Str::random(6).'.'.$ext;
-        $path = $file->storeAs($document->employee->company->storagePath("employee-documents/{$safeStaffNo}"), $filename, 'local');
+        $path = $file->storeAs($document->employee->company->storagePath("employee-documents/{$safeStaffNo}"), $filename, config('filesystems.default'));
 
         $update = [
             'file_path' => $path,

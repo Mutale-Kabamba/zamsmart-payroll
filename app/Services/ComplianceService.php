@@ -125,7 +125,7 @@ class ComplianceService
             $filing->proof_path = $proof->storeAs(
                 \App\Support\Tenant::company()->storagePath('filings'),
                 "{$period}-{$agency}-".now()->format('YmdHis').'.'.$proof->extension(),
-                'local'
+                config('filesystems.default')
             );
         }
         $filing->save();

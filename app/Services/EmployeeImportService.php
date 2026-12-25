@@ -160,7 +160,7 @@ class EmployeeImportService
     {
         $path = $this->draftPath($token);
 
-        return Storage::disk('local')->exists($path) ? json_decode(Storage::disk('local')->get($path), true) : null;
+        return Storage::disk()->exists($path) ? json_decode(Storage::disk()->get($path), true) : null;
     }
 
     /** @param  array<int, string|null>  $mapping */
@@ -179,7 +179,7 @@ class EmployeeImportService
 
     public function discard(string $token): void
     {
-        Storage::disk('local')->delete($this->draftPath($token));
+        Storage::disk()->delete($this->draftPath($token));
     }
 
     /**
@@ -506,7 +506,7 @@ class EmployeeImportService
     /** @param  array<string, mixed>  $draft */
     private function saveDraft(string $token, array $draft): void
     {
-        Storage::disk('local')->put($this->draftPath($token), json_encode($draft));
+        Storage::disk()->put($this->draftPath($token), json_encode($draft));
     }
 
     private function draftPath(string $token): string
@@ -518,7 +518,7 @@ class EmployeeImportService
 
     private function pruneOldDrafts(): void
     {
-        $disk = Storage::disk('local');
+        $disk = Storage::disk();
         foreach ($disk->files('companies/'.Tenant::id().'/imports') as $file) {
             if ($disk->lastModified($file) < now()->subDay()->getTimestamp()) {
                 $disk->delete($file);

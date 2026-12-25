@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
 {
@@ -101,20 +101,20 @@ class ProfileController extends Controller
         $avatarPath = $user->avatar_path;
 
         if ($request->boolean('remove_avatar') && $avatarPath) {
-            if (Storage::disk('local')->exists($avatarPath)) {
-                Storage::disk('local')->delete($avatarPath);
+            if (Storage::disk()->exists($avatarPath)) {
+                Storage::disk()->delete($avatarPath);
             }
             $avatarPath = null;
         }
 
         if ($request->hasFile('avatar')) {
-            if ($avatarPath && Storage::disk('local')->exists($avatarPath)) {
-                Storage::disk('local')->delete($avatarPath);
+            if ($avatarPath && Storage::disk()->exists($avatarPath)) {
+                Storage::disk()->delete($avatarPath);
             }
             $file = $request->file('avatar');
             $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
             $filename = 'user-'.$user->id.'-'.now()->format('YmdHis').'-'.Str::random(5).'.'.$ext;
-            $avatarPath = $file->storeAs('avatars', $filename, 'local');
+            $avatarPath = $file->storeAs('avatars', $filename, config('filesystems.default'));
         }
 
         $update = [
@@ -172,13 +172,13 @@ class ProfileController extends Controller
         return back()->with('success', 'Your password has been updated successfully.');
     }
 
-    public function avatar(): BinaryFileResponse
+    public function avatar(): StreamedResponse
     {
         $user = Auth::user();
-        if (! $user->avatar_path || ! Storage::disk('local')->exists($user->avatar_path)) {
+        if (! $user->avatar_path || ! Storage::disk()->exists($user->avatar_path)) {
             abort(404);
         }
 
-        return response()->file(Storage::disk('local')->path($user->avatar_path));
+        return Storage::disk()->response($user->avatar_path);
     }
 }

@@ -108,9 +108,9 @@ class EmployerController extends Controller
     public function document(CompanyProfile $employer, CompanyVerificationDocument $document): StreamedResponse
     {
         abort_unless($document->company_profile_id === $employer->id, 404);
-        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
+        abort_unless(Storage::disk()->exists($document->file_path), 404);
 
-        return Storage::disk('local')->download($document->file_path, $document->original_filename);
+        return Storage::disk()->download($document->file_path, $document->original_filename);
     }
 
     private function act(callable $action, string $message): RedirectResponse

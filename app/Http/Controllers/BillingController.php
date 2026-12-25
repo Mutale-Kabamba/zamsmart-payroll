@@ -78,7 +78,7 @@ class BillingController extends Controller
 
         $path = $invoice->proof_path;
         if ($request->hasFile('proof')) {
-            $path = $request->file('proof')->store("billing-proofs/{$company->id}", 'local');
+            $path = $request->file('proof')->store("billing-proofs/{$company->id}", config('filesystems.default'));
         }
 
         $invoice->update([

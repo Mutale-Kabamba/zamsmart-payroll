@@ -107,17 +107,17 @@ class PublicationController extends Controller
     /** Lets the Super Admin open the attached file, including on drafts. */
     public function file(Publication $publication): StreamedResponse
     {
-        abort_unless($publication->hasFile() && Storage::disk('local')->exists($publication->file_path), 404);
+        abort_unless($publication->hasFile() && Storage::disk()->exists($publication->file_path), 404);
 
-        return Storage::disk('local')->download($publication->file_path, $publication->original_filename);
+        return Storage::disk()->download($publication->file_path, $publication->original_filename);
     }
 
     /** Lets the Super Admin preview the cover image, including on drafts. */
-    public function cover(Publication $publication): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    public function cover(Publication $publication): StreamedResponse
     {
-        abort_unless($publication->hasCoverImage() && Storage::disk('local')->exists($publication->cover_image_path), 404);
+        abort_unless($publication->hasCoverImage() && Storage::disk()->exists($publication->cover_image_path), 404);
 
-        return response()->file(Storage::disk('local')->path($publication->cover_image_path));
+        return Storage::disk()->response($publication->cover_image_path);
     }
 
     private function validated(Request $request, ?Publication $publication = null): array
@@ -176,7 +176,7 @@ class PublicationController extends Controller
         $publication->file_path = $file->storeAs(
             'publications/'.now()->format('Y'),
             Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) ?: 'file').'-'.Str::random(8).'.'.$ext,
-            'local',
+            config('filesystems.default'),
         );
         $publication->original_filename = $file->getClientOriginalName();
         $publication->mime_type = $file->getClientMimeType() ?: $file->getMimeType();
@@ -186,7 +186,7 @@ class PublicationController extends Controller
     private function deleteFile(Publication $publication): void
     {
         if ($publication->file_path) {
-            Storage::disk('local')->delete($publication->file_path);
+            Storage::disk()->delete($publication->file_path);
         }
 
         $publication->forceFill(['file_path' => null, 'original_filename' => null, 'mime_type' => null, 'file_size' => null]);
@@ -204,14 +204,14 @@ class PublicationController extends Controller
         $publication->cover_image_path = $image->storeAs(
             'publications/covers/'.now()->format('Y'),
             Str::slug(pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME) ?: 'cover').'-'.Str::random(8).'.'.$ext,
-            'local',
+            config('filesystems.default'),
         );
     }
 
     private function deleteCoverImage(Publication $publication): void
     {
         if ($publication->cover_image_path) {
-            Storage::disk('local')->delete($publication->cover_image_path);
+            Storage::disk()->delete($publication->cover_image_path);
         }
 
         $publication->forceFill(['cover_image_path' => null]);

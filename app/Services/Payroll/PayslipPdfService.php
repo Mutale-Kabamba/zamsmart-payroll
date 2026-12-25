@@ -18,13 +18,13 @@ class PayslipPdfService
 
         $relativePath = $item->payrollRun->company->storagePath("payslips/{$item->payrollRun->period}/{$item->employee->staff_no}-{$item->payrollRun->period}.pdf");
 
-        if (! $force && $item->pdf_path && Storage::disk('local')->exists($item->pdf_path)) {
+        if (! $force && $item->pdf_path && Storage::disk()->exists($item->pdf_path)) {
             return $item->pdf_path;
         }
 
-        $pdf = Pdf::loadView('pdf.payslip', $this->viewData($item))->setPaper('a4', 'portrait');
+        $pdf = Pdf::loadView('pdf.payslip', $this->viewData($item))->setPaper('a5', 'landscape');
 
-        Storage::disk('local')->put($relativePath, $pdf->output());
+        Storage::disk()->put($relativePath, $pdf->output());
         $item->update(['pdf_path' => $relativePath]);
 
         return $relativePath;

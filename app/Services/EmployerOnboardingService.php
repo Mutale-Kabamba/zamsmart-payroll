@@ -264,7 +264,7 @@ class EmployerOnboardingService
             $path = $file->storeAs(
                 $company->storagePath('verification'),
                 $type.'-'.now()->format('YmdHis').'-'.Str::random(6).'.'.$ext,
-                'local',
+                config('filesystems.default'),
             );
 
             $company->verificationDocuments()->create([

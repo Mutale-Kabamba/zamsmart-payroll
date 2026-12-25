@@ -44,7 +44,7 @@ class PayslipMail extends Mailable
     public function attachments(): array
     {
         return [
-            Attachment::fromStorageDisk('local', $this->pdfRelativePath)
+            Attachment::fromStorageDisk(config('filesystems.default'), $this->pdfRelativePath)
                 ->as("Payslip-{$this->item->employee->staff_no}-{$this->item->payrollRun->period}.pdf")
                 ->withMime('application/pdf'),
         ];

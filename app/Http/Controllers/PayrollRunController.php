@@ -376,7 +376,7 @@ class PayrollRunController extends Controller
         return back()->with('success', "Payroll {$payrollRun->period} marked as PAID.");
     }
 
-    public function downloadPayslip(PayrollItem $payrollItem): BinaryFileResponse
+    public function downloadPayslip(PayrollItem $payrollItem): StreamedResponse
     {
         $user = Auth::user();
         if (! $user->isEmployerStaff() && $payrollItem->employee->user_id !== $user->id) {
@@ -385,18 +385,18 @@ class PayrollRunController extends Controller
 
         $path = $this->pdfService->generate($payrollItem);
 
-        return response()->download(
-            Storage::disk('local')->path($path),
+        return Storage::disk()->download(
+            $path,
             "Payslip-{$payrollItem->employee->staff_no}-{$payrollItem->payrollRun->period}.pdf"
         );
     }
 
-    public function signedDownloadPayslip(PayrollItem $payrollItem): BinaryFileResponse
+    public function signedDownloadPayslip(PayrollItem $payrollItem): StreamedResponse
     {
         $path = $this->pdfService->generate($payrollItem);
 
-        return response()->download(
-            Storage::disk('local')->path($path),
+        return Storage::disk()->download(
+            $path,
             "Payslip-{$payrollItem->employee->staff_no}-{$payrollItem->payrollRun->period}.pdf"
         );
     }
