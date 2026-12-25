@@ -56,7 +56,11 @@ class AnomalyDetectionService
 
         foreach ($run->items as $item) {
             $employee = $item->employee;
-            $contract = $employee->activeContract;
+            try {
+                $contract = $employee->activeContract?->forRun($run); // minimum wage is compared in kwacha
+            } catch (\RuntimeException) {
+                $contract = $employee->activeContract;
+            }
 
             // Off-cycle runs list everyone; a payslip with nothing on it is simply left out on approval.
             if ($run->isOffCycle() && (float) $item->gross_pay == 0.0 && (float) $item->total_deductions == 0.0) {

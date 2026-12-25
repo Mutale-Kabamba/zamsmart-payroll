@@ -30,13 +30,13 @@ class PayrollRunService
      * @param  string  $runType  regular | supplementary | bonus | final_settlement
      * @param  array<int, int>|null  $employeeIds  off-cycle runs: who to include (null = all active)
      */
-    public function createDraftRun(string $period, ?string $payDate = null, ?string $notes = null, string $runType = 'regular', ?string $label = null, ?array $employeeIds = null): PayrollRun
+    public function createDraftRun(string $period, ?string $payDate = null, ?string $notes = null, string $runType = 'regular', ?string $label = null, ?array $employeeIds = null, ?float $exchangeRate = null): PayrollRun
     {
         if (! array_key_exists($runType, PayrollRun::RUN_TYPES)) {
             throw new RuntimeException('Unknown payroll run type.');
         }
 
-        return DB::transaction(function () use ($period, $payDate, $notes, $runType, $label, $employeeIds) {
+        return DB::transaction(function () use ($period, $payDate, $notes, $runType, $label, $employeeIds, $exchangeRate) {
             PayComponent::ensureDefaultsSeeded();
             $offCycle = $runType !== 'regular';
             $sequence = $this->nextSequence($period, $offCycle);
@@ -64,6 +64,7 @@ class PayrollRunService
                 'status' => 'draft',
                 'created_by' => auth()->id(),
                 'notes' => $notes,
+                'exchange_rate' => $exchangeRate > 0 ? round($exchangeRate, 4) : null,
             ]);
 
             $employees = Employee::query()
@@ -76,20 +77,27 @@ class PayrollRunService
             if ($offCycle && $employees->isEmpty()) {
                 throw new RuntimeException('Choose at least one active employee for this run.');
             }
+            if (! $run->exchange_rate && $employees->contains(fn ($e) => $e->activeContract?->isForeign())) {
+                throw new RuntimeException('Some contracts are in US dollars: enter the exchange rate (kwacha per 1 USD) for this run.');
+            }
 
             foreach ($employees as $employee) {
                 if (! $employee->activeContract) {
                     continue;
                 }
 
+                // USD contracts are calculated in kwacha at the run's exchange rate.
+                $contract = $employee->activeContract->forRun($run);
+                $currency = $employee->activeContract->currency ?? 'ZMW';
+
                 // Off-cycle: start empty (no basic, allowances or loans); HR adds the bonus / arrears lines.
                 if ($offCycle) {
-                    $calculated = $this->calculator->calculate($employee->activeContract, $rules, $company, [
+                    $calculated = $this->calculator->calculate($contract, $rules, $company, [
                         ...$this->offCycleInputs($run, $employee->id),
                         'lines' => [],
                     ]);
                     unset($calculated['computed_lines']);
-                    PayrollItem::create(array_merge($calculated, ['payroll_run_id' => $run->id, 'employee_id' => $employee->id]));
+                    PayrollItem::create(array_merge($calculated, ['payroll_run_id' => $run->id, 'employee_id' => $employee->id, 'currency' => $currency]));
 
                     continue;
                 }
@@ -100,12 +108,12 @@ class PayrollRunService
 
                 // Contract lines plus this month's loan / salary advance instalments.
                 $defaultLines = [
-                    ...$this->calculator->buildDefaultLines($employee->activeContract),
+                    ...$this->calculator->buildDefaultLines($contract),
                     ...$this->loans->payrollLines($employee, $period),
                 ];
 
                 $calculated = $this->calculator->calculate(
-                    $employee->activeContract,
+                    $contract,
                     $rules,
                     $company,
                     [
@@ -120,6 +128,7 @@ class PayrollRunService
                 $payrollItem = PayrollItem::create(array_merge($calculated, [
                     'payroll_run_id' => $run->id,
                     'employee_id' => $employee->id,
+                    'currency' => $currency,
                 ]));
 
                 if (! empty($computedLines)) {
@@ -144,7 +153,7 @@ class PayrollRunService
     {
         $run = $item->payrollRun()->with('statutoryRuleVersion')->firstOrFail();
         $employee = $item->employee()->with('activeContract')->firstOrFail();
-        $contract = $employee->activeContract;
+        $contract = $employee->activeContract->forRun($run);
         $rules = $run->statutoryRuleVersion;
         $company = $run->company;
 
@@ -187,6 +196,42 @@ class PayrollRunService
      *
      * @param  array<string, mixed>  $inputs
      */
+    /**
+     * Set a draft run's USD exchange rate and recalculate USD payslips: contract lines are rebuilt
+     * at the new rate; one-off lines (entered in kwacha) and loan instalments stay as they are.
+     */
+    public function setExchangeRate(PayrollRun $run, float $rate): int
+    {
+        if ($run->isLocked()) {
+            throw new RuntimeException('The exchange rate of an approved run cannot change. Reopen it first.');
+        }
+
+        return DB::transaction(function () use ($run, $rate) {
+            $run->update(['exchange_rate' => round($rate, 4)]);
+            $count = 0;
+            foreach ($run->items()->with('employee.activeContract', 'lines')->get() as $item) {
+                $contract = $item->employee->activeContract;
+                if (! $contract?->isForeign()) {
+                    continue;
+                }
+                $kept = $item->lines->where('source', '!=', 'contract')->map(fn ($l) => $l->only([
+                    'pay_component_id', 'category', 'code', 'name', 'calculation_type', 'rate', 'quantity',
+                    'is_taxable', 'is_pro_rata', 'consent_signed', 'source', 'save_to_contract', 'notes',
+                ]))->values()->all();
+                $this->updateItem($item, [
+                    'working_days_in_month' => $item->working_days_in_month,
+                    'unpaid_leave_days' => (float) $item->unpaid_leave_days,
+                    'overtime_normal_hours' => (float) $item->overtime_normal_hours,
+                    'overtime_holiday_hours' => (float) $item->overtime_holiday_hours,
+                    'lines' => $run->isOffCycle() ? $kept : [...$this->calculator->buildDefaultLines($contract->forRun($run->fresh())), ...$kept],
+                ]);
+                $count++;
+            }
+
+            return $count;
+        });
+    }
+
     /** Approved unpaid leave working days inside the period (leave spanning two months is split). */
     public function unpaidLeaveDaysFor(int $employeeId, \Carbon\CarbonInterface $periodStart, \Carbon\CarbonInterface $periodEnd): float
     {
@@ -215,7 +260,8 @@ class PayrollRunService
             }
 
             $employee = $item->employee()->with('activeContract')->firstOrFail();
-            $contract = $employee->activeContract;
+            $contract = $employee->activeContract;          // saved to (contract currency)
+            $calcContract = $contract->forRun($run);        // calculated with (kwacha)
             $rules = $run->statutoryRuleVersion;
             $company = $run->company;
 
@@ -227,7 +273,7 @@ class PayrollRunService
                         'rate', 'quantity', 'is_taxable', 'is_pro_rata', 'consent_signed',
                         'source', 'save_to_contract', 'notes',
                     ]))->all()
-                    : ($run->isOffCycle() ? [] : $this->calculator->buildDefaultLines($contract));
+                    : ($run->isOffCycle() ? [] : $this->calculator->buildDefaultLines($calcContract));
 
                 $bonusAmount = (float) ($inputs['bonus'] ?? 0);
                 $existingLines = array_values(array_filter(
@@ -256,19 +302,21 @@ class PayrollRunService
                 $inputs['lines'] = $existingLines;
             }
 
-            $calculated = $this->calculator->calculate($contract, $rules, $company, [...$inputs, ...$this->offCycleInputs($run, $employee->id)]);
+            $calculated = $this->calculator->calculate($calcContract, $rules, $company, [...$inputs, ...$this->offCycleInputs($run, $employee->id)]);
             $computedLines = $calculated['computed_lines'] ?? [];
             unset($calculated['computed_lines']);
 
-            $item->update($calculated);
+            $item->update([...$calculated, 'currency' => $contract->currency ?? 'ZMW']);
 
             $item->lines()->delete();
             if (! empty($computedLines)) {
                 $item->lines()->createMany($computedLines);
             }
 
-            // Optionally sync flagged lines back to the employee's active recurring contract
-            $this->syncLinesToContract($contract, $computedLines);
+            // Optionally sync flagged lines back to the employee's active recurring contract (in its own currency)
+            $this->syncLinesToContract($contract, $contract->isForeign()
+                ? EmployeeContract::convertLines($computedLines, 1 / (float) $run->exchange_rate)
+                : $computedLines);
 
             $this->refreshTotals($run);
             $this->anomalyDetector->scan($run);
@@ -678,7 +726,7 @@ class PayrollRunService
     public function backPayFor(PayrollItem $item, string $effectivePeriod): array
     {
         $run = $item->payrollRun;
-        $contract = $item->employee->activeContract;
+        $contract = $item->employee->activeContract?->forRun($run);
         if (! $contract) {
             throw new RuntimeException('This employee has no active contract.');
         }

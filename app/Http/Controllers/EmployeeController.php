@@ -244,6 +244,7 @@ class EmployeeController extends Controller
             ['employee_id' => $employee->id, 'is_active' => true],
             [
                 'contract_type' => $data['contract_type'],
+                'currency' => $data['currency'] ?? 'ZMW',
                 'basic_salary' => $basicSalary,
                 'housing_allowance' => $data['housing_allowance'] ?? 0,
                 'transport_allowance' => $data['transport_allowance'] ?? 0,
@@ -336,6 +337,7 @@ class EmployeeController extends Controller
             'annual_leave_balance' => ['nullable', 'numeric', 'min:0'],
             'status' => ['required', 'in:active,inactive,terminated'],
             'contract_type' => ['required', 'in:permanent,fixed_term,casual'],
+            'currency' => ['nullable', Rule::in(array_keys(\App\Models\EmployeeContract::CURRENCIES))],
             'basic_salary' => ['required', 'numeric', 'min:0'],
             'housing_allowance' => ['nullable', 'numeric', 'min:0'],
             'transport_allowance' => ['nullable', 'numeric', 'min:0'],

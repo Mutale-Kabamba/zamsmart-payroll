@@ -25,6 +25,7 @@ class PayrollRun extends Model
     {
         return [
             'pay_date' => 'date',
+            'exchange_rate' => 'float',
             'leave_accrued_days' => 'float',
             'approved_at' => 'datetime',
             'last_edited_at' => 'datetime',

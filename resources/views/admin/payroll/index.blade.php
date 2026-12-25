@@ -12,6 +12,11 @@
         <form method="POST" action="{{ route('payroll.store') }}" class="flex flex-wrap items-center justify-center gap-2 bg-white p-2 rounded-xl border border-slate-200">
             @csrf
             <input type="month" name="period" value="{{ now()->format('Y-m') }}" required class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+            @if($hasUsd)
+                <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">K per USD
+                    <input type="number" name="exchange_rate" step="0.0001" min="0.01" required value="{{ old('exchange_rate', $lastRate) }}" placeholder="e.g. 26.85" class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal">
+                </label>
+            @endif
             <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">+ Generate Draft</button>
         </form>
         <button type="button" @click="$dispatch('open-offcycle')" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">+ Off-cycle run</button>
@@ -49,6 +54,12 @@
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Pay date</label>
                 <input type="date" name="pay_date" value="{{ old('pay_date') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
+            @if($hasUsd)
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Exchange rate (K per USD)</label>
+                    <input type="number" name="exchange_rate" step="0.0001" min="0.01" value="{{ old('exchange_rate', $lastRate) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+            @endif
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Name <span class="font-normal text-slate-400">(optional)</span></label>
                 <input name="label" value="{{ old('label') }}" placeholder="e.g. Christmas bonus" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">

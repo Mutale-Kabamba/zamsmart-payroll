@@ -50,7 +50,12 @@ class PayrollRunController extends Controller
 
         $employees = \App\Models\Employee::where('status', 'active')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'staff_no']);
 
-        return view('admin.payroll.index', compact('runs', 'employees'));
+        // USD contracts need a rate per run; suggest the last one used.
+        $hasUsd = \App\Models\EmployeeContract::where('is_active', true)->where('currency', '!=', 'ZMW')
+            ->whereHas('employee', fn ($q) => $q->where('status', 'active'))->exists();
+        $lastRate = $hasUsd ? PayrollRun::whereNotNull('exchange_rate')->latest('id')->value('exchange_rate') : null;
+
+        return view('admin.payroll.index', compact('runs', 'employees', 'hasUsd', 'lastRate'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -63,6 +68,7 @@ class PayrollRunController extends Controller
             'label' => ['nullable', 'string', 'max:120'],
             'employee_ids' => ['nullable', 'array'],
             'employee_ids.*' => ['integer', Rule::exists('employees', 'id')->where('company_profile_id', Tenant::id())],
+            'exchange_rate' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
         ]);
 
         $runType = $data['run_type'] ?? 'regular';
@@ -71,6 +77,7 @@ class PayrollRunController extends Controller
             $run = $this->runService->createDraftRun(
                 $data['period'], $data['pay_date'] ?? null, $data['notes'] ?? null,
                 $runType, $data['label'] ?? null, $runType === 'regular' ? null : ($data['employee_ids'] ?? null),
+                isset($data['exchange_rate']) ? (float) $data['exchange_rate'] : null,
             );
 
             return redirect()->route('payroll.show', $run)->with('success', $run->isOffCycle()
@@ -102,7 +109,11 @@ class PayrollRunController extends Controller
         foreach ($payrollRun->items as $item) {
             $whatsappLinks[$item->id] = $this->deliveryService->buildWhatsAppShareUrl($item);
 
-            $contract = $item->employee->activeContract;
+            try {
+                $contract = $item->employee->activeContract?->forRun($payrollRun);
+            } catch (\RuntimeException) {
+                $contract = null; // USD contract without a rate yet: the page asks for it
+            }
             $contractBasic = (float) ($contract?->basic_salary ?? $item->basic_salary);
             $hourlyRate = round($contractBasic / max(1.0, (float) $rules->standard_monthly_hours), 2);
 
@@ -515,6 +526,20 @@ class PayrollRunController extends Controller
         $format = $request->query('format') === 'xlsx' ? 'xlsx' : 'csv';
 
         return $this->exportService->export($payrollRun, $type, $format);
+    }
+
+    /** Change a draft run's exchange rate; USD payslips are recalculated. */
+    public function exchangeRate(Request $request, PayrollRun $payrollRun): RedirectResponse
+    {
+        $data = $request->validate(['exchange_rate' => ['required', 'numeric', 'min:0.01', 'max:100000']]);
+
+        try {
+            $count = $this->runService->setExchangeRate($payrollRun, (float) $data['exchange_rate']);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['exchange_rate' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Exchange rate set to K '.number_format((float) $data['exchange_rate'], 4)." per USD; {$count} USD ".($count === 1 ? 'payslip' : 'payslips').' recalculated.');
     }
 
     /** Bank / mobile money payout file in the chosen layout. Locked runs only: amounts must not change after upload. */

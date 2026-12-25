@@ -82,6 +82,25 @@
     @include('admin.payroll._stepper')
     @include('admin.payroll._insights')
 
+    @if($run->exchange_rate || $run->items->contains(fn ($i) => ($i->currency ?? 'ZMW') !== 'ZMW'))
+        <div class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-sm text-center sm:text-left">
+            <div class="flex-1 text-slate-600">
+                <strong class="text-slate-800">USD contracts</strong> — {{ $run->items->where('currency', 'USD')->count() }} paid in kwacha at
+                <strong class="text-slate-900">K {{ number_format((float) $run->exchange_rate, 4) }}</strong> per USD. Tax and NAPSA are on the kwacha amounts.
+            </div>
+            @if(! $run->isLocked())
+                @can('prepare-payroll')
+                    <form method="POST" action="{{ route('payroll.exchange-rate', $run) }}" class="flex items-center justify-center gap-2">
+                        @csrf
+                        <input type="number" name="exchange_rate" step="0.0001" min="0.01" required value="{{ $run->exchange_rate }}" aria-label="Kwacha per USD" class="w-28 rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                        <button class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Change rate</button>
+                    </form>
+                @endcan
+            @endif
+        </div>
+        @error('exchange_rate')<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
+    @endif
+
     @if(! $run->isLocked() && ! $run->isOffCycle() && auth()->user()->can('use-attendance') && auth()->user()->can('prepare-payroll'))
         <form method="POST" action="{{ route('payroll.attendance.pull', $run) }}" class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-center sm:text-left"
               onsubmit="return confirm('Replace overtime hours and unpaid days with the figures from attendance?')">

@@ -1,6 +1,6 @@
 @php
     $v = fn ($path, $default = '—') => data_get($p, $path) !== null && data_get($p, $path) !== '' ? data_get($p, $path) : $default;
-    $money = fn ($path) => 'K '.number_format((float) data_get($p, $path, 0), 2);
+    $money = fn ($path) => (data_get($p, 'pay.currency', 'ZMW') === 'USD' ? 'USD ' : 'K ').number_format((float) data_get($p, $path, 0), 2);
     $date = fn ($path) => data_get($p, $path) ? \Carbon\Carbon::parse(data_get($p, $path))->format('j F Y') : '—';
     $type = data_get($p, 'term.contract_type');
 @endphp

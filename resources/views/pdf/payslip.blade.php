@@ -139,6 +139,12 @@
                 <td class="net-label">NET PAY (ZMW)</td>
                 <td class="net-value">ZMW {{ number_format($item->net_pay, 2) }}</td>
             </tr>
+            @if(($item->currency ?? 'ZMW') !== 'ZMW' && (float) $item->payrollRun->exchange_rate > 0)
+                <tr>
+                    <td class="net-label" style="font-size: 9px; font-weight: normal;">Contract in {{ $item->currency }} · rate K {{ number_format($item->payrollRun->exchange_rate, 4) }} = 1 {{ $item->currency }}</td>
+                    <td class="net-value" style="font-size: 11px;">≈ {{ $item->currency }} {{ number_format($item->net_pay / $item->payrollRun->exchange_rate, 2) }}</td>
+                </tr>
+            @endif
         </table>
     </div>
 

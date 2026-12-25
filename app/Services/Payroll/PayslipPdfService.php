@@ -22,6 +22,18 @@ class PayslipPdfService
             return $item->pdf_path;
         }
 
+        $pdf = Pdf::loadView('pdf.payslip', $this->viewData($item))->setPaper('a4', 'portrait');
+
+        Storage::disk('local')->put($relativePath, $pdf->output());
+        $item->update(['pdf_path' => $relativePath]);
+
+        return $relativePath;
+    }
+
+    /** Everything the payslip template needs (also used to check the payslip as HTML). */
+    public function viewData(PayrollItem $item): array
+    {
+        $item->loadMissing(['payrollRun.statutoryRuleVersion', 'payrollRun.company', 'employee.activeContract', 'lines']);
         $company = $item->payrollRun->company;
         $year = substr($item->payrollRun->period, 0, 4);
 
@@ -50,7 +62,7 @@ class PayslipPdfService
             'net_pay' => round((float) $ytdItems->sum('net_pay'), 2),
         ];
 
-        $pdf = Pdf::loadView('pdf.payslip', [
+        return [
             'company' => $company,
             'item' => $item,
             'run' => $item->payrollRun,
@@ -59,12 +71,7 @@ class PayslipPdfService
             'loanBalances' => app(LoanService::class)->payslipBalances($item),
             'verifyUrl' => $item->verification_code ? route('payslips.verify', $item->verification_code) : null,
             'verifyQr' => $item->verification_code ? $this->qr(route('payslips.verify', $item->verification_code)) : null,
-        ])->setPaper('a4', 'portrait');
-
-        Storage::disk('local')->put($relativePath, $pdf->output());
-        $item->update(['pdf_path' => $relativePath]);
-
-        return $relativePath;
+        ];
     }
 
     /** PNG data URI; DomPDF renders it without fetching anything. */

@@ -215,8 +215,14 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Basic Salary (ZMW) *</label>
-                <input name="basic_salary" type="number" step="0.01" value="{{ old('basic_salary', $contract->basic_salary) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Basic Salary *</label>
+                <div class="flex gap-2">
+                    <select name="currency" aria-label="Contract currency" class="rounded-lg border border-slate-300 px-2 py-2 text-sm">
+                        @foreach(\App\Models\EmployeeContract::CURRENCIES as $code => $label)<option value="{{ $code }}" @selected(old('currency', $contract->currency ?? 'ZMW') === $code)>{{ $code }}</option>@endforeach
+                    </select>
+                    <input name="basic_salary" type="number" step="0.01" value="{{ old('basic_salary', $contract->basic_salary) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">USD contracts: allowances are in USD too. Pay, tax and NAPSA are worked out in kwacha at each run's exchange rate.</p>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Gratuity % (Fixed-Term only)</label>
