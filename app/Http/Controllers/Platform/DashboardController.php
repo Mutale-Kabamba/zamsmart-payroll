@@ -27,7 +27,7 @@ class DashboardController extends Controller
             'faqCount' => Faq::published()->count(),
             'pendingEmployers' => CompanyProfile::where('status', CompanyProfile::STATUS_PENDING)->latest('submitted_at')->limit(5)->get(),
             'latestInquiries' => Inquiry::latest()->limit(5)->get(),
-            'activity' => ActivityLog::with('user')->latest('created_at')->limit(8)->get(),
+            'activity' => ActivityLog::platform()->with('user')->latest('created_at')->limit(8)->get(),
         ]);
     }
 
@@ -37,7 +37,7 @@ class DashboardController extends Controller
 
         return view('platform.activity', [
             'area' => $area,
-            'entries' => ActivityLog::with('user')->when($area, fn ($q) => $q->where('area', $area))
+            'entries' => ActivityLog::platform()->with('user')->when($area, fn ($q) => $q->where('area', $area))
                 ->latest('created_at')->paginate(40)->withQueryString(),
         ]);
     }

@@ -20,6 +20,8 @@ class Employee extends Model
             'hire_date' => 'date',
             'termination_date' => 'date',
             'annual_leave_balance' => 'float',
+            'schedule_offset' => 'integer',
+            'bypass_geofence' => 'boolean',
         ];
     }
 
@@ -36,6 +38,19 @@ class Employee extends Model
     public function contracts(): HasMany
     {
         return $this->hasMany(EmployeeContract::class);
+    }
+
+    public function workSchedule(): BelongsTo
+    {
+        return $this->belongsTo(WorkSchedule::class);
+    }
+
+    /** Their own work schedule, else the company default; null when the employer has not set one up. */
+    public function schedule(): ?WorkSchedule
+    {
+        $own = $this->workSchedule;
+
+        return $own && $own->is_active ? $own : WorkSchedule::companyDefault();
     }
 
     public function activeContract(): HasOne
@@ -56,5 +71,39 @@ class Employee extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(EmployeeDocument::class)->latest();
+    }
+
+    /**
+     * Next free staff number for the current employer, e.g. EMP-005.
+     *
+     * Uses the employer's prefix and starting number from Settings when set; otherwise follows the
+     * pattern of existing staff numbers (prefix + zero-padded number), defaulting to EMP-001.
+     */
+    public static function nextStaffNo(): string
+    {
+        $company = \App\Support\Tenant::company();
+        $existing = static::query()->pluck('staff_no')->filter()->values();
+
+        $prefix = $company?->staff_no_prefix;
+        if ($prefix === null || $prefix === '') {
+            $latest = static::query()->whereNotNull('staff_no')->latest('id')->value('staff_no');
+            $prefix = $latest && preg_match('/^(.*?)(\d+)$/', $latest, $m) ? $m[1] : 'EMP-';
+        }
+
+        $width = 3;
+        $highest = 0;
+        foreach ($existing as $staffNo) {
+            if (str_starts_with($staffNo, $prefix) && preg_match('/^\d+$/', $digits = substr($staffNo, strlen($prefix)))) {
+                $highest = max($highest, (int) $digits);
+                $width = max($width, strlen($digits));
+            }
+        }
+
+        $next = max($highest + 1, (int) ($company?->staff_no_next ?? 1));
+        do {
+            $candidate = $prefix.str_pad((string) $next++, $width, '0', STR_PAD_LEFT);
+        } while ($existing->contains($candidate));
+
+        return $candidate;
     }
 }

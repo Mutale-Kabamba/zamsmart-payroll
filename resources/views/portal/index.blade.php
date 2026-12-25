@@ -14,7 +14,8 @@
     </div>
 </div>
 
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 text-center sm:text-left">
+{{-- YTD KPI Strip --}}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-center sm:text-left">
     <div class="bg-white rounded-xl border border-slate-200 p-4">
         <div class="text-xs font-semibold uppercase text-slate-500">{{ $ytd['year'] }} YTD Gross</div>
         <div class="text-xl font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($ytd['gross_pay'], 2) }}</div>
@@ -33,185 +34,112 @@
     </div>
 </div>
 
-{{-- My Documents & HR Upload Prompts --}}
-@php
-    $pendingDocsCount = $documents->filter(fn ($d) => $d->isPendingAction())->count();
-@endphp
-<div class="bg-white rounded-xl border {{ $pendingDocsCount > 0 ? 'border-amber-300' : 'border-slate-200' }} p-5 sm:p-6 mb-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 text-center sm:text-left">
-        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <h2 class="text-base font-bold text-slate-900">My Documents</h2>
-            @if($pendingDocsCount > 0)
-                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                    {{ $pendingDocsCount }} Action Required
-                </span>
-            @endif
+@if($attendance)
+    @include('portal._attendance')
+@endif
+
+{{-- Pending Contract Alert --}}
+@if($contracts->where('status', 'sent')->isNotEmpty())
+    <div class="mb-6 rounded-xl border-2 border-accent bg-sky-50/70 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-base font-bold text-navy-900">Your employment contract is ready to sign</h2>
+            <p class="text-sm text-slate-600 mt-0.5">Review and sign it online from your Documents page.</p>
         </div>
-        <p class="text-xs text-slate-500">Accepted formats: PDF, JPG, PNG, DOC/DOCX (max 5MB).</p>
+        <a href="{{ route('portal.documents') }}" class="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-700 text-white text-sm font-semibold text-center shrink-0">
+            Open Documents →
+        </a>
     </div>
+@endif
 
-    @if($documents->isEmpty())
-        <p class="text-sm text-slate-500 py-4 text-center">No documents have been requested by HR yet.</p>
-    @else
-        <div class="space-y-3">
-            @foreach($documents as $doc)
-                <div class="rounded-xl border p-4 {{ $doc->status === 'rejected' ? 'border-rose-200 bg-rose-50/40' : ($doc->status === 'requested' ? 'border-amber-200 bg-amber-50/30' : 'border-slate-200 bg-slate-50/40') }}">
-                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-center lg:text-left">
-                        <div class="min-w-0">
-                            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
-                                <span class="font-semibold text-sm text-slate-900">{{ $doc->title }}</span>
-                                @php
-                                    $badge = match($doc->status) {
-                                        'approved' => 'bg-emerald-100 text-emerald-700',
-                                        'uploaded' => 'bg-sky-100 text-sky-700',
-                                        'rejected' => 'bg-rose-100 text-rose-700',
-                                        default => 'bg-amber-100 text-amber-800',
-                                    };
-                                    $label = match($doc->status) {
-                                        'uploaded' => 'SUBMITTED • PENDING REVIEW',
-                                        'approved' => 'VERIFIED',
-                                        'rejected' => 'RE-UPLOAD REQUIRED',
-                                        default => 'UPLOAD REQUESTED',
-                                    };
-                                @endphp
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $badge }}">{{ $label }}</span>
-                                @if($doc->due_date && $doc->isPendingAction())
-                                    <span class="text-[11px] {{ $doc->due_date->isPast() ? 'text-rose-600 font-bold' : 'text-amber-700 font-medium' }}">
-                                        Due {{ $doc->due_date->format('d M Y') }}
-                                    </span>
-                                @endif
-                            </div>
-                            @if($doc->instructions)
-                                <p class="text-xs text-slate-600 mt-1">{{ $doc->instructions }}</p>
-                            @endif
-                            @if($doc->status === 'rejected' && $doc->review_note)
-                                <p class="text-xs text-rose-700 font-medium mt-1">HR feedback: "{{ $doc->review_note }}"</p>
-                            @endif
-                            @if($doc->original_filename)
-                                <p class="text-[11px] text-teal-700 mt-1">
-                                    📎 {{ $doc->original_filename }} ({{ $doc->formattedFileSize() }})
-                                    @if($doc->expires_at) • Expires {{ $doc->expires_at->format('d M Y') }} @endif
-                                </p>
-                            @endif
-                        </div>
-
-                        <div class="shrink-0 flex justify-center lg:justify-end">
-                            @if($doc->status === 'approved')
-                                @if($doc->file_path)
-                                    <a href="{{ route('documents.download', $doc) }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700">Download</a>
-                                @endif
-                            @else
-                                <form method="POST" action="{{ route('portal.documents.upload', $doc) }}" enctype="multipart/form-data" class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
-                                    @csrf
-                                    <input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
-                                           class="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 max-w-[230px]">
-                                    @if($doc->requirement?->has_expiry)
-                                        <input type="date" name="expires_at" value="{{ $doc->expires_at?->toDateString() }}" title="Document Expiry Date"
-                                               class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
-                                    @endif
-                                    <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">
-                                        {{ $doc->file_path ? 'Replace File' : 'Upload' }}
-                                    </button>
-                                    @if($doc->file_path)
-                                        <a href="{{ route('documents.download', $doc) }}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700">View</a>
-                                    @endif
-                                </form>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            @endforeach
+{{-- Action-required Documents Banner --}}
+@if($pendingDocsCount > 0)
+    <div class="mb-6 rounded-xl border border-amber-300 bg-amber-50/60 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-800 font-bold text-sm shrink-0">{{ $pendingDocsCount }}</span>
+            <p class="text-sm text-amber-900">
+                <strong>{{ $pendingDocsCount }} {{ Str::plural('document', $pendingDocsCount) }}</strong> {{ $pendingDocsCount === 1 ? 'needs' : 'need' }} to be uploaded for HR.
+            </p>
         </div>
-    @endif
+        <a href="{{ route('portal.documents') }}" class="text-sm font-semibold text-amber-900 hover:underline shrink-0">Upload now →</a>
+    </div>
+@endif
+
+{{-- Quick Navigation Cards to Dedicated Portal Pages --}}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <a href="{{ route('portal.payslips') }}" class="group bg-white rounded-xl border border-slate-200 hover:border-accent p-5 shadow-sm transition flex flex-col justify-between">
+        <div>
+            <div class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-navy-700 border border-sky-200/80 mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+            </div>
+            <h2 class="text-base font-bold text-slate-900 group-hover:text-navy-700">Payslips</h2>
+            <p class="text-xs text-slate-500 mt-1 tabular-nums">{{ $payslips->count() }} approved {{ Str::plural('payslip', $payslips->count()) }} &amp; P9 tax summary</p>
+        </div>
+        <span class="mt-4 text-xs font-semibold text-teal-700 group-hover:underline">View payslips →</span>
+    </a>
+
+    <a href="{{ route('portal.leave') }}" class="group bg-white rounded-xl border border-slate-200 hover:border-accent p-5 shadow-sm transition flex flex-col justify-between">
+        <div>
+            <div class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-navy-700 border border-sky-200/80 mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+            <h2 class="text-base font-bold text-slate-900 group-hover:text-navy-700">Leave</h2>
+            <p class="text-xs text-slate-500 mt-1 tabular-nums">{{ number_format($employee->annual_leave_balance, 1) }}d balance{{ $leavePendingCount > 0 ? " · {$leavePendingCount} pending" : '' }}</p>
+        </div>
+        <span class="mt-4 text-xs font-semibold text-teal-700 group-hover:underline">Manage leave →</span>
+    </a>
+
+    <a href="{{ route('portal.documents') }}" class="group bg-white rounded-xl border {{ $pendingDocsCount > 0 ? 'border-amber-300' : 'border-slate-200' }} hover:border-accent p-5 shadow-sm transition flex flex-col justify-between">
+        <div>
+            <div class="inline-flex h-10 w-10 items-center justify-center rounded-lg {{ $pendingDocsCount > 0 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-sky-50 text-navy-700 border-sky-200/80' }} border mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </div>
+            <h2 class="text-base font-bold text-slate-900 group-hover:text-navy-700">Documents</h2>
+            <p class="text-xs text-slate-500 mt-1">{{ $pendingDocsCount > 0 ? "{$pendingDocsCount} action required" : 'Uploads & signed contracts' }}</p>
+        </div>
+        <span class="mt-4 text-xs font-semibold text-teal-700 group-hover:underline">Open documents →</span>
+    </a>
+
+    <a href="{{ route('portal.requests') }}" class="group bg-white rounded-xl border border-slate-200 hover:border-accent p-5 shadow-sm transition flex flex-col justify-between">
+        <div>
+            <div class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-navy-700 border border-sky-200/80 mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            </div>
+            <h2 class="text-base font-bold text-slate-900 group-hover:text-navy-700">Requests</h2>
+            <p class="text-xs text-slate-500 mt-1">Bank changes &amp; salary advances{{ $activeLoansCount > 0 ? " ({$activeLoansCount})" : '' }}</p>
+        </div>
+        <span class="mt-4 text-xs font-semibold text-teal-700 group-hover:underline">Open requests →</span>
+    </a>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6">
-        <h2 class="text-base font-bold text-slate-900 mb-4">My Payslip Vault</h2>
-        @if($payslips->isEmpty())
-            <p class="text-sm text-slate-500 py-6 text-center">No approved payslips available yet.</p>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left">
-                    <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
-                        <tr>
-                            <th class="py-2">Period</th>
-                            <th class="py-2 text-right">Gross</th>
-                            <th class="py-2 text-right">Deductions</th>
-                            <th class="py-2 text-right">Net Pay</th>
-                            <th class="py-2 text-right">Download</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @foreach($payslips as $slip)
-                            <tr>
-                                <td class="py-3 font-semibold">{{ $slip->payrollRun->period }}</td>
-                                <td class="py-3 text-right tabular-nums">K {{ number_format($slip->gross_pay, 2) }}</td>
-                                <td class="py-3 text-right tabular-nums">K {{ number_format($slip->total_deductions, 2) }}</td>
-                                <td class="py-3 text-right font-bold text-teal-700 tabular-nums">K {{ number_format($slip->net_pay, 2) }}</td>
-                                <td class="py-3 text-right">
-                                    <a href="{{ route('payslips.download', $slip) }}" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">Download PDF</a>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
+{{-- Latest Payslips Preview --}}
+@if($payslips->isNotEmpty())
+<div class="bg-white rounded-xl border border-slate-200 p-6">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-bold text-slate-900">Latest Payslips</h2>
+        <a href="{{ route('portal.payslips') }}" class="text-xs font-semibold text-teal-700 hover:underline">View all →</a>
     </div>
-
-    <div class="bg-white rounded-xl border border-slate-200 p-6">
-        <h2 class="text-base font-bold text-slate-900 mb-3">Request Leave</h2>
-        <form method="POST" action="{{ route('portal.leave.store') }}" class="space-y-3 mb-6">
-            @csrf
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Leave Type</label>
-                <select name="leave_type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    <option value="annual">Annual Leave</option>
-                    <option value="sick">Sick Leave</option>
-                    <option value="compassionate">Compassionate Leave</option>
-                    <option value="maternity">Maternity Leave</option>
-                    <option value="paternity">Paternity Leave</option>
-                    <option value="unpaid">Unpaid Leave</option>
-                </select>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
-                    <input type="date" name="start_date" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">End Date</label>
-                    <input type="date" name="end_date" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
-                </div>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Total Working Days</label>
-                <input type="number" step="0.5" min="0.5" name="days" value="1" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Reason</label>
-                <input name="reason" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
-            </div>
-            <button type="submit" class="w-full rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 text-sm">Submit Request</button>
-        </form>
-
-        <h3 class="text-xs font-bold uppercase text-slate-500 mb-2">Recent Leave Requests</h3>
-        <div class="space-y-2 text-xs">
-            @forelse($leaveRequests->take(5) as $req)
-                <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
-                    <div>
-                        <span class="font-semibold uppercase">{{ $req->leave_type }}</span> • {{ $req->days }}d
-                        <div class="text-slate-500">{{ $req->start_date->format('d M') }} – {{ $req->end_date->format('d M Y') }}</div>
-                    </div>
-                    <span class="px-2 py-0.5 rounded-full font-semibold {{ $req->status === 'approved' ? 'bg-emerald-100 text-emerald-700' : ($req->status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700') }}">
-                        {{ strtoupper($req->status) }}
-                    </span>
-                </div>
-            @empty
-                <p class="text-slate-500">No requests yet.</p>
-            @endforelse
-        </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                    <th class="py-2">Period</th>
+                    <th class="py-2 text-right">Net Pay</th>
+                    <th class="py-2 text-right">Download</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach($payslips->take(3) as $slip)
+                    <tr>
+                        <td class="py-3 font-semibold">{{ $slip->payrollRun->period }}</td>
+                        <td class="py-3 text-right font-bold text-teal-700 tabular-nums">K {{ number_format($slip->net_pay, 2) }}</td>
+                        <td class="py-3 text-right">
+                            <a href="{{ route('payslips.download', $slip) }}" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">Download PDF</a>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
     </div>
 </div>
+@endif
 @endsection

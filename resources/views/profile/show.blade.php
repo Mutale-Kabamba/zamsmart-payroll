@@ -42,20 +42,20 @@
                     {{ $user->email }}
                     @if($user->isSuperAdmin())
                         • ZamSmart Platform Operator
-                    @elseif($user->isAdmin() && $user->company)
+                    @elseif($user->isEmployerStaff() && $user->company)
                         • {{ $user->company->name }}
                     @elseif($employee)
                         • {{ $employee->job_title }} ({{ $employee->staff_no }})
                     @endif
                 </p>
-                @if($user->job_title && ($user->isSuperAdmin() || $user->isAdmin()))
+                @if($user->job_title && ($user->isSuperAdmin() || $user->isEmployerStaff()))
                     <p class="text-xs text-accent-light mt-0.5 font-medium">{{ $user->job_title }}</p>
                 @endif
             </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-center md:justify-end gap-2">
-            <a href="{{ $user->isSuperAdmin() ? route('platform.dashboard') : ($user->isAdmin() ? route('dashboard') : route('portal.index')) }}" class="px-4 py-2 rounded-lg border border-white/30 bg-white/10 hover:bg-white hover:text-navy-900 text-xs font-semibold text-white transition">
+            <a href="{{ $user->isSuperAdmin() ? route('platform.dashboard') : ($user->isEmployerStaff() ? route('dashboard') : route('portal.index')) }}" class="px-4 py-2 rounded-lg border border-white/30 bg-white/10 hover:bg-white hover:text-navy-900 text-xs font-semibold text-white transition">
                 ← Back to Workspace
             </a>
         </div>
@@ -80,7 +80,7 @@
                 <div class="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Data Privacy Scope</div>
                 <div class="text-sm font-semibold text-emerald-300 mt-1">Zero Operational Access</div>
             </div>
-        @elseif($user->isAdmin())
+        @elseif($user->isEmployerStaff())
             <div class="rounded-xl bg-white/5 border border-white/10 px-4 py-3">
                 <div class="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Active Staff</div>
                 <div class="text-xl font-bold text-white tabular-nums mt-0.5">{{ $stats['active_employees'] }}</div>
@@ -172,7 +172,7 @@
                         <input name="phone" value="{{ old('phone', $user->phone ?: $employee?->whatsapp_phone) }}" placeholder="e.g. 260977000000"
                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-accent focus:outline-none">
                     </div>
-                    @if($user->isSuperAdmin() || $user->isAdmin())
+                    @if($user->isSuperAdmin() || $user->isEmployerStaff())
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Title / Role Description</label>
                             <input name="job_title" value="{{ old('job_title', $user->job_title) }}"
@@ -260,7 +260,7 @@
                     </a>
                 </div>
             </div>
-        @elseif($user->isAdmin())
+        @elseif($user->isEmployerStaff())
             {{-- Employer Admin Organization Card --}}
             <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
                 <div class="flex items-center justify-between gap-2 mb-3">

@@ -49,6 +49,7 @@
         @endif
         @if($employee->exists)
             <a href="{{ route('employees.documents.index', $employee) }}" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Manage Documents →</a>
+            <a href="{{ route('employees.contracts.index', $employee) }}" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Written Contracts →</a>
         @endif
         <a href="{{ route('employees.index') }}" class="text-sm text-slate-600 hover:underline">← Back to Employees</a>
     </div>
@@ -67,7 +68,10 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Staff No *</label>
-                <input name="staff_no" value="{{ old('staff_no', $employee->staff_no) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="staff_no" value="{{ old('staff_no', $employee->staff_no) }}" @if($employee->exists) required @endif class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                @unless($employee->exists)
+                    <p class="mt-1 text-[11px] text-slate-500">Next number suggested automatically — change it if you use your own.</p>
+                @endunless
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
@@ -159,6 +163,30 @@
                     @endforeach
                 </select>
             </div>
+            @if($schedules->isNotEmpty())
+                <div x-data="{ rotating: @js($schedules->where('kind', 'rotating')->pluck('id')->map(fn ($id) => (string) $id)->values()), picked: @js((string) old('work_schedule_id', $employee->work_schedule_id)) }">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Work schedule</label>
+                    <select name="work_schedule_id" x-model="picked" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">{{ ($default = $schedules->firstWhere('is_default', true)) ? 'Company default ('.$default->name.')' : 'None (Monday to Friday)' }}</option>
+                        @foreach($schedules as $schedule)
+                            <option value="{{ $schedule->id }}">{{ $schedule->name }}</option>
+                        @endforeach
+                    </select>
+                    <label x-show="rotating.includes(picked)" x-cloak class="mt-2 flex items-center gap-2 text-xs text-slate-600">Starts on day
+                        <input type="number" name="schedule_start_day" min="1" max="{{ \App\Models\WorkSchedule::MAX_CYCLE }}" value="{{ old('schedule_start_day', ($employee->schedule_offset ?? 0) + 1) }}" class="w-16 rounded border border-slate-300 px-1.5 py-1"> of the rotation</label>
+                </div>
+            @endif
+            @php $pendingBank = $employee->exists ? \App\Models\BankDetailChange::where('employee_id', $employee->id)->where('status', 'pending')->latest()->first() : null; @endphp
+            @if($pendingBank)
+                <div class="md:col-span-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    A payment details change is waiting for approval
+                    ({{ collect($pendingBank->diff())->map(fn ($r) => $r['label'].': '.($r['to'] ?? '—'))->implode(', ') }}).
+                    <a href="{{ route('bank-changes.index') }}" class="font-semibold underline">Review</a>
+                </div>
+            @endif
+            @if($employee->exists)
+                <p class="md:col-span-3 text-xs text-slate-500">Changes to payment details need another admin's approval before payroll uses them.</p>
+            @endif
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method *</label>
                 <select name="payment_method" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -169,11 +197,21 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Bank / Mobile Provider</label>
-                <input name="bank_name" value="{{ old('bank_name', $employee->bank_name) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="bank_name" value="{{ old('bank_name', $employee->bank_name) }}" list="payment-providers" placeholder="e.g. Zanaco, or Airtel Money" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <datalist id="payment-providers">
+                    @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)<option value="{{ $p['label'] }}">@endforeach
+                    @foreach(['Zanaco', 'Stanbic Bank', 'FNB Zambia', 'Absa Bank Zambia', 'Indo Zambia Bank', 'Access Bank', 'Ecobank', 'Investrust', 'ZICB'] as $b)<option value="{{ $b }}">@endforeach
+                </datalist>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Branch sort code <span class="font-normal text-slate-400">(banks)</span></label>
+                <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code', $employee->bank_sort_code) }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Account / Mobile Number</label>
                 <input name="bank_account_no" value="{{ old('bank_account_no', $employee->bank_account_no) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                <p class="text-[11px] text-slate-400 mt-1">Mobile money: 097/077 Airtel, 096/076 MTN, 095/075 Zamtel.</p>
             </div>
         </div>
     </div>
@@ -190,8 +228,14 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Basic Salary (ZMW) *</label>
-                <input name="basic_salary" type="number" step="0.01" value="{{ old('basic_salary', $contract->basic_salary) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Basic Salary *</label>
+                <div class="flex gap-2">
+                    <select name="currency" aria-label="Contract currency" class="rounded-lg border border-slate-300 px-2 py-2 text-sm">
+                        @foreach(\App\Models\EmployeeContract::CURRENCIES as $code => $label)<option value="{{ $code }}" @selected(old('currency', $contract->currency ?? 'ZMW') === $code)>{{ $code }}</option>@endforeach
+                    </select>
+                    <input name="basic_salary" type="number" step="0.01" value="{{ old('basic_salary', $contract->basic_salary) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">USD contracts: allowances are in USD too. Pay, tax and NAPSA are worked out in kwacha at each run's exchange rate.</p>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Gratuity % (Fixed-Term only)</label>

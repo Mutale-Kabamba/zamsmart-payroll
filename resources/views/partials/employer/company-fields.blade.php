@@ -36,6 +36,11 @@
         <input id="company_address" name="company[address]" value="{{ $v('address') }}" required class="{{ $input }}" placeholder="Plot, street, town">
         @if($err('address'))<p class="mt-1 text-sm text-rose-600">{{ $err('address') }}</p>@endif
     </div>
+    <div class="sm:col-span-2">
+        <label for="company_town" class="{{ $label }}">Town / district</label>
+        @include('partials.town-select', ['name' => 'company[town]', 'id' => 'company_town', 'value' => $v('town'), 'class' => $input])
+        @if($err('town'))<p class="mt-1 text-sm text-rose-600">{{ $err('town') }}</p>@endif
+    </div>
     <div>
         <label for="company_email" class="{{ $label }}">Company email *</label>
         <input id="company_email" type="email" name="company[email]" value="{{ $v('email') }}" required class="{{ $input }}" placeholder="hr@company.co.zm">

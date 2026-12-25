@@ -46,7 +46,7 @@ class SecurityHeaders
         $headers->set('X-Content-Type-Options', 'nosniff', false);
         $headers->set('X-Frame-Options', 'SAMEORIGIN', false);
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
-        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', false);
+        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()', false);
         $headers->set('X-Permitted-Cross-Domain-Policies', 'none', false);
 
         if ($request->isSecure()) {

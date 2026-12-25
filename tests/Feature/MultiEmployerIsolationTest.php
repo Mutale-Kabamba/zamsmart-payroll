@@ -69,6 +69,14 @@ class MultiEmployerIsolationTest extends TestCase
                 'end_date' => '2026-12-02', 'days' => 2, 'status' => 'pending',
             ]);
             EmployeeDocument::create(['employee_id' => $employee->id, 'title' => 'NRC copy', 'status' => 'requested']);
+            \App\Models\EmployeeLoan::create([
+                'employee_id' => $employee->id, 'type' => 'salary_advance', 'principal' => 500, 'instalment' => 250,
+                'balance' => 500, 'start_period' => '2026-12', 'status' => 'pending', 'consent_signed' => true,
+            ]);
+            \App\Models\BankDetailChange::create([
+                'employee_id' => $employee->id, 'previous' => ['bank_account_no' => '001122334455'],
+                'proposed' => ['bank_account_no' => '999'], 'source' => 'portal', 'status' => 'pending',
+            ]);
         });
 
         // Both employers run payroll for the SAME period (allowed: periods are unique per employer).
@@ -84,6 +92,8 @@ class MultiEmployerIsolationTest extends TestCase
             'item' => PayrollItem::firstOrFail(),
             'leave' => LeaveRequest::firstOrFail(),
             'document' => EmployeeDocument::firstOrFail(),
+            'loan' => \App\Models\EmployeeLoan::firstOrFail(),
+            'bankChange' => \App\Models\BankDetailChange::firstOrFail(),
         ]);
     }
 
@@ -114,8 +124,15 @@ class MultiEmployerIsolationTest extends TestCase
         $this->get(route('payslips.download', $b['item']))->assertNotFound();
         $this->post(route('leave.decide', $b['leave']), ['status' => 'approved'])->assertNotFound();
         $this->get(route('documents.download', $b['document']))->assertNotFound();
+        $this->post(route('loans.approve', $b['loan']))->assertNotFound();
+        $this->post(route('loans.payoff', $b['loan']), ['amount' => 1])->assertNotFound();
+        $this->post(route('bank-changes.approve', $b['bankChange']))->assertNotFound();
+        $this->get(route('loans.index'))->assertOk()->assertDontSee('Bwalya');
+        $this->get(route('bank-changes.index'))->assertOk()->assertDontSee('Bwalya');
 
         $this->assertSame('pending', $b['leave']->fresh()->status);
+        $this->assertSame('pending', $b['loan']->fresh()->status);
+        $this->assertSame('pending', $b['bankChange']->fresh()->status);
     }
 
     public function test_bulk_actions_reject_another_employers_ids(): void

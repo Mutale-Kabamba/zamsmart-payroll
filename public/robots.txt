@@ -24,6 +24,7 @@ Disallow: /platform
 Disallow: /dashboard
 Disallow: /portal
 Disallow: /employees
+Disallow: /verify
 Disallow: /documents
 Disallow: /payroll
 Disallow: /payroll-items/

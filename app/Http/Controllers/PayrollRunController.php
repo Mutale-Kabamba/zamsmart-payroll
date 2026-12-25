@@ -8,11 +8,19 @@ use App\Models\AnomalyFlag;
 use App\Models\PayComponent;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use App\Services\Payroll\PayrollCalculatorService;
 use App\Services\Payroll\PayrollRunService;
 use App\Services\Payroll\PayslipDeliveryService;
 use App\Services\Payroll\PayslipPdfService;
 use App\Services\Payroll\StatutoryExportService;
+use App\Services\Payroll\PayrollInputImportService;
+use App\Jobs\SendPayslipEmailJob;
+use App\Models\ActivityLog;
+use App\Models\PayslipDelivery;
+use Illuminate\Bus\Batch;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,23 +45,44 @@ class PayrollRunController extends Controller
     {
         $runs = PayrollRun::withCount(['items', 'anomalyFlags as open_anomalies_count' => fn ($q) => $q->whereNull('resolved_at')])
             ->orderByDesc('period')
+            ->orderByDesc('sequence')
             ->get();
 
-        return view('admin.payroll.index', compact('runs'));
+        $employees = \App\Models\Employee::where('status', 'active')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'staff_no']);
+
+        // USD contracts need a rate per run; suggest the last one used.
+        $hasUsd = \App\Models\EmployeeContract::where('is_active', true)->where('currency', '!=', 'ZMW')
+            ->whereHas('employee', fn ($q) => $q->where('status', 'active'))->exists();
+        $lastRate = $hasUsd ? PayrollRun::whereNotNull('exchange_rate')->latest('id')->value('exchange_rate') : null;
+
+        return view('admin.payroll.index', compact('runs', 'employees', 'hasUsd', 'lastRate'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'period' => ['required', 'regex:/^\d{4}-\d{2}$/', Rule::unique('payroll_runs', 'period')->where('company_profile_id', Tenant::id())],
+            'period' => ['required', 'regex:/^\d{4}-\d{2}$/'],
             'pay_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'run_type' => ['nullable', Rule::in(array_keys(PayrollRun::RUN_TYPES))],
+            'label' => ['nullable', 'string', 'max:120'],
+            'employee_ids' => ['nullable', 'array'],
+            'employee_ids.*' => ['integer', Rule::exists('employees', 'id')->where('company_profile_id', Tenant::id())],
+            'exchange_rate' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
         ]);
 
-        try {
-            $run = $this->runService->createDraftRun($data['period'], $data['pay_date'] ?? null, $data['notes'] ?? null);
+        $runType = $data['run_type'] ?? 'regular';
 
-            return redirect()->route('payroll.show', $run)->with('success', "Draft payroll run for {$run->period} generated and scanned for anomalies.");
+        try {
+            $run = $this->runService->createDraftRun(
+                $data['period'], $data['pay_date'] ?? null, $data['notes'] ?? null,
+                $runType, $data['label'] ?? null, $runType === 'regular' ? null : ($data['employee_ids'] ?? null),
+                isset($data['exchange_rate']) ? (float) $data['exchange_rate'] : null,
+            );
+
+            return redirect()->route('payroll.show', $run)->with('success', $run->isOffCycle()
+                ? "Off-cycle run {$run->displayName()} created. Add the bonus or arrears amounts to each payslip; tax is worked out on the month to date."
+                : "Draft payroll run for {$run->period} generated and scanned for anomalies.");
         } catch (Throwable $e) {
             return back()->withErrors(['period' => $e->getMessage()]);
         }
@@ -70,6 +99,7 @@ class PayrollRunController extends Controller
             'items.deliveries',
             'anomalyFlags.employee',
             'approver',
+            'revisions.reopener',
         ]);
 
         $whatsappLinks = [];
@@ -79,7 +109,11 @@ class PayrollRunController extends Controller
         foreach ($payrollRun->items as $item) {
             $whatsappLinks[$item->id] = $this->deliveryService->buildWhatsAppShareUrl($item);
 
-            $contract = $item->employee->activeContract;
+            try {
+                $contract = $item->employee->activeContract?->forRun($payrollRun);
+            } catch (\RuntimeException) {
+                $contract = null; // USD contract without a rate yet: the page asks for it
+            }
             $contractBasic = (float) ($contract?->basic_salary ?? $item->basic_salary);
             $hourlyRate = round($contractBasic / max(1.0, (float) $rules->standard_monthly_hours), 2);
 
@@ -114,7 +148,7 @@ class PayrollRunController extends Controller
                 'hourly_rate' => $hourlyRate,
                 'ot_normal_mult' => (float) $rules->overtime_normal_multiplier,
                 'ot_holiday_mult' => (float) $rules->overtime_holiday_multiplier,
-                'working_days_in_month' => (int) $item->working_days_in_month,
+                'working_days_in_month' => (float) $item->working_days_in_month,
                 'unpaid_leave_days' => (float) $item->unpaid_leave_days,
                 'overtime_normal_hours' => (float) $item->overtime_normal_hours,
                 'overtime_holiday_hours' => (float) $item->overtime_holiday_hours,
@@ -149,6 +183,10 @@ class PayrollRunController extends Controller
 
         return view('admin.payroll.show', [
             'run' => $payrollRun,
+            'approvalBlock' => $payrollRun->isLocked() ? null : $this->runService->selfApprovalBlockReason($payrollRun, Auth::user()),
+            'emailProgress' => $this->emailProgress($payrollRun),
+            'insights' => app(\App\Services\Payroll\PayrollInsightsService::class)->forRun($payrollRun),
+            'payouts' => $payrollRun->isLocked() ? app(\App\Services\Payroll\PaymentFileService::class)->check($payrollRun, $payrollRun->company->payout_bank_layout) : null,
             'whatsappLinks' => $whatsappLinks,
             'drawerItems' => $drawerItems,
             'payComponents' => $payComponents,
@@ -193,7 +231,7 @@ class PayrollRunController extends Controller
     private function validateItemPayload(Request $request): array
     {
         $rules = [
-            'working_days_in_month' => ['nullable', 'integer', 'min:1', 'max:31'],
+            'working_days_in_month' => ['nullable', 'numeric', 'min:1', 'max:31'],
             'unpaid_leave_days' => ['required', 'numeric', 'min:0', 'max:31'],
             'overtime_normal_hours' => ['required', 'numeric', 'min:0', 'max:200'],
             'overtime_holiday_hours' => ['required', 'numeric', 'min:0', 'max:200'],
@@ -256,6 +294,77 @@ class PayrollRunController extends Controller
         }
     }
 
+    public function reopen(Request $request, PayrollRun $payrollRun): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+
+        try {
+            $this->runService->reopenRun($payrollRun, $request->user(), $data['reason']);
+        } catch (Throwable $e) {
+            return back()->withErrors(['reopen' => $e->getMessage()]);
+        }
+
+        return back()->with('success', "Payroll {$payrollRun->displayName()} reopened for correction. Leave accrual, loan repayments and payslip verification were reversed; approve it again when done.");
+    }
+
+    public function destroy(PayrollRun $payrollRun): RedirectResponse
+    {
+        if ($payrollRun->isLocked()) {
+            return back()->withErrors(['delete' => 'Approved payroll cannot be deleted.']);
+        }
+
+        DB::transaction(function () use ($payrollRun) {
+            foreach ($payrollRun->items as $item) {
+                $item->lines()->delete();
+            }
+            $payrollRun->anomalyFlags()->delete();
+            $payrollRun->items()->delete();
+            $payrollRun->delete();
+        });
+        ActivityLog::record('payroll', "Deleted draft payroll {$payrollRun->displayName()}", route('payroll.index'));
+
+        return redirect()->route('payroll.index')->with('success', "Draft {$payrollRun->displayName()} deleted.");
+    }
+
+    /** Adds (or replaces) a BACK_PAY line for a salary increase dated before this run. */
+    public function backPay(Request $request, PayrollItem $payrollItem): RedirectResponse
+    {
+        $data = $request->validate(['effective_period' => ['required', 'date_format:Y-m']]);
+
+        try {
+            $result = $this->runService->backPayFor($payrollItem, $data['effective_period']);
+            if ($result['amount'] <= 0) {
+                return back()->withErrors(['back_pay' => 'No back pay is due: the basic paid since '.$data['effective_period'].' already matches the current salary.']);
+            }
+
+            $lines = $payrollItem->lines()->get()
+                ->reject(fn ($l) => $l->code === 'BACK_PAY')
+                ->map(fn ($l) => $l->only(['pay_component_id', 'category', 'code', 'name', 'calculation_type', 'rate', 'quantity', 'is_taxable', 'is_pro_rata', 'consent_signed', 'source', 'save_to_contract', 'notes']))
+                ->values()->all();
+            $lines[] = [
+                'pay_component_id' => null, 'category' => 'earning', 'code' => 'BACK_PAY', 'name' => 'Salary arrears (back pay)',
+                'calculation_type' => 'fixed', 'rate' => $result['amount'], 'quantity' => 1, 'is_taxable' => true, 'is_pro_rata' => false,
+                'consent_signed' => true, 'source' => 'one_off', 'save_to_contract' => false,
+                'notes' => collect($result['months'])->filter(fn ($m) => $m['difference'] > 0)
+                    ->map(fn ($m) => $m['period'].': K'.number_format($m['difference'], 2))->implode(', '),
+            ];
+
+            $this->runService->updateItem($payrollItem, [
+                'lines' => $lines,
+                'unpaid_leave_days' => (float) $payrollItem->unpaid_leave_days,
+                'working_days_in_month' => (float) $payrollItem->working_days_in_month,
+                'overtime_normal_hours' => (float) $payrollItem->overtime_normal_hours,
+                'overtime_holiday_hours' => (float) $payrollItem->overtime_holiday_hours,
+            ]);
+        } catch (Throwable $e) {
+            return back()->withErrors(['back_pay' => $e->getMessage()]);
+        }
+
+        $count = count(array_filter($result['months'], fn ($m) => $m['difference'] > 0));
+
+        return back()->with('success', 'Back pay of K'.number_format($result['amount'], 2)." added for {$count} ".Str::plural('month', $count).'.');
+    }
+
     public function markPaid(PayrollRun $payrollRun): RedirectResponse
     {
         if ($payrollRun->status !== 'approved') {
@@ -270,7 +379,7 @@ class PayrollRunController extends Controller
     public function downloadPayslip(PayrollItem $payrollItem): BinaryFileResponse
     {
         $user = Auth::user();
-        if (! $user->isAdmin() && $payrollItem->employee->user_id !== $user->id) {
+        if (! $user->isEmployerStaff() && $payrollItem->employee->user_id !== $user->id) {
             abort(403);
         }
 
@@ -305,20 +414,60 @@ class PayrollRunController extends Controller
 
     public function sendAllEmails(PayrollRun $payrollRun): RedirectResponse
     {
-        $payrollRun->load('items.employee');
-        $sent = 0;
-        $failed = 0;
-
-        foreach ($payrollRun->items as $item) {
-            $delivery = $this->deliveryService->sendEmail($item);
-            if ($delivery->status === 'sent') {
-                $sent++;
-            } else {
-                $failed++;
-            }
+        if ($this->emailBatch($payrollRun)?->finished() === false) {
+            return back()->withErrors(['email' => 'Payslips for this run are already being emailed. Watch the progress bar below.']);
         }
 
-        return back()->with('success', "Batch email dispatch finished: {$sent} sent, {$failed} failed.");
+        $jobs = $payrollRun->items()->pluck('id')->map(fn ($id) => new SendPayslipEmailJob($id))->all();
+        if ($jobs === []) {
+            return back()->withErrors(['email' => 'This run has no payslips to email.']);
+        }
+
+        $batch = Bus::batch($jobs)
+            ->name("Payslips {$payrollRun->period} (company {$payrollRun->company_profile_id})")
+            ->allowFailures()
+            ->dispatch();
+
+        $payrollRun->update(['email_batch_id' => $batch->id]);
+        ActivityLog::record('payroll', 'Emailed '.count($jobs).' payslips for '.$payrollRun->period, route('payroll.show', $payrollRun));
+
+        return back()->with('success', 'Sending '.count($jobs).' payslips in the background. You can keep working; progress is shown on this page.');
+    }
+
+    /** JSON progress of the background payslip email batch, polled by the run page. */
+    public function emailStatus(PayrollRun $payrollRun): JsonResponse
+    {
+        return response()->json($this->emailProgress($payrollRun));
+    }
+
+    /** @return array<string, mixed>|null */
+    private function emailProgress(PayrollRun $payrollRun): ?array
+    {
+        $batch = $this->emailBatch($payrollRun);
+        if (! $batch) {
+            return null;
+        }
+
+        $deliveries = PayslipDelivery::query()
+            ->whereIn('payroll_item_id', $payrollRun->items()->select('id'))
+            ->where('channel', 'email')
+            ->where('created_at', '>=', $batch->createdAt)
+            ->selectRaw("SUM(CASE WHEN status = 'sent' THEN 1 ELSE 0 END) as sent, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed")
+            ->first();
+
+        return [
+            'total' => $batch->totalJobs,
+            'processed' => $batch->processedJobs(),
+            'sent' => (int) ($deliveries->sent ?? 0),
+            'failed' => (int) ($deliveries->failed ?? 0),
+            'finished' => $batch->finished(),
+            'started_at' => $batch->createdAt->toIso8601String(),
+        ];
+    }
+
+    private function emailBatch(PayrollRun $payrollRun): ?Batch
+    {
+        return $payrollRun->email_batch_id ? Bus::findBatch($payrollRun->email_batch_id) : null;
     }
 
     public function openWhatsApp(PayrollItem $payrollItem): RedirectResponse
@@ -333,8 +482,78 @@ class PayrollRunController extends Controller
         return redirect()->away($url);
     }
 
-    public function export(PayrollRun $payrollRun, string $type): StreamedResponse
+    /** Pre-filled month-end inputs sheet for a draft run. */
+    public function inputsTemplate(PayrollRun $payrollRun, PayrollInputImportService $inputs): BinaryFileResponse
     {
-        return $this->exportService->exportCsv($payrollRun, $type);
+        $path = tempnam(sys_get_temp_dir(), 'zsi').'.xlsx';
+        $inputs->writeTemplate($payrollRun, $path);
+
+        return response()->download($path, "Payroll_Inputs_{$payrollRun->period}.xlsx")->deleteFileAfterSend();
+    }
+
+    public function importInputs(Request $request, PayrollRun $payrollRun, PayrollInputImportService $inputs): RedirectResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'max:5120', 'mimes:xlsx,csv,txt']], ['file.mimes' => 'Upload an Excel (.xlsx) or CSV file.']);
+
+        try {
+            $report = $inputs->apply($payrollRun, $request->file('file'));
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['inputs' => $e->getMessage()]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['inputs' => 'We could not read that file. Save it as .xlsx or .csv and try again.']);
+        }
+
+        ActivityLog::record('payroll', "Imported inputs for {$report['updated']} payslips ({$payrollRun->period})", route('payroll.show', $payrollRun));
+
+        $message = "Inputs imported: {$report['updated']} payslips recalculated, {$report['unchanged']} unchanged.";
+        $notes = [];
+        if ($report['unknown_staff']) {
+            $notes[] = 'Not in this run: '.implode(', ', array_slice($report['unknown_staff'], 0, 10)).(count($report['unknown_staff']) > 10 ? '…' : '');
+        }
+        if ($report['ignored_columns']) {
+            $notes[] = 'Columns ignored: '.implode(', ', $report['ignored_columns']);
+        }
+
+        $response = back()->with('success', $message.($notes ? ' '.implode(' • ', $notes) : ''));
+
+        return $report['errors'] ? $response->withErrors(['inputs' => implode(' ', array_slice($report['errors'], 0, 5))]) : $response;
+    }
+
+    public function export(Request $request, PayrollRun $payrollRun, string $type): StreamedResponse
+    {
+        $format = $request->query('format') === 'xlsx' ? 'xlsx' : 'csv';
+
+        return $this->exportService->export($payrollRun, $type, $format);
+    }
+
+    /** Change a draft run's exchange rate; USD payslips are recalculated. */
+    public function exchangeRate(Request $request, PayrollRun $payrollRun): RedirectResponse
+    {
+        $data = $request->validate(['exchange_rate' => ['required', 'numeric', 'min:0.01', 'max:100000']]);
+
+        try {
+            $count = $this->runService->setExchangeRate($payrollRun, (float) $data['exchange_rate']);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['exchange_rate' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Exchange rate set to K '.number_format((float) $data['exchange_rate'], 4)." per USD; {$count} USD ".($count === 1 ? 'payslip' : 'payslips').' recalculated.');
+    }
+
+    /** Bank / mobile money payout file in the chosen layout. Locked runs only: amounts must not change after upload. */
+    public function payouts(Request $request, PayrollRun $payrollRun, string $layout): StreamedResponse|RedirectResponse
+    {
+        if (! $payrollRun->isLocked()) {
+            return back()->withErrors(['payouts' => 'Approve and lock the payroll before making payment files.']);
+        }
+        abort_unless(array_key_exists($layout, config('payment_layouts')), 404);
+        if (config("payment_layouts.{$layout}.channel") === 'bank') {
+            $payrollRun->company->update(['payout_bank_layout' => $layout]);
+        }
+        \App\Models\ActivityLog::record('payroll', 'Downloaded '.config("payment_layouts.{$layout}.label")." file for {$payrollRun->displayName()}", route('payroll.show', $payrollRun));
+
+        return app(\App\Services\Payroll\PaymentFileService::class)->download($payrollRun, $layout, $request->query('format') === 'xlsx' ? 'xlsx' : 'csv');
     }
 }

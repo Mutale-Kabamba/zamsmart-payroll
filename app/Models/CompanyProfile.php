@@ -29,6 +29,13 @@ class CompanyProfile extends Model
         return [
             'wcfcb_rate' => 'float',
             'sdl_applicable' => 'boolean',
+            'require_dual_approval' => 'boolean',
+            'attendance_enabled' => 'boolean',
+            'attendance_daily_hours' => 'float',
+            'require_geofence_clock_in' => 'boolean',
+            'auto_clock_out_after_away_minutes' => 'integer',
+            'geofence_max_accuracy_m' => 'integer',
+            'shift_prompts_enabled' => 'boolean',
             'pay_day' => 'integer',
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',

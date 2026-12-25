@@ -15,19 +15,37 @@
         <div>
             <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3">
                 <h1 class="text-2xl font-bold text-slate-900">Payroll Run: {{ $run->period }}</h1>
+                @if($run->isOffCycle())
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800">{{ $run->label ?: $run->typeLabel() }} #{{ $run->sequence }}</span>
+                @endif
+                @if($run->revision > 0)
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600" title="Reopened {{ $run->revision }} {{ Str::plural('time', $run->revision) }}">Revision {{ $run->revision }}</span>
+                @endif
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold
                     {{ $run->status === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($run->status === 'approved' ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700') }}">
                     {{ strtoupper($run->status) }}
                 </span>
             </div>
             <p class="text-sm text-slate-500 mt-1">Pay Date: {{ $run->pay_date->format('d M Y') }} • Rule Set: {{ $run->statutoryRuleVersion->name }}</p>
+            <p class="text-xs text-slate-400 mt-1">
+                @if($run->creator) Prepared by {{ $run->creator->name }} @endif
+                @if($run->lastEditor && $run->last_edited_at) • last changed by {{ $run->lastEditor->name }} {{ $run->last_edited_at->diffForHumans() }} @endif
+                @if($run->approver) • approved by {{ $run->approver->name }} {{ $run->approved_at?->format('d M Y H:i') }} @endif
+            </p>
         </div>
 
         <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
+            @cannot('approve-payroll')
+                @if(!$run->isLocked())
+                    <span class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">An admin approves &amp; locks this payroll</span>
+                @endif
+            @endcannot
+            @can('approve-payroll')
             @if(!$run->isLocked())
                 <form method="POST" action="{{ route('payroll.approve', $run) }}">
                     @csrf
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
+                    <button type="submit" @disabled($approvalBlock) title="{{ $approvalBlock }}"
+                            class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed">
                         Approve & Lock Payroll
                     </button>
                 </form>
@@ -38,6 +56,18 @@
                         Mark as Paid
                     </button>
                 </form>
+                <button type="button" x-data @click="$dispatch('open-reopen')" class="px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-semibold">
+                    Reopen for correction
+                </button>
+            @endif
+            @endcan
+            @if(! $run->isLocked())
+                @can('prepare-payroll')
+                    <form method="POST" action="{{ route('payroll.destroy', $run) }}" onsubmit="return confirm('Delete this draft run and all its payslips?')">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="px-3 py-2 rounded-lg text-red-600 hover:bg-red-50 text-sm font-semibold">Delete draft</button>
+                    </form>
+                @endcan
             @endif
 
             <form method="POST" action="{{ route('payroll.email-all', $run) }}">
@@ -48,6 +78,131 @@
             </form>
         </div>
     </div>
+
+    @include('admin.payroll._stepper')
+    @include('admin.payroll._insights')
+
+    @if($run->exchange_rate || $run->items->contains(fn ($i) => ($i->currency ?? 'ZMW') !== 'ZMW'))
+        <div class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-sm text-center sm:text-left">
+            <div class="flex-1 text-slate-600">
+                <strong class="text-slate-800">USD contracts</strong> — {{ $run->items->where('currency', 'USD')->count() }} paid in kwacha at
+                <strong class="text-slate-900">K {{ number_format((float) $run->exchange_rate, 4) }}</strong> per USD. Tax and NAPSA are on the kwacha amounts.
+            </div>
+            @if(! $run->isLocked())
+                @can('prepare-payroll')
+                    <form method="POST" action="{{ route('payroll.exchange-rate', $run) }}" class="flex items-center justify-center gap-2">
+                        @csrf
+                        <input type="number" name="exchange_rate" step="0.0001" min="0.01" required value="{{ $run->exchange_rate }}" aria-label="Kwacha per USD" class="w-28 rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                        <button class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Change rate</button>
+                    </form>
+                @endcan
+            @endif
+        </div>
+        @error('exchange_rate')<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
+    @endif
+
+    @if(! $run->isLocked() && ! $run->isOffCycle() && auth()->user()->can('use-attendance') && auth()->user()->can('prepare-payroll'))
+        <form method="POST" action="{{ route('payroll.attendance.pull', $run) }}" class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-center sm:text-left"
+              onsubmit="return confirm('Replace overtime hours and unpaid days with the figures from attendance?')">
+            @csrf
+            <div class="flex-1 text-sm text-slate-600"><strong class="text-slate-800">Attendance</strong> — fill overtime, missed rostered shifts (as unpaid days, on top of unpaid leave) and night allowance from clock-ins for {{ $run->period }}. Review the result before approving.</div>
+            <button class="px-4 py-2 rounded-lg bg-navy hover:bg-navy-800 text-white text-sm font-semibold">Pull attendance</button>
+        </form>
+        @error('attendance')<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
+    @endif
+
+    @foreach(['reopen', 'delete', 'back_pay'] as $errorKey)
+        @error($errorKey)<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
+    @endforeach
+
+    @if($run->status === 'approved')
+        @can('approve-payroll')
+            <div x-data="{ open: {{ $errors->has('reason') ? 'true' : 'false' }} }" @open-reopen.window="open = true" x-show="open" x-cloak class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
+                <form method="POST" action="{{ route('payroll.reopen', $run) }}" class="space-y-3">
+                    @csrf
+                    <div class="text-sm text-amber-900">
+                        <strong>Reopen {{ $run->displayName() }}?</strong> The approved version is kept in the history. Leave days added by this run and loan repayments are reversed,
+                        and the payslips' verification codes stop working until you approve again. Payslips already sent to staff will be replaced.
+                    </div>
+                    <textarea name="reason" required minlength="5" rows="2" placeholder="Why it needs correcting (kept in the audit trail)" class="w-full rounded-lg border border-amber-300 px-3 py-2 text-sm">{{ old('reason') }}</textarea>
+                    @error('reason')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    <div class="flex gap-2">
+                        <button class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Reopen payroll</button>
+                        <button type="button" @click="open = false" class="px-4 py-2 rounded-lg text-sm text-amber-900">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        @endcan
+    @endif
+
+    @if($run->revisions->isNotEmpty())
+        <details class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+            <summary class="cursor-pointer font-semibold text-slate-700">History: reopened {{ $run->revisions->count() }} {{ Str::plural('time', $run->revisions->count()) }}</summary>
+            <ul class="mt-3 space-y-2 text-xs text-slate-600">
+                @foreach($run->revisions as $revision)
+                    <li>
+                        <strong>Revision {{ $revision->revision }}</strong> • {{ $revision->created_at->format('d M Y H:i') }} by {{ $revision->reopener?->name ?? '—' }}:
+                        “{{ $revision->reason }}” — net pay was K {{ number_format($revision->totals['total_net'] ?? 0, 2) }}, PAYE K {{ number_format($revision->totals['total_paye'] ?? 0, 2) }}
+                    </li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
+
+    @if(! $run->isLocked() && ! $run->isOffCycle())
+        @can('prepare-payroll')
+            <details class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm" x-data="{ itemId: '' }">
+                <summary class="cursor-pointer font-semibold text-slate-700">Back pay for a salary increase</summary>
+                <p class="mt-2 text-xs text-slate-500">Update the salary on the employee's contract first. ZamSmart compares the new basic with what each approved payslip since the effective month paid (allowing for unpaid days) and adds the difference as a taxable "Salary arrears" line.</p>
+                <form method="POST" :action="'{{ url('payroll-items') }}/' + itemId + '/back-pay'" class="mt-3 flex flex-col sm:flex-row gap-2">
+                    @csrf
+                    <select x-model="itemId" required class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Employee">
+                        <option value="">Employee…</option>
+                        @foreach($run->items as $runItem)
+                            <option value="{{ $runItem->id }}">{{ $runItem->employee->full_name }} ({{ $runItem->employee->staff_no }})</option>
+                        @endforeach
+                    </select>
+                    <input type="month" name="effective_period" required max="{{ \Carbon\Carbon::createFromFormat('Y-m', $run->period)->subMonthNoOverflow()->format('Y-m') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Increase effective from">
+                    <button :disabled="! itemId" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold disabled:opacity-50">Add back pay</button>
+                </form>
+            </details>
+        @endcan
+    @endif
+
+    @if($approvalBlock && auth()->user()->can('approve-payroll'))
+        <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 text-center sm:text-left">
+            <strong>Waiting for a second admin.</strong> {{ $approvalBlock }}
+        </div>
+    @endif
+
+    @if($emailProgress)
+        <div x-data="emailProgress(@js($emailProgress), @js(route('payroll.email-status', $run)))" x-init="start()"
+             class="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span class="font-semibold text-slate-800" x-text="p.finished ? 'Payslip emails finished' : 'Emailing payslips…'"></span>
+                <span class="text-xs text-slate-500"><span x-text="p.sent"></span> sent • <span x-text="p.failed" :class="p.failed ? 'text-red-600 font-semibold' : ''"></span> failed • <span x-text="p.total"></span> total</span>
+            </div>
+            <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full bg-accent transition-all duration-500" :style="'width:' + (p.total ? Math.round(p.processed / p.total * 100) : 0) + '%'"></div>
+            </div>
+            <p x-show="p.failed > 0 && p.finished" class="mt-2 text-xs text-red-600">Some emails failed — usually a missing or wrong address. Check the employee's email and use the row's Email button to resend.</p>
+        </div>
+        <script>
+            function emailProgress(initial, url) {
+                return {
+                    p: initial,
+                    start() {
+                        if (this.p.finished) return;
+                        const timer = setInterval(async () => {
+                            const res = await fetch(url, { headers: { Accept: 'application/json' } });
+                            if (res.ok) this.p = await res.json();
+                            if (!res.ok || this.p.finished) clearInterval(timer);
+                        }, 3000);
+                    },
+                };
+            }
+        </script>
+    @endif
 
     {{-- Totals KPI Strip --}}
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6 text-center sm:text-left">
@@ -77,19 +232,61 @@
         </div>
     </div>
 
-    {{-- Statutory Exports Bar --}}
-    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-center sm:text-left">
-        <div class="text-sm font-semibold text-slate-800">Statutory Return & Bank Exports (Excel-ready CSV)</div>
-        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-xs font-semibold">
-            <a href="{{ route('payroll.export', [$run, 'zra-paye']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ ZRA PAYE Return</a>
-            <a href="{{ route('payroll.export', [$run, 'napsa']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NAPSA Schedule</a>
-            <a href="{{ route('payroll.export', [$run, 'nhima']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ NHIMA Schedule</a>
-            <a href="{{ route('payroll.export', [$run, 'bank-batch']) }}" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200">↓ Bank Payment Batch</a>
+    @if(!$run->isLocked())
+        @can('prepare-payroll')
+        <div class="bg-white rounded-xl border border-slate-200 p-4 mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="text-sm text-center md:text-left">
+                <span class="font-semibold text-slate-800">Month-end inputs from a spreadsheet</span>
+                <span class="block text-xs text-slate-500">Overtime, unpaid days, bonuses, commission, advances… for everyone at once. Blank cells change nothing.</span>
+                @error('inputs')<span class="block mt-1 text-xs text-red-600">{{ $message }}</span>@enderror
+            </div>
+            <div class="flex flex-wrap items-center justify-center md:justify-end gap-2 text-xs font-semibold">
+                <a href="{{ route('payroll.inputs.template', $run) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ Inputs sheet for {{ $run->period }}</a>
+                <form method="POST" action="{{ route('payroll.inputs.import', $run) }}" enctype="multipart/form-data" x-data class="inline-flex">
+                    @csrf
+                    <label class="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-800 text-white cursor-pointer">
+                        ↑ Upload filled sheet
+                        <input type="file" name="file" accept=".xlsx,.csv" class="sr-only" @change="$el.form.submit()">
+                    </label>
+                </form>
+            </div>
+        </div>
+        @endcan
+    @endif
+
+    @if($payouts)
+        @include('admin.payroll._payouts')
+    @endif
+
+    {{-- Exports: statutory returns, payment files and reports, as Excel or CSV --}}
+    <div id="exports" x-data="{ format: 'xlsx' }" class="bg-white rounded-xl border border-slate-200 p-4 mb-6 scroll-mt-24">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+            <div class="text-sm font-semibold text-slate-800 text-center sm:text-left">Exports &amp; returns
+                <span class="block text-xs font-normal text-slate-500">Excel keeps NRC, SSN, TPIN and account numbers as text, so they upload to the portals unchanged.</span>
+            </div>
+            <div class="inline-flex self-center sm:self-auto rounded-lg bg-slate-100 p-1 text-xs font-bold">
+                <button type="button" @click="format = 'xlsx'" :class="format === 'xlsx' ? 'bg-white shadow text-navy' : 'text-slate-500'" class="px-3 py-1 rounded-md">Excel (.xlsx)</button>
+                <button type="button" @click="format = 'csv'" :class="format === 'csv' ? 'bg-white shadow text-navy' : 'text-slate-500'" class="px-3 py-1 rounded-md">CSV</button>
+            </div>
+        </div>
+        <div class="grid gap-3 md:grid-cols-3">
+            @foreach(\App\Services\Payroll\StatutoryExportService::TYPES as $group => $types)
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 text-center md:text-left">{{ $group }}</div>
+                    <div class="flex flex-wrap justify-center md:justify-start gap-2 text-xs font-semibold">
+                        @foreach($types as $type => $label)
+                            <a :href="'{{ route('payroll.export', [$run, $type]) }}?format=' + format"
+                               class="px-3 py-1.5 rounded-lg {{ $type === 'bank-batch' ? 'bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-800' }}">↓ {{ $label }}</a>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
         </div>
     </div>
 
     {{-- Smart Compliance & Anomaly Alerts --}}
     @if($run->anomalyFlags->isNotEmpty())
+    <div id="alerts" class="scroll-mt-24"></div>
     <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6">
         <h2 class="text-base font-bold text-slate-900 mb-3">Smart Compliance & Anomaly Checks ({{ $run->anomalyFlags->whereNull('resolved_at')->count() }} open)</h2>
         <div class="space-y-3">
@@ -137,7 +334,7 @@
                 @endif
             </div>
         </div>
-        <table class="w-full text-xs text-left">
+        <table id="employees" class="w-full text-xs text-left scroll-mt-24">
             <thead class="bg-slate-50 uppercase text-slate-500 border-b border-slate-200">
                 <tr>
                     <th class="px-4 py-3">Employee</th>
@@ -160,7 +357,7 @@
                         $oneOffCount = $item->lines->where('source', 'one_off')->count();
                         $totalOtHours = $item->overtime_normal_hours + $item->overtime_holiday_hours;
                     @endphp
-                    <tr class="hover:bg-slate-50/70">
+                    <tr id="item-{{ $item->id }}" class="hover:bg-slate-50/70 target:bg-amber-50 scroll-mt-24">
                         <td class="px-4 py-3">
                             <div class="font-semibold text-slate-900 text-sm">{{ $item->employee->full_name }}</div>
                             <div class="text-[11px] text-slate-500">{{ $item->employee->staff_no }} • {{ $item->employee->job_title }}</div>

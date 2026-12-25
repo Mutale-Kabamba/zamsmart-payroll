@@ -2,67 +2,137 @@
 @section('title', 'Statutory & Company Settings — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 text-center sm:text-left">
-    <h1 class="text-2xl font-bold text-slate-900">Company & Zambia Statutory Rules</h1>
-    <p class="text-sm text-slate-500">All tax bands, NAPSA ceilings, NHIMA rates, and minimum wages are data-driven so budget updates never require code changes.</p>
-</div>
-
-{{-- Email delivery --}}
-<div class="bg-white rounded-xl border border-slate-200 p-6 mb-6">
-    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
-        <div class="flex-1">
-            <div class="flex items-center gap-3">
-                <h2 class="text-base font-bold text-slate-900">Email Delivery</h2>
-                @if($mailStatus['is_configured'])
-                    <span class="rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold px-2.5 py-0.5">Configured</span>
-                @elseif($mailStatus['mailer'] === 'log')
-                    <span class="rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold px-2.5 py-0.5">Log only — emails are not sent</span>
-                @else
-                    <span class="rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold px-2.5 py-0.5">Incomplete</span>
-                @endif
-            </div>
-            <p class="mt-1 text-sm text-slate-500">Used for payslips and document requests. Credentials are set in the server's <code class="text-xs bg-slate-100 px-1 rounded">.env</code> file, not here.</p>
-
-            <dl class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                <div><dt class="text-xs uppercase tracking-wide text-slate-500">Provider</dt><dd class="font-medium text-slate-800">{{ $mailStatus['is_gmail'] ? 'Gmail (SMTP)' : strtoupper($mailStatus['mailer']) }}</dd></div>
-                <div><dt class="text-xs uppercase tracking-wide text-slate-500">Server</dt><dd class="font-medium text-slate-800">{{ $mailStatus['host'] ? $mailStatus['host'].':'.$mailStatus['port'] : '—' }}</dd></div>
-                <div><dt class="text-xs uppercase tracking-wide text-slate-500">Account</dt><dd class="font-medium text-slate-800 truncate">{{ $mailStatus['username'] ?: '—' }}</dd></div>
-                <div><dt class="text-xs uppercase tracking-wide text-slate-500">Sends as</dt><dd class="font-medium text-slate-800 truncate">{{ $mailStatus['from_name'] }} &lt;{{ $mailStatus['from_address'] ?: 'not set' }}&gt;</dd></div>
-            </dl>
-            <p class="mt-3 text-sm text-slate-600">
-                <span class="font-medium text-slate-800">Email verification:</span>
-                @if($mailStatus['verification_required'])
-                    on — employer sign-ups, employee portal logins you create, and changed email addresses must be confirmed with a link valid for {{ \App\Mail\VerifyEmailMail::expiryLabel($mailStatus['verification_expire']) }}.
-                @else
-                    off (<code class="text-xs bg-slate-100 px-1 rounded">AUTH_EMAIL_VERIFICATION=false</code>).
-                @endif
-            </p>
-
-            @if($mailStatus['mailer'] === 'smtp' && ! $mailStatus['is_configured'])
-                <p class="mt-4 text-sm text-rose-700">Set <code class="text-xs bg-rose-50 px-1 rounded">MAIL_USERNAME</code> (your Gmail address) and <code class="text-xs bg-rose-50 px-1 rounded">MAIL_PASSWORD</code> (a Gmail App Password) in <code class="text-xs bg-rose-50 px-1 rounded">.env</code>, then run <code class="text-xs bg-rose-50 px-1 rounded">php artisan config:clear</code>.</p>
-            @endif
-            @if($mailStatus['is_gmail'])
-                <p class="mt-4 text-xs text-slate-500">Gmail sending limits: about 500 emails/day on a personal account, 2,000/day on Google Workspace. Replies from employees go to the company email in your Company Profile.</p>
-            @endif
-        </div>
-
-        <form method="POST" action="{{ route('settings.mail.test') }}" class="lg:w-80 shrink-0 space-y-2">
-            @csrf
-            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Send a test email to</label>
-            <input type="email" name="test_email" required value="{{ old('test_email', auth()->user()->email) }}"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none">
-            <button type="submit" class="w-full px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Send test email</button>
-            <p class="pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Preview templates</p>
-            <div class="flex flex-wrap gap-2 text-xs">
-                @foreach(\App\Http\Controllers\EmailPreviewController::TEMPLATES as $key => $label)
-                    <a href="{{ route('settings.mail.preview', $key) }}" target="_blank" class="px-2.5 py-1 rounded-md border border-slate-200 text-slate-600 hover:border-teal-400 hover:text-teal-700">{{ $label }} ↗</a>
-                @endforeach
-            </div>
-        </form>
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Company & Zambia Statutory Rules</h1>
+        <p class="text-sm text-slate-500">All tax bands, NAPSA ceilings, NHIMA rates, and minimum wages are data-driven so budget updates never require code changes.</p>
+    </div>
+    <div class="flex flex-wrap gap-2 justify-center sm:justify-end self-center sm:self-auto">
+        <a href="{{ route('settings.working-hours.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">Working hours →</a>
+        @can('manage-settings')
+            <a href="{{ route('settings.leave-types.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">Leave types →</a>
+        @endcan
+        @can('manage-team')
+            <a href="{{ route('settings.team.index') }}" class="px-4 py-2 rounded-lg bg-navy hover:bg-navy-800 text-white text-sm font-semibold">Team &amp; access →</a>
+        @endcan
     </div>
 </div>
 
+@can('manage-settings')
+{{-- Email delivery --}}
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm mb-6">
+    <div class="h-1 bg-gradient-to-r from-navy-900 via-navy-700 to-accent"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_340px]">
+        {{-- Left: Status & Configuration Details --}}
+        <div class="p-6 space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-navy-700 border border-sky-200/80 shrink-0 mt-0.5">
+                        <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h2 class="text-base font-bold text-slate-900">Email Delivery</h2>
+                            @if($mailStatus['is_configured'])
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold px-2.5 py-0.5">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                    Configured
+                                </span>
+                            @elseif($mailStatus['mailer'] === 'log')
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-semibold px-2.5 py-0.5">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                    Log only — emails are not sent
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold px-2.5 py-0.5">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                                    Incomplete
+                                </span>
+                            @endif
+                        </div>
+                        <p class="mt-1 text-xs text-slate-500">Used for payslips, portal logins, and document requests. Credentials are managed in the server's <code class="text-[11px] bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-700">.env</code> file.</p>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Config Mini-Cards --}}
+            <dl class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-sm">
+                <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+                    <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Provider</dt>
+                    <dd class="mt-1 font-semibold text-navy-900">{{ $mailStatus['is_gmail'] ? 'Gmail (SMTP)' : strtoupper($mailStatus['mailer']) }}</dd>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+                    <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Server</dt>
+                    <dd class="mt-1 font-semibold text-navy-900 font-mono text-xs tabular-nums">{{ $mailStatus['host'] ? $mailStatus['host'].':'.$mailStatus['port'] : '—' }}</dd>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+                    <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Account</dt>
+                    <dd class="mt-1 font-semibold text-navy-900 text-xs break-all">{{ $mailStatus['username'] ?: '—' }}</dd>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+                    <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Sends as</dt>
+                    <dd class="mt-1 font-semibold text-navy-900 text-xs leading-snug">
+                        {{ $mailStatus['from_name'] }}
+                        <span class="block font-normal text-slate-500 break-all">{{ $mailStatus['from_address'] ?: 'not set' }}</span>
+                    </dd>
+                </div>
+            </dl>
+
+            {{-- Email Verification Callout --}}
+            <div class="rounded-lg border border-sky-100 border-l-4 border-l-accent bg-sky-50/60 px-4 py-3 text-xs text-slate-700 leading-relaxed">
+                <span class="font-bold text-navy-900">Email verification:</span>
+                @if($mailStatus['verification_required'])
+                    <span class="font-semibold text-emerald-700">On</span> — employer sign-ups, employee portal logins you create, and changed email addresses must be confirmed with a link valid for <strong>{{ \App\Mail\VerifyEmailMail::expiryLabel($mailStatus['verification_expire']) }}</strong>.
+                @else
+                    <span class="font-semibold text-amber-700">Off</span> (<code class="text-[11px] bg-white px-1 rounded">AUTH_EMAIL_VERIFICATION=false</code>).
+                @endif
+            </div>
+
+            @if($mailStatus['mailer'] === 'smtp' && ! $mailStatus['is_configured'])
+                <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+                    Set <code class="bg-white px-1 rounded font-mono">MAIL_USERNAME</code> (your Gmail address) and <code class="bg-white px-1 rounded font-mono">MAIL_PASSWORD</code> (a Gmail App Password) in <code class="bg-white px-1 rounded font-mono">.env</code>, then run <code class="bg-white px-1 rounded font-mono">php artisan config:clear</code>.
+                </div>
+            @endif
+            @if($mailStatus['is_gmail'])
+                <p class="text-[11px] text-slate-500">
+                    <strong>Gmail sending limits:</strong> ~500 emails/day on personal accounts, 2,000/day on Google Workspace. Replies from employees route to the company email in your Company Profile.
+                </p>
+            @endif
+        </div>
+
+        {{-- Right: Test Email & Template Previews --}}
+        <div class="bg-slate-50/80 border-t lg:border-t-0 lg:border-l border-slate-200 p-6 flex flex-col justify-between gap-5">
+            <form method="POST" action="{{ route('settings.mail.test') }}" class="space-y-2.5">
+                @csrf
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Send a test email to</label>
+                <input type="email" name="test_email" required value="{{ old('test_email', auth()->user()->email) }}"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none">
+                <button type="submit" class="w-full px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-700 text-white text-sm font-semibold transition">
+                    Send test email
+                </button>
+            </form>
+
+            <div class="pt-4 border-t border-slate-200/80">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">Preview templates</p>
+                <div class="flex flex-wrap gap-1.5 text-xs">
+                    @foreach(\App\Http\Controllers\EmailPreviewController::TEMPLATES as $key => $label)
+                        <a href="{{ route('settings.mail.preview', $key) }}" target="_blank"
+                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 hover:border-accent hover:text-navy-900 font-medium transition">
+                            {{ $label }} <span class="text-slate-400 text-[10px]">↗</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endcan
+
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    @can('manage-settings')
     <div class="bg-white rounded-xl border border-slate-200 p-6">
         <h2 class="text-base font-bold text-slate-900 mb-4">Company Profile</h2>
         <form method="POST" action="{{ route('settings.company.update') }}" class="space-y-3">
@@ -98,14 +168,60 @@
                         <span>Apply 0.5% SDL (Employer)</span>
                     </label>
                 </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Staff number prefix</label>
+                    <input name="staff_no_prefix" value="{{ old('staff_no_prefix', $company->staff_no_prefix) }}" placeholder="e.g. EMP-" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Start numbering from</label>
+                    <input name="staff_no_next" type="number" min="1" value="{{ old('staff_no_next', $company->staff_no_next) }}" placeholder="Next: {{ \App\Models\Employee::nextStaffNo() }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+                    <label class="inline-flex items-start gap-2 text-xs font-semibold text-slate-700">
+                        <input type="checkbox" name="require_dual_approval" value="1" class="mt-0.5" @checked($company->require_dual_approval)>
+                        <span>Dual approval (maker-checker)
+                            <span class="block font-normal text-slate-500">When you have more than one admin, the person who prepared or last changed a payroll cannot approve it.</span>
+                        </span>
+                    </label>
+                </div>
+                <div class="col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 flex flex-col sm:flex-row sm:items-start gap-3">
+                    <label class="inline-flex items-start gap-2 text-xs font-semibold text-slate-700 flex-1">
+                        <input type="checkbox" name="attendance_enabled" value="1" class="mt-0.5" @checked($company->attendance_enabled)>
+                        <span>Attendance &amp; shifts (optional)
+                            <span class="block font-normal text-slate-500">Staff clock in and out from the portal with their phone's location, you publish rotas, and overtime flows into payroll.</span>
+                        </span>
+                    </label>
+                    <label class="text-xs font-semibold text-slate-700">Normal hours a day
+                        <input name="attendance_daily_hours" type="number" step="0.5" min="1" max="16" value="{{ old('attendance_daily_hours', $company->attendance_daily_hours) }}" class="mt-1 w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                    </label>
+                </div>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Address</label>
                 <input name="address" value="{{ old('address', $company->address) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Town / district</label>
+                @include('partials.town-select', ['name' => 'town', 'value' => old('town', $company->town)])
+                <p class="mt-1 text-xs text-slate-500">All 116 districts across Zambia's 10 provinces.</p>
+            </div>
             <button type="submit" class="px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Save Company Profile</button>
         </form>
     </div>
+    @else
+    <div class="bg-white rounded-xl border border-slate-200 p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-2">Company Profile</h2>
+        <dl class="grid grid-cols-2 gap-3 text-sm">
+            <div><dt class="text-xs text-slate-500">Company</dt><dd class="font-semibold">{{ $company->name }}</dd></div>
+            <div><dt class="text-xs text-slate-500">TPIN</dt><dd class="font-semibold">{{ $company->tpin ?: '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-500">NAPSA employer no.</dt><dd class="font-semibold">{{ $company->napsa_employer_no ?: '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-500">NHIMA employer no.</dt><dd class="font-semibold">{{ $company->nhima_employer_no ?: '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Pay day</dt><dd class="font-semibold">{{ $company->pay_day }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Dual approval</dt><dd class="font-semibold">{{ $company->require_dual_approval ? 'On' : 'Off' }}</dd></div>
+        </dl>
+        <p class="mt-4 text-xs text-slate-500">Company details are managed by your admins.</p>
+    </div>
+    @endcan
 
     @if($activeRule)
         @include('statutory._summary', ['rule' => $activeRule])

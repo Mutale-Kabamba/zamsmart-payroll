@@ -54,8 +54,14 @@ class SettingsController extends Controller
             'nhima_employer_no' => ['nullable', 'string', 'max:50'],
             'wcfcb_rate' => ['required', 'numeric', 'min:0', 'max:1'],
             'sdl_applicable' => ['nullable', 'boolean'],
+            'require_dual_approval' => ['nullable', 'boolean'],
+            'attendance_enabled' => ['nullable', 'boolean'],
+            'attendance_daily_hours' => ['nullable', 'numeric', 'min:1', 'max:16'],
+            'staff_no_prefix' => ['nullable', 'string', 'max:12', 'regex:/^[A-Za-z0-9\/\-_.]*$/'],
+            'staff_no_next' => ['nullable', 'integer', 'min:1', 'max:9999999'],
             'pay_day' => ['required', 'integer', 'min:1', 'max:31'],
             'address' => ['nullable', 'string', 'max:255'],
+            'town' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Support\ZambiaPlaces::towns())],
             'email' => ['nullable', 'email', 'max:150'],
             'phone' => ['nullable', 'string', 'max:40'],
             'bank_name' => ['nullable', 'string', 'max:100'],
@@ -65,6 +71,9 @@ class SettingsController extends Controller
         $company = Tenant::company();
         $company->update(array_merge($data, [
             'sdl_applicable' => $request->boolean('sdl_applicable'),
+            'require_dual_approval' => $request->boolean('require_dual_approval'),
+            'attendance_enabled' => $request->boolean('attendance_enabled'),
+            'attendance_daily_hours' => $data['attendance_daily_hours'] ?? $company->attendance_daily_hours,
         ]));
 
         return back()->with('success', 'Company profile updated.');

@@ -18,6 +18,7 @@ class EmployerRules
             'company.napsa_employer_no' => ['nullable', 'string', 'max:50'],
             'company.nhima_employer_no' => ['nullable', 'string', 'max:50'],
             'company.address' => ['required', 'string', 'max:255'],
+            'company.town' => ['nullable', 'string', \Illuminate\Validation\Rule::in(ZambiaPlaces::towns())],
             'company.phone' => ['required', 'string', 'max:40'],
             'company.email' => ['required', 'email', 'max:150'],
         ];
@@ -51,6 +52,7 @@ class EmployerRules
             'company.napsa_employer_no' => 'NAPSA employer number',
             'company.nhima_employer_no' => 'NHIMA employer number',
             'company.address' => 'physical address',
+            'company.town' => 'town / district',
             'company.phone' => 'phone number',
             'company.email' => 'company email',
             'admin.name' => 'your name',

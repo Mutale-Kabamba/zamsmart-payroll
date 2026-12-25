@@ -151,14 +151,25 @@ class PayrollCalculatorService
         CompanyProfile $company,
         array $inputs = []
     ): array {
-        $workingDays = max(1, (int) ($inputs['working_days_in_month'] ?? 22));
+        $workingDays = max(1.0, (float) ($inputs['working_days_in_month'] ?? 22));
         $unpaidLeaveDays = max(0.0, (float) ($inputs['unpaid_leave_days'] ?? 0));
         $proRataFactor = isset($inputs['pro_rata_factor'])
             ? max(0.0, min(1.0, (float) $inputs['pro_rata_factor']))
             : max(0.0, ($workingDays - $unpaidLeaveDays) / $workingDays);
 
         $contractBasic = (float) $contract->basic_salary;
-        $effectiveBasic = round($contractBasic * $proRataFactor, 2);
+        // Off-cycle runs (bonus, arrears, final dues) pay only their own lines, never the monthly basic.
+        $excludeBasic = (bool) ($inputs['exclude_basic'] ?? false);
+        $effectiveBasic = $excludeBasic ? 0.0 : round($contractBasic * $proRataFactor, 2);
+
+        // Amounts already taxed in this month's earlier locked runs (off-cycle runs only).
+        $prior = [
+            'taxable_pay' => max(0.0, (float) ($inputs['prior']['taxable_pay'] ?? 0)),
+            'paye' => max(0.0, (float) ($inputs['prior']['paye'] ?? 0)),
+            'napsa_employee' => max(0.0, (float) ($inputs['prior']['napsa_employee'] ?? 0)),
+            'napsa_employer' => max(0.0, (float) ($inputs['prior']['napsa_employer'] ?? 0)),
+            'napsa_insurable' => max(0.0, (float) ($inputs['prior']['napsa_insurable'] ?? 0)),
+        ];
 
         $standardHours = max(1.0, (float) $rules->standard_monthly_hours);
         $hourlyRate = $contractBasic / $standardHours;
@@ -182,6 +193,7 @@ class PayrollCalculatorService
             $bonus = 0.0;
 
             $rawDeductionLines = [];
+            $deferredGrossLines = [];
 
             foreach ($inputs['lines'] as $line) {
                 $category = ($line['category'] ?? 'earning') === 'deduction' ? 'deduction' : 'earning';
@@ -211,7 +223,7 @@ class PayrollCalculatorService
                     'is_taxable' => $isTaxable,
                     'is_pro_rata' => $isProRata,
                     'consent_signed' => $category === 'deduction' ? (bool) ($line['consent_signed'] ?? true) : true,
-                    'source' => in_array($line['source'] ?? 'one_off', ['contract', 'one_off'], true) ? $line['source'] : 'one_off',
+                    'source' => in_array($line['source'] ?? null, ['contract', 'one_off'], true) ? $line['source'] : 'one_off',
                     'save_to_contract' => (bool) ($line['save_to_contract'] ?? false),
                     'notes' => isset($line['notes']) && trim((string) $line['notes']) !== '' ? trim((string) $line['notes']) : null,
                 ];
@@ -222,8 +234,16 @@ class PayrollCalculatorService
                     continue;
                 }
 
+                // Pass 2 lines: a percentage of gross can only be worked out once the other earnings are known.
+                if ($calcType === 'percentage_gross') {
+                    $computedLines[] = $normalized;
+                    $deferredGrossLines[] = array_key_last($computedLines);
+
+                    continue;
+                }
+
                 $rawAmount = match ($calcType) {
-                    'percentage_basic', 'percentage_gross' => $contractBasic * ($rate / 100.0),
+                    'percentage_basic' => $contractBasic * ($rate / 100.0),
                     'rate_x_qty' => $rate * $normalized['quantity'],
                     default => $rate,
                 };
@@ -231,14 +251,31 @@ class PayrollCalculatorService
                 $amount = round(max(0.0, $isProRata ? $rawAmount * $proRataFactor : $rawAmount), 2);
                 $normalized['amount'] = $amount;
                 $computedLines[] = $normalized;
+            }
 
-                if (! $isTaxable) {
+            if ($deferredGrossLines !== []) {
+                $baseGross = $effectiveBasic + $overtimePay;
+                foreach ($computedLines as $index => $computed) {
+                    if (! in_array($index, $deferredGrossLines, true)) {
+                        $baseGross += $computed['amount'];
+                    }
+                }
+                foreach ($deferredGrossLines as $index) {
+                    $line = $computedLines[$index];
+                    $rawAmount = $baseGross * ($line['rate'] / 100.0);
+                    $computedLines[$index]['amount'] = round(max(0.0, $line['is_pro_rata'] ? $rawAmount * $proRataFactor : $rawAmount), 2);
+                }
+            }
+
+            foreach ($computedLines as $computed) {
+                $amount = $computed['amount'];
+                if (! $computed['is_taxable']) {
                     $nonTaxable += $amount;
-                } elseif ($code === 'HOUSING') {
+                } elseif ($computed['code'] === 'HOUSING') {
                     $housing += $amount;
-                } elseif ($code === 'TRANSPORT') {
+                } elseif ($computed['code'] === 'TRANSPORT') {
                     $transport += $amount;
-                } elseif ($code === 'BONUS') {
+                } elseif ($computed['code'] === 'BONUS') {
                     $bonus += $amount;
                 } else {
                     $otherTaxable += $amount;
@@ -262,20 +299,22 @@ class PayrollCalculatorService
         $taxablePay = round($effectiveBasic + $overtimePay + $housing + $transport + $otherTaxable + $bonus, 2);
         $grossPay = round($taxablePay + $nonTaxable, 2);
 
-        // 1. ZRA Progressive PAYE on taxable emoluments
-        $paye = $this->calculatePaye($taxablePay, $rules->paye_bands ?? []);
+        // 1. ZRA Progressive PAYE on taxable emoluments. With earlier runs this month, PAYE is the tax on
+        //    the month's combined taxable pay less the PAYE those runs already deducted (cumulative).
+        $paye = round(max(0.0,
+            $this->calculatePaye($taxablePay + $prior['taxable_pay'], $rules->paye_bands ?? []) - $prior['paye']
+        ), 2);
 
-        // 2. NAPSA (5% employee + 5% employer, capped at statutory ceiling)
+        // 2. NAPSA (5% employee + 5% employer, capped at statutory ceiling for the month as a whole)
         $napsaBaseAmount = $rules->napsa_base === 'basic' ? $effectiveBasic : $grossPay;
-        $insurableEarnings = min($napsaBaseAmount, (float) $rules->napsa_insurable_ceiling);
-        $napsaEmployee = round(
-            min($insurableEarnings * (float) $rules->napsa_employee_rate, (float) $rules->napsa_max_employee_contribution),
-            2
-        );
-        $napsaEmployer = round(
-            min($insurableEarnings * (float) $rules->napsa_employer_rate, (float) $rules->napsa_max_employee_contribution),
-            2
-        );
+        $insurableEarnings = max(0.0, min($napsaBaseAmount, (float) $rules->napsa_insurable_ceiling - $prior['napsa_insurable']));
+        $napsaMax = (float) $rules->napsa_max_employee_contribution;
+        $napsaEmployee = round(max(0.0,
+            min($insurableEarnings * (float) $rules->napsa_employee_rate, $napsaMax - $prior['napsa_employee'])
+        ), 2);
+        $napsaEmployer = round(max(0.0,
+            min($insurableEarnings * (float) $rules->napsa_employer_rate, $napsaMax - $prior['napsa_employer'])
+        ), 2);
 
         // 3. NHIMA (1% employee + 1% employer on basic salary, no ceiling)
         $nhimaBaseAmount = $rules->nhima_base === 'gross' ? $grossPay : $effectiveBasic;
@@ -287,7 +326,7 @@ class PayrollCalculatorService
         $wcfcbEmployer = round($grossPay * (float) $company->wcfcb_rate, 2);
 
         // 5. Gratuity accrual (fixed-term contracts under Employment Code Act)
-        $gratuityAccrual = ($contract->contract_type === 'fixed_term' && (float) $contract->gratuity_rate > 0)
+        $gratuityAccrual = (! $excludeBasic && $contract->contract_type === 'fixed_term' && (float) $contract->gratuity_rate > 0)
             ? round($effectiveBasic * (float) $contract->gratuity_rate, 2)
             : 0.0;
 
@@ -350,6 +389,7 @@ class PayrollCalculatorService
             'sdl_employer' => $sdlEmployer,
             'wcfcb_employer' => $wcfcbEmployer,
             'gratuity_accrual' => $gratuityAccrual,
+            'napsa_insurable' => round($insurableEarnings, 2),
             'voluntary_deductions' => array_values($voluntaryDeductions),
             'voluntary_deductions_total' => $voluntaryTotal,
             'total_deductions' => $totalDeductions,

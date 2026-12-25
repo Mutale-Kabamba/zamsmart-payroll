@@ -16,7 +16,7 @@ class DashboardController extends Controller
 {
     public function index(): View|RedirectResponse
     {
-        if (! Auth::user()->isAdmin()) {
+        if (! Auth::user()->isEmployerStaff()) {
             return redirect()->route('portal.index');
         }
 
@@ -32,7 +32,10 @@ class DashboardController extends Controller
 
         $estimatedMonthlyBasic = $activeEmployees->sum(fn ($e) => (float) ($e->activeContract?->basic_salary ?? 0));
 
+        $todos = $this->todos();
+
         return view('admin.dashboard', compact(
+            'todos',
             'company',
             'activeEmployees',
             'latestRun',
@@ -42,5 +45,44 @@ class DashboardController extends Controller
             'activeRules',
             'estimatedMonthlyBasic',
         ));
+    }
+
+    /** @return array<int, array{label: string, url: string, tone: string}> things waiting on the employer */
+    private function todos(): array
+    {
+        $todos = [];
+        $add = function (int $count, string $one, string $many, string $url, string $tone = 'amber') use (&$todos) {
+            if ($count > 0) {
+                $todos[] = ['label' => $count.' '.($count === 1 ? $one : $many), 'url' => $url, 'tone' => $tone];
+            }
+        };
+
+        $add(\App\Models\LeaveRequest::where('status', 'pending')->count(), 'leave request to decide', 'leave requests to decide', route('leave.index', ['status' => 'pending']));
+        $add(\App\Models\EmployeeLoan::where('status', 'pending')->count(), 'loan or advance to approve', 'loans or advances to approve', route('loans.index'));
+        $add(\App\Models\BankDetailChange::where('status', 'pending')->count(), 'payment details change to approve', 'payment details changes to approve', route('bank-changes.index'));
+
+        $contracts = \App\Models\ContractDocument::query();
+        $add((clone $contracts)->where('status', 'declined')->where('updated_at', '>=', now()->subDays(30))->count(),
+            'contract an employee asked to change', 'contracts employees asked to change', route('employees.index'), 'rose');
+        $overdue = (clone $contracts)->where('status', 'accepted')->whereNull('commissioner_notified_at')->whereNotNull('commissioner_notice_due')->get();
+        foreach ($overdue->sortBy('commissioner_notice_due') as $doc) {
+            $late = $doc->commissioner_notice_due->isPast();
+            $todos[] = [
+                'label' => "Tell the Labour Commissioner about {$doc->get('employee.full_name')}'s contract ".($late ? '(overdue since ' : 'by ').$doc->commissioner_notice_due->format('d M').($late ? ')' : ''),
+                'url' => route('contracts.edit', $doc),
+                'tone' => $late ? 'rose' : 'amber',
+            ];
+        }
+        foreach (app(\App\Services\ComplianceService::class)->needingAttention() as $row) {
+            $todos[] = [
+                'label' => "{$row['label']} for {$row['period_label']}: K".number_format($row['amount'], 2).($row['status'] === 'overdue' ? ' — overdue since ' : ' — due ').$row['due']->format('d M'),
+                'url' => route('compliance.index'),
+                'tone' => $row['status'] === 'overdue' ? 'rose' : 'amber',
+            ];
+        }
+        $add((clone $contracts)->where('status', 'sent')->where('sent_at', '<=', now()->subDays(7))->count(),
+            'contract unsigned for over a week', 'contracts unsigned for over a week', route('employees.index'), 'slate');
+
+        return $todos;
     }
 }

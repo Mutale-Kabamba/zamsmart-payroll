@@ -2,6 +2,7 @@
 
 namespace App\Services\Payroll;
 
+use App\Services\LoanService;
 use App\Support\Tenant;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
@@ -9,6 +10,8 @@ use App\Models\LeaveRequest;
 use App\Models\PayComponent;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
+use App\Models\PayrollRunRevision;
+use App\Models\ActivityLog;
 use App\Models\StatutoryRuleVersion;
 use App\Models\User;
 use Carbon\Carbon;
@@ -20,12 +23,23 @@ class PayrollRunService
     public function __construct(
         private readonly PayrollCalculatorService $calculator,
         private readonly AnomalyDetectionService $anomalyDetector,
+        private readonly LoanService $loans,
     ) {}
 
-    public function createDraftRun(string $period, ?string $payDate = null, ?string $notes = null): PayrollRun
+    /**
+     * @param  string  $runType  regular | supplementary | bonus | final_settlement
+     * @param  array<int, int>|null  $employeeIds  off-cycle runs: who to include (null = all active)
+     */
+    public function createDraftRun(string $period, ?string $payDate = null, ?string $notes = null, string $runType = 'regular', ?string $label = null, ?array $employeeIds = null, ?float $exchangeRate = null): PayrollRun
     {
-        return DB::transaction(function () use ($period, $payDate, $notes) {
+        if (! array_key_exists($runType, PayrollRun::RUN_TYPES)) {
+            throw new RuntimeException('Unknown payroll run type.');
+        }
+
+        return DB::transaction(function () use ($period, $payDate, $notes, $runType, $label, $employeeIds, $exchangeRate) {
             PayComponent::ensureDefaultsSeeded();
+            $offCycle = $runType !== 'regular';
+            $sequence = $this->nextSequence($period, $offCycle);
 
             $periodStart = Carbon::createFromFormat('Y-m', $period)->startOfMonth();
             $periodEnd = $periodStart->copy()->endOfMonth();
@@ -42,39 +56,71 @@ class PayrollRunService
 
             $run = PayrollRun::create([
                 'period' => $period,
+                'run_type' => $runType,
+                'sequence' => $sequence,
+                'label' => $offCycle ? ($label ?: null) : null,
                 'pay_date' => $resolvedPayDate->toDateString(),
                 'statutory_rule_version_id' => $rules->id,
                 'status' => 'draft',
+                'created_by' => auth()->id(),
                 'notes' => $notes,
+                'exchange_rate' => $exchangeRate > 0 ? round($exchangeRate, 4) : null,
             ]);
 
             $employees = Employee::query()
                 ->where('status', 'active')
-                ->with('activeContract')
+                ->when($offCycle && $employeeIds !== null, fn ($q) => $q->whereIn('id', $employeeIds))
+                ->with('activeContract', 'workSchedule')
                 ->orderBy('staff_no')
                 ->get();
+
+            if ($offCycle && $employees->isEmpty()) {
+                throw new RuntimeException('Choose at least one active employee for this run.');
+            }
+            if (! $run->exchange_rate && $employees->contains(fn ($e) => $e->activeContract?->isForeign())) {
+                throw new RuntimeException('Some contracts are in US dollars: enter the exchange rate (kwacha per 1 USD) for this run.');
+            }
 
             foreach ($employees as $employee) {
                 if (! $employee->activeContract) {
                     continue;
                 }
 
-                // Auto-pull approved unpaid leave days falling in this payroll month
-                $unpaidLeaveDays = (float) LeaveRequest::query()
-                    ->where('employee_id', $employee->id)
-                    ->where('status', 'approved')
-                    ->where('is_paid', false)
-                    ->whereDate('start_date', '<=', $periodEnd)
-                    ->whereDate('end_date', '>=', $periodStart)
-                    ->sum('days');
+                // USD contracts are calculated in kwacha at the run's exchange rate.
+                $contract = $employee->activeContract->forRun($run);
+                $currency = $employee->activeContract->currency ?? 'ZMW';
 
-                $defaultLines = $this->calculator->buildDefaultLines($employee->activeContract);
+                // Off-cycle: start empty (no basic, allowances or loans); HR adds the bonus / arrears lines.
+                if ($offCycle) {
+                    $calculated = $this->calculator->calculate($contract, $rules, $company, [
+                        ...$this->offCycleInputs($run, $employee->id),
+                        'lines' => [],
+                    ]);
+                    unset($calculated['computed_lines']);
+                    PayrollItem::create(array_merge($calculated, ['payroll_run_id' => $run->id, 'employee_id' => $employee->id, 'currency' => $currency]));
+
+                    continue;
+                }
+
+                // Auto-pull approved unpaid leave days falling in this payroll month
+                // (only the working days inside this month, so leave spanning two months is split correctly)
+                $unpaidLeaveDays = $this->unpaidLeaveDaysFor($employee->id, $periodStart, $periodEnd);
+                // Day rate for unpaid days: the month's working days on their schedule (paid holidays included).
+                $schedule = $employee->schedule();
+                $workingDays = $schedule ? max(1.0, $schedule->workingDaysBetween($periodStart, $periodEnd, (int) $employee->schedule_offset, countHolidays: true)) : 22.0;
+
+                // Contract lines plus this month's loan / salary advance instalments.
+                $defaultLines = [
+                    ...$this->calculator->buildDefaultLines($contract),
+                    ...$this->loans->payrollLines($employee, $period),
+                ];
 
                 $calculated = $this->calculator->calculate(
-                    $employee->activeContract,
+                    $contract,
                     $rules,
                     $company,
                     [
+                        'working_days_in_month' => $workingDays,
                         'unpaid_leave_days' => $unpaidLeaveDays,
                         'lines' => $defaultLines,
                     ]
@@ -86,6 +132,7 @@ class PayrollRunService
                 $payrollItem = PayrollItem::create(array_merge($calculated, [
                     'payroll_run_id' => $run->id,
                     'employee_id' => $employee->id,
+                    'currency' => $currency,
                 ]));
 
                 if (! empty($computedLines)) {
@@ -110,11 +157,11 @@ class PayrollRunService
     {
         $run = $item->payrollRun()->with('statutoryRuleVersion')->firstOrFail();
         $employee = $item->employee()->with('activeContract')->firstOrFail();
-        $contract = $employee->activeContract;
+        $contract = $employee->activeContract->forRun($run);
         $rules = $run->statutoryRuleVersion;
         $company = $run->company;
 
-        $calculated = $this->calculator->calculate($contract, $rules, $company, $inputs);
+        $calculated = $this->calculator->calculate($contract, $rules, $company, [...$inputs, ...$this->offCycleInputs($run, $employee->id)]);
 
         $hourlyRate = round((float) $contract->basic_salary / max(1.0, (float) $rules->standard_monthly_hours), 2);
         $voluntaryRatio = $calculated['gross_pay'] > 0
@@ -153,6 +200,61 @@ class PayrollRunService
      *
      * @param  array<string, mixed>  $inputs
      */
+    /**
+     * Set a draft run's USD exchange rate and recalculate USD payslips: contract lines are rebuilt
+     * at the new rate; one-off lines (entered in kwacha) and loan instalments stay as they are.
+     */
+    public function setExchangeRate(PayrollRun $run, float $rate): int
+    {
+        if ($run->isLocked()) {
+            throw new RuntimeException('The exchange rate of an approved run cannot change. Reopen it first.');
+        }
+
+        return DB::transaction(function () use ($run, $rate) {
+            $run->update(['exchange_rate' => round($rate, 4)]);
+            $count = 0;
+            foreach ($run->items()->with('employee.activeContract', 'lines')->get() as $item) {
+                $contract = $item->employee->activeContract;
+                if (! $contract?->isForeign()) {
+                    continue;
+                }
+                $kept = $item->lines->where('source', '!=', 'contract')->map(fn ($l) => $l->only([
+                    'pay_component_id', 'category', 'code', 'name', 'calculation_type', 'rate', 'quantity',
+                    'is_taxable', 'is_pro_rata', 'consent_signed', 'source', 'save_to_contract', 'notes',
+                ]))->values()->all();
+                $this->updateItem($item, [
+                    'working_days_in_month' => $item->working_days_in_month,
+                    'unpaid_leave_days' => (float) $item->unpaid_leave_days,
+                    'overtime_normal_hours' => (float) $item->overtime_normal_hours,
+                    'overtime_holiday_hours' => (float) $item->overtime_holiday_hours,
+                    'lines' => $run->isOffCycle() ? $kept : [...$this->calculator->buildDefaultLines($contract->forRun($run->fresh())), ...$kept],
+                ]);
+                $count++;
+            }
+
+            return $count;
+        });
+    }
+
+    /** Approved unpaid leave working days inside the period (leave spanning two months is split). */
+    public function unpaidLeaveDaysFor(int $employeeId, \Carbon\CarbonInterface $periodStart, \Carbon\CarbonInterface $periodEnd): float
+    {
+        $employee = Employee::find($employeeId);
+        $schedule = $employee?->schedule();
+        $offset = (int) $employee?->schedule_offset;
+
+        return (float) LeaveRequest::query()
+            ->where('employee_id', $employeeId)
+            ->where('status', 'approved')
+            ->where('is_paid', false)
+            ->whereDate('start_date', '<=', $periodEnd)
+            ->whereDate('end_date', '>=', $periodStart)
+            ->get()
+            ->sum(fn (LeaveRequest $leave) => $leave->half_day
+                ? (float) $leave->days
+                : \App\Support\LeaveCalendar::workingDays($leave->start_date->max($periodStart), $leave->end_date->min($periodEnd), false, $schedule, $offset));
+    }
+
     public function updateItem(PayrollItem $item, array $inputs): PayrollItem
     {
         $run = $item->payrollRun;
@@ -161,8 +263,13 @@ class PayrollRunService
         }
 
         return DB::transaction(function () use ($item, $run, $inputs) {
+            if (auth()->id()) {
+                $run->forceFill(['last_edited_by' => auth()->id(), 'last_edited_at' => now()])->save();
+            }
+
             $employee = $item->employee()->with('activeContract')->firstOrFail();
-            $contract = $employee->activeContract;
+            $contract = $employee->activeContract;          // saved to (contract currency)
+            $calcContract = $contract->forRun($run);        // calculated with (kwacha)
             $rules = $run->statutoryRuleVersion;
             $company = $run->company;
 
@@ -174,7 +281,7 @@ class PayrollRunService
                         'rate', 'quantity', 'is_taxable', 'is_pro_rata', 'consent_signed',
                         'source', 'save_to_contract', 'notes',
                     ]))->all()
-                    : $this->calculator->buildDefaultLines($contract);
+                    : ($run->isOffCycle() ? [] : $this->calculator->buildDefaultLines($calcContract));
 
                 $bonusAmount = (float) ($inputs['bonus'] ?? 0);
                 $existingLines = array_values(array_filter(
@@ -203,19 +310,21 @@ class PayrollRunService
                 $inputs['lines'] = $existingLines;
             }
 
-            $calculated = $this->calculator->calculate($contract, $rules, $company, $inputs);
+            $calculated = $this->calculator->calculate($calcContract, $rules, $company, [...$inputs, ...$this->offCycleInputs($run, $employee->id)]);
             $computedLines = $calculated['computed_lines'] ?? [];
             unset($calculated['computed_lines']);
 
-            $item->update($calculated);
+            $item->update([...$calculated, 'currency' => $contract->currency ?? 'ZMW']);
 
             $item->lines()->delete();
             if (! empty($computedLines)) {
                 $item->lines()->createMany($computedLines);
             }
 
-            // Optionally sync flagged lines back to the employee's active recurring contract
-            $this->syncLinesToContract($contract, $computedLines);
+            // Optionally sync flagged lines back to the employee's active recurring contract (in its own currency)
+            $this->syncLinesToContract($contract, $contract->isForeign()
+                ? EmployeeContract::convertLines($computedLines, 1 / (float) $run->exchange_rate)
+                : $computedLines);
 
             $this->refreshTotals($run);
             $this->anomalyDetector->scan($run);
@@ -380,6 +489,32 @@ class PayrollRunService
         ]);
     }
 
+    /**
+     * Maker-checker: when the employer has dual approval on and another admin exists, the person who
+     * prepared or last changed the run cannot approve it. A single-admin employer can still approve alone.
+     */
+    public function selfApprovalBlockReason(PayrollRun $run, User $approver): ?string
+    {
+        $company = $run->company;
+        if (! $company?->require_dual_approval) {
+            return null;
+        }
+
+        $preparedBy = array_filter([$run->created_by, $run->last_edited_by]);
+        if (! in_array($approver->id, $preparedBy, true)) {
+            return null;
+        }
+
+        $otherApprovers = User::query()
+            ->staffOf($company->id, User::ROLE_ADMIN)
+            ->whereKeyNot($approver->id)
+            ->exists();
+
+        return $otherApprovers
+            ? 'Dual approval is on: you prepared or last changed this payroll, so another admin must approve it.'
+            : null;
+    }
+
     public function approveRun(PayrollRun $run, User $approver): PayrollRun
     {
         if ($run->isLocked()) {
@@ -395,20 +530,40 @@ class PayrollRunService
             throw new RuntimeException("Cannot approve payroll: {$unresolvedBlockers} unresolved blocker alert(s) must be resolved first.");
         }
 
+        if ($reason = $this->selfApprovalBlockReason($run, $approver)) {
+            throw new RuntimeException($reason);
+        }
+
         return DB::transaction(function () use ($run, $approver) {
+            // Off-cycle runs: drop payslips nobody added anything to, so no K0 payslips go out.
+            if ($run->isOffCycle()) {
+                $empty = $run->items()->where('gross_pay', 0)->where('total_deductions', 0)->get();
+                foreach ($empty as $item) {
+                    $item->lines()->delete();
+                    $item->delete();
+                }
+                if ($run->items()->doesntExist()) {
+                    throw new RuntimeException('Add an amount to at least one payslip before approving this run.');
+                }
+                $this->refreshTotals($run);
+            }
+
             $run->load(['items.employee.activeContract', 'items.lines', 'statutoryRuleVersion']);
             $company = $run->company;
-            $leaveAccrual = (float) $run->statutoryRuleVersion->annual_leave_days_per_month;
+            // Statutory annual leave (min 2 days/month under the Employment Code Act) accrues once a month,
+            // on the regular run only. Stored so a reopen can reverse exactly what was added.
+            $leaveAccrual = $run->isOffCycle() ? 0.0 : (float) $run->statutoryRuleVersion->annual_leave_days_per_month;
 
             foreach ($run->items as $item) {
                 $employee = $item->employee;
 
-                // Accrue statutory annual leave (min 2 days/month under Employment Code Act)
-                $employee->increment('annual_leave_balance', $leaveAccrual);
-                $employee->refresh();
+                if ($leaveAccrual > 0) {
+                    app(\App\Services\LeaveService::class)->accrue($employee, $leaveAccrual, $run, $approver);
+                }
 
                 // Freeze immutable payslip snapshot
                 $item->update([
+                    'verification_code' => $item->verification_code ?: PayrollItem::newVerificationCode(),
                     'snapshot' => [
                         'company' => $company->only(['name', 'tpin', 'napsa_employer_no', 'nhima_employer_no', 'address', 'email', 'phone']),
                         'employee' => $employee->only(['staff_no', 'full_name', 'nrc_number', 'tpin', 'napsa_ssn', 'nhima_number', 'job_title', 'department', 'bank_name', 'bank_account_no', 'annual_leave_balance']),
@@ -422,13 +577,193 @@ class PayrollRunService
                 ]);
             }
 
+            $this->loans->recordPayrollRepayments($run, $approver);
+
             $run->update([
                 'status' => 'approved',
                 'approved_by' => $approver->id,
                 'approved_at' => now(),
+                'leave_accrued_days' => $leaveAccrual,
             ]);
 
             return $run->fresh();
         });
+    }
+
+    /**
+     * Regular runs are sequence 0 (one per month). An off-cycle run follows the month's approved regular
+     * run, and only one run per month may be open at a time, so "already taxed this month" cannot change
+     * under a draft.
+     */
+    private function nextSequence(string $period, bool $offCycle): int
+    {
+        $runs = PayrollRun::where('period', $period)->get(['id', 'run_type', 'sequence', 'status']);
+        $regular = $runs->firstWhere('sequence', 0);
+
+        if (! $offCycle) {
+            if ($regular) {
+                throw new RuntimeException("A regular payroll run for {$period} already exists. Use an off-cycle run for extra payments.");
+            }
+
+            return 0;
+        }
+
+        if (! $regular || ! $regular->isLocked()) {
+            throw new RuntimeException("Approve the regular {$period} payroll before adding an off-cycle run, so tax for the month is worked out correctly.");
+        }
+        if ($runs->contains(fn (PayrollRun $r) => ! $r->isLocked())) {
+            throw new RuntimeException("Another {$period} run is still a draft. Approve or delete it first.");
+        }
+
+        return (int) $runs->max('sequence') + 1;
+    }
+
+    /**
+     * Extra calculator inputs for an off-cycle run: no basic, and the month-to-date amounts from this
+     * employee's earlier locked runs so PAYE and NAPSA are cumulative for the month.
+     *
+     * @return array<string, mixed>
+     */
+    private function offCycleInputs(PayrollRun $run, int $employeeId): array
+    {
+        if (! $run->isOffCycle()) {
+            return [];
+        }
+
+        $earlier = PayrollItem::query()
+            ->where('employee_id', $employeeId)
+            ->whereHas('payrollRun', fn ($q) => $q->where('period', $run->period)
+                ->where('sequence', '<', $run->sequence)
+                ->whereIn('status', ['approved', 'paid']))
+            ->get(['taxable_pay', 'paye', 'napsa_employee', 'napsa_employer', 'napsa_insurable', 'basic_salary', 'gross_pay']);
+
+        $rules = $run->statutoryRuleVersion;
+        // Rows saved before napsa_insurable existed: rebuild it from what NAPSA was charged on.
+        $insurable = $earlier->sum(fn (PayrollItem $i) => (float) $i->napsa_insurable > 0
+            ? (float) $i->napsa_insurable
+            : min((float) $rules->napsa_insurable_ceiling, (float) ($rules->napsa_base === 'basic' ? $i->basic_salary : $i->gross_pay)));
+
+        return [
+            'exclude_basic' => true,
+            'prior' => [
+                'taxable_pay' => (float) $earlier->sum('taxable_pay'),
+                'paye' => (float) $earlier->sum('paye'),
+                'napsa_employee' => (float) $earlier->sum('napsa_employee'),
+                'napsa_employer' => (float) $earlier->sum('napsa_employer'),
+                'napsa_insurable' => $insurable,
+            ],
+        ];
+    }
+
+    /**
+     * Unlock an approved (not yet paid) run for correction. The run as it stood is kept as a revision;
+     * leave accrual and loan repayments are reversed and verification codes stop working until it is
+     * approved again.
+     */
+    public function reopenRun(PayrollRun $run, User $by, string $reason): PayrollRun
+    {
+        if ($run->status !== 'approved') {
+            throw new RuntimeException($run->status === 'paid'
+                ? 'A paid payroll cannot be reopened. Use a supplementary run to correct it.'
+                : 'Only an approved payroll can be reopened.');
+        }
+
+        $later = PayrollRun::where('period', $run->period)->where('sequence', '>', $run->sequence)->exists();
+        if ($later) {
+            throw new RuntimeException('A later run exists for this month. Reopen or delete the latest run first.');
+        }
+
+        return DB::transaction(function () use ($run, $by, $reason) {
+            $run->load(['items.employee', 'items.lines']);
+            $revision = (int) $run->revision + 1;
+
+            PayrollRunRevision::create([
+                'company_profile_id' => $run->company_profile_id,
+                'payroll_run_id' => $run->id,
+                'revision' => $revision,
+                'reason' => $reason,
+                'totals' => $run->only([
+                    'total_gross', 'total_paye', 'total_napsa_employee', 'total_napsa_employer', 'total_nhima_employee',
+                    'total_nhima_employer', 'total_sdl', 'total_wcfcb', 'total_deductions', 'total_net', 'total_employer_cost',
+                    'approved_by', 'approved_at',
+                ]),
+                'items' => $run->items->map(fn (PayrollItem $i) => [
+                    'employee_id' => $i->employee_id,
+                    'name' => $i->employee?->full_name,
+                    'gross_pay' => $i->gross_pay,
+                    'paye' => $i->paye,
+                    'net_pay' => $i->net_pay,
+                    'verification_code' => $i->verification_code,
+                    'lines' => $i->lines->map->only(['category', 'code', 'name', 'amount'])->all(),
+                ])->all(),
+                'reopened_by' => $by->id,
+            ]);
+
+            $accrued = (float) ($run->leave_accrued_days ?? ($run->isOffCycle() ? 0 : $run->statutoryRuleVersion->annual_leave_days_per_month));
+            foreach ($run->items as $item) {
+                if ($accrued > 0 && $item->employee) {
+                    app(\App\Services\LeaveService::class)->accrue($item->employee, $accrued, $run, $by, reverse: true);
+                }
+                $item->update(['verification_code' => null, 'snapshot' => null, 'pdf_path' => null]);
+            }
+
+            $this->loans->reversePayrollRepayments($run, $by);
+
+            $run->update([
+                'status' => 'draft',
+                'approved_by' => null,
+                'approved_at' => null,
+                'leave_accrued_days' => null,
+                'revision' => $revision,
+                'last_edited_by' => $by->id,
+                'last_edited_at' => now(),
+            ]);
+
+            ActivityLog::record('payroll', "Reopened payroll {$run->displayName()}: {$reason}", route('payroll.show', $run));
+
+            return $run->fresh();
+        });
+    }
+
+    /**
+     * Back pay for a salary increase dated earlier: for each locked regular payslip since the effective
+     * month, the difference between the current basic (same pro-rata) and the basic actually paid.
+     *
+     * @return array{amount: float, months: array<int, array{period: string, paid: float, due: float, difference: float}>}
+     */
+    public function backPayFor(PayrollItem $item, string $effectivePeriod): array
+    {
+        $run = $item->payrollRun;
+        $contract = $item->employee->activeContract?->forRun($run);
+        if (! $contract) {
+            throw new RuntimeException('This employee has no active contract.');
+        }
+        if ($effectivePeriod >= $run->period) {
+            throw new RuntimeException('The increase must date from before '.$run->period.'.');
+        }
+
+        $months = PayrollItem::query()
+            ->where('employee_id', $item->employee_id)
+            ->whereHas('payrollRun', fn ($q) => $q->where('sequence', 0)
+                ->where('period', '>=', $effectivePeriod)
+                ->where('period', '<', $run->period)
+                ->whereIn('status', ['approved', 'paid']))
+            ->with('payrollRun:id,period')
+            ->get()
+            ->sortBy(fn (PayrollItem $i) => $i->payrollRun->period)
+            ->map(function (PayrollItem $i) use ($contract) {
+                $due = round((float) $contract->basic_salary * (float) $i->pro_rata_factor, 2);
+
+                return [
+                    'period' => $i->payrollRun->period,
+                    'paid' => (float) $i->basic_salary,
+                    'due' => $due,
+                    'difference' => round(max(0.0, $due - (float) $i->basic_salary), 2),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return ['amount' => round(array_sum(array_column($months, 'difference')), 2), 'months' => $months];
     }
 }

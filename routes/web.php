@@ -8,9 +8,22 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailPreviewController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeImportController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\LeaveTypeController;
+use App\Http\Controllers\BankChangeController;
+use App\Http\Controllers\ContractDocumentController;
+use App\Http\Controllers\ContractorController;
+use App\Http\Controllers\ComplianceController;
+use App\Http\Controllers\SearchController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\PortalAttendanceController;
+use App\Http\Controllers\CompanySwitchController;
+use App\Http\Controllers\LoanController;
+use App\Http\Controllers\VerifyPayslipController;
+use App\Http\Controllers\WorkScheduleController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PayrollRunController;
 use App\Http\Controllers\Platform\DashboardController as PlatformDashboardController;
@@ -28,6 +41,7 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SetPasswordController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -49,6 +63,12 @@ Route::get('/publications', [PublicationController::class, 'index'])->name('publ
 Route::get('/publications/{publication}', [PublicationController::class, 'show'])->name('publications.show');
 Route::get('/publications/{publication}/cover', [PublicationController::class, 'cover'])->name('publications.cover');
 Route::get('/publications/{publication}/download', [PublicationController::class, 'download'])->name('publications.download')->middleware('throttle:30,1');
+
+// Public payslip verification (code / QR printed on every approved payslip)
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/verify', [VerifyPayslipController::class, 'form'])->name('payslips.verify.form');
+    Route::get('/verify/{code}', [VerifyPayslipController::class, 'show'])->where('code', '[A-Za-z0-9-]{1,24}')->name('payslips.verify');
+});
 
 // SEO, Sitemap & AI Discovery (LLMO)
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -172,13 +192,45 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     // Employee Self-Service Portal
     Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/', [EmployeePortalController::class, 'index'])->name('index');
-        Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->name('leave.store');
+        Route::get('/payslips', [EmployeePortalController::class, 'payslips'])->name('payslips');
+        Route::get('/leave', [EmployeePortalController::class, 'leave'])->name('leave');
+        Route::get('/documents', [EmployeePortalController::class, 'documents'])->name('documents');
+        Route::get('/requests', [EmployeePortalController::class, 'requests'])->name('requests');
+        Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->middleware('throttle:20,1')->name('leave.store');
+        Route::post('/leave/{leaveRequest}/cancel', [EmployeePortalController::class, 'cancelLeave'])->name('leave.cancel');
+        Route::get('/contracts/{contract}/pdf', [EmployeePortalController::class, 'contractPdf'])->name('contracts.pdf');
+        Route::post('/contracts/{contract}/accept', [EmployeePortalController::class, 'acceptContract'])->middleware('throttle:10,1')->name('contracts.accept');
+        Route::post('/contracts/{contract}/decline', [EmployeePortalController::class, 'declineContract'])->middleware('throttle:10,1')->name('contracts.decline');
+        Route::post('/payment-details', [EmployeePortalController::class, 'storeBankChange'])->middleware('throttle:5,1')->name('bank-change.store');
+        Route::post('/advances', [EmployeePortalController::class, 'storeAdvance'])->middleware('throttle:10,1')->name('advances.store');
         Route::post('/documents/{employeeDocument}/upload', [EmployeePortalController::class, 'uploadDocument'])->name('documents.upload');
         Route::get('/p9/{year?}', [EmployeePortalController::class, 'downloadP9'])->name('p9');
+        Route::middleware('can:use-attendance')->group(function () {
+            Route::post('/clock-in', [PortalAttendanceController::class, 'clockIn'])->middleware('throttle:10,1')->name('attendance.clock-in');
+            Route::post('/clock-out', [PortalAttendanceController::class, 'clockOut'])->middleware('throttle:10,1')->name('attendance.clock-out');
+            Route::post('/attendance/ping', [PortalAttendanceController::class, 'ping'])->middleware('throttle:30,1')->name('attendance.ping');
+            Route::post('/attendance/apologies', [PortalAttendanceController::class, 'storeApology'])->middleware('throttle:10,1')->name('attendance.apologies.store');
+            Route::post('/push/subscribe', [PortalAttendanceController::class, 'subscribePush'])->middleware('throttle:10,1')->name('push.subscribe');
+            Route::post('/push/unsubscribe', [PortalAttendanceController::class, 'unsubscribePush'])->middleware('throttle:10,1')->name('push.unsubscribe');
+            Route::post('/shift-swaps', [PortalAttendanceController::class, 'requestSwap'])->middleware('throttle:10,1')->name('swaps.store');
+            Route::post('/shift-swaps/{swap}/respond', [PortalAttendanceController::class, 'respondSwap'])->name('swaps.respond');
+        });
     });
 
     // HR / Admin routes
     Route::middleware('admin')->group(function () {
+        Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
+        Route::get('/companies', [CompanySwitchController::class, 'index'])->name('companies.index');
+        Route::post('/companies/{company}/switch', [CompanySwitchController::class, 'switch'])->middleware('throttle:30,1')->name('companies.switch');
+        Route::middleware('can:manage-people')->prefix('employees/import')->name('employees.import.')->group(function () {
+            Route::get('/', [EmployeeImportController::class, 'create'])->name('create');
+            Route::get('/template', [EmployeeImportController::class, 'template'])->name('template');
+            Route::post('/', [EmployeeImportController::class, 'store'])->middleware('throttle:20,1')->name('store');
+            Route::get('/{token}', [EmployeeImportController::class, 'review'])->name('review');
+            Route::post('/{token}/mapping', [EmployeeImportController::class, 'mapping'])->name('mapping');
+            Route::post('/{token}/commit', [EmployeeImportController::class, 'commit'])->name('commit');
+            Route::delete('/{token}', [EmployeeImportController::class, 'destroy'])->name('destroy');
+        });
         Route::resource('employees', EmployeeController::class)->except(['show', 'destroy']);
         Route::post('/employees/{employee}/resend-login', [EmployeeController::class, 'resendLogin'])->name('employees.resend-login')->middleware('throttle:6,1');
         Route::get('/employees/{employee}/documents', [EmployeeDocumentController::class, 'employeeIndex'])->name('employees.documents.index');
@@ -197,19 +249,105 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/payroll-items/{payrollItem}/preview', [PayrollRunController::class, 'previewItem'])->name('payroll.items.preview');
         Route::patch('/payroll-items/{payrollItem}', [PayrollRunController::class, 'updateItem'])->name('payroll.items.update');
         Route::post('/anomalies/{anomalyFlag}/resolve', [PayrollRunController::class, 'resolveAnomaly'])->name('anomalies.resolve');
-        Route::post('/payroll/{payrollRun}/approve', [PayrollRunController::class, 'approve'])->name('payroll.approve');
-        Route::post('/payroll/{payrollRun}/mark-paid', [PayrollRunController::class, 'markPaid'])->name('payroll.mark-paid');
+        Route::post('/payroll/{payrollRun}/approve', [PayrollRunController::class, 'approve'])->middleware('can:approve-payroll')->name('payroll.approve');
+        Route::post('/payroll/{payrollRun}/reopen', [PayrollRunController::class, 'reopen'])->middleware('can:approve-payroll')->name('payroll.reopen');
+        Route::delete('/payroll/{payrollRun}', [PayrollRunController::class, 'destroy'])->middleware('can:prepare-payroll')->name('payroll.destroy');
+        Route::post('/payroll-items/{payrollItem}/back-pay', [PayrollRunController::class, 'backPay'])->middleware('can:prepare-payroll')->name('payroll.items.back-pay');
+        Route::post('/payroll/{payrollRun}/mark-paid', [PayrollRunController::class, 'markPaid'])->middleware('can:approve-payroll')->name('payroll.mark-paid');
         Route::post('/payroll-items/{payrollItem}/email', [PayrollRunController::class, 'sendEmail'])->name('payroll.items.email');
         Route::post('/payroll/{payrollRun}/email-all', [PayrollRunController::class, 'sendAllEmails'])->name('payroll.email-all');
+        Route::get('/payroll/{payrollRun}/inputs-template', [PayrollRunController::class, 'inputsTemplate'])->middleware('can:prepare-payroll')->name('payroll.inputs.template');
+        Route::post('/payroll/{payrollRun}/inputs', [PayrollRunController::class, 'importInputs'])->middleware(['can:prepare-payroll', 'throttle:20,1'])->name('payroll.inputs.import');
+        Route::get('/payroll/{payrollRun}/email-status', [PayrollRunController::class, 'emailStatus'])->name('payroll.email-status');
         Route::get('/payroll-items/{payrollItem}/whatsapp', [PayrollRunController::class, 'openWhatsApp'])->name('payroll.items.whatsapp');
         Route::get('/payroll/{payrollRun}/export/{type}', [PayrollRunController::class, 'export'])->name('payroll.export');
+        Route::post('/payroll/{payrollRun}/exchange-rate', [PayrollRunController::class, 'exchangeRate'])->middleware('can:prepare-payroll')->name('payroll.exchange-rate');
+        Route::get('/payroll/{payrollRun}/payouts/{layout}', [PayrollRunController::class, 'payouts'])->middleware('can:export-payroll')->name('payroll.payouts');
 
         Route::get('/leave', [LeaveRequestController::class, 'index'])->name('leave.index');
         Route::post('/leave/{leaveRequest}/decide', [LeaveRequestController::class, 'decide'])->name('leave.decide');
+        Route::post('/leave', [LeaveRequestController::class, 'store'])->middleware('can:manage-people')->name('leave.record');
+        Route::post('/leave/{leaveRequest}/cancel', [LeaveRequestController::class, 'cancel'])->middleware('can:manage-people')->name('leave.cancel');
+        Route::get('/leave/employees/{employee}', [LeaveRequestController::class, 'ledger'])->middleware('can:manage-people')->name('leave.ledger');
+        Route::middleware('can:manage-settings')->prefix('settings/leave-types')->name('settings.leave-types.')->group(function () {
+            Route::get('/', [LeaveTypeController::class, 'index'])->name('index');
+            Route::post('/', [LeaveTypeController::class, 'store'])->name('store');
+            Route::put('/{leaveType}', [LeaveTypeController::class, 'update'])->name('update');
+        });
+        Route::prefix('settings/working-hours')->name('settings.working-hours.')->group(function () {
+            Route::get('/', [WorkScheduleController::class, 'index'])->middleware('can:manage-people')->name('index');
+            Route::middleware('can:manage-settings')->group(function () {
+                Route::post('/presets', [WorkScheduleController::class, 'storePreset'])->name('presets.store');
+                Route::post('/shifts', [WorkScheduleController::class, 'storeShift'])->name('shifts.store');
+                Route::patch('/shifts/{shiftTemplate}', [WorkScheduleController::class, 'updateShift'])->name('shifts.update');
+                Route::put('/{workSchedule}', [WorkScheduleController::class, 'update'])->name('update');
+                Route::post('/{workSchedule}/employees', [WorkScheduleController::class, 'assign'])->name('assign');
+            });
+            Route::get('/{workSchedule}', [WorkScheduleController::class, 'edit'])->middleware('can:manage-people')->name('edit');
+        });
 
+        Route::middleware('can:manage-people')->group(function () {
+            Route::get('/employees/{employee}/contracts', [ContractDocumentController::class, 'index'])->name('employees.contracts.index');
+            Route::post('/employees/{employee}/contracts', [ContractDocumentController::class, 'store'])->name('employees.contracts.store');
+            Route::get('/contracts/{contract}', [ContractDocumentController::class, 'edit'])->name('contracts.edit');
+            Route::put('/contracts/{contract}', [ContractDocumentController::class, 'update'])->name('contracts.update');
+            Route::get('/contracts/{contract}/pdf', [ContractDocumentController::class, 'preview'])->name('contracts.pdf');
+            Route::post('/contracts/{contract}/void', [ContractDocumentController::class, 'void'])->name('contracts.void');
+            Route::post('/contracts/{contract}/notified', [ContractDocumentController::class, 'notified'])->name('contracts.notified');
+        });
+        Route::middleware(['can:manage-people', 'can:use-attendance'])->prefix('attendance')->name('attendance.')->group(function () {
+            Route::get('/', [AttendanceController::class, 'index'])->name('index');
+            Route::post('/records', [AttendanceController::class, 'correct'])->name('correct');
+            Route::get('/roster', [AttendanceController::class, 'roster'])->name('roster');
+            Route::post('/roster/generate', [AttendanceController::class, 'generate'])->name('roster.generate');
+            Route::post('/roster/publish', [AttendanceController::class, 'publish'])->name('roster.publish');
+            Route::post('/swaps/{swap}/decide', [AttendanceController::class, 'decideSwap'])->name('swaps.decide');
+            Route::get('/setup', [AttendanceController::class, 'setup'])->name('setup');
+            Route::patch('/settings', [AttendanceController::class, 'updateSettings'])->name('settings.update');
+            Route::get('/apologies', [AttendanceController::class, 'apologies'])->name('apologies.index');
+            Route::post('/apologies/{apology}/decide', [AttendanceController::class, 'decideApology'])->name('apologies.decide');
+            Route::post('/sites', [AttendanceController::class, 'storeSite'])->name('sites.store');
+            Route::patch('/sites/{site}', [AttendanceController::class, 'updateSite'])->name('sites.update');
+        });
+        Route::post('/payroll/{payrollRun}/attendance', [AttendanceController::class, 'pull'])->middleware(['can:prepare-payroll', 'can:use-attendance'])->name('payroll.attendance.pull');
+        Route::middleware('can:export-payroll')->prefix('returns')->name('compliance.')->group(function () {
+            Route::get('/', [ComplianceController::class, 'index'])->name('index');
+            Route::post('/', [ComplianceController::class, 'record'])->name('record');
+            Route::get('/{filing}/proof', [ComplianceController::class, 'proof'])->name('proof');
+        });
+        Route::middleware('can:prepare-payroll')->prefix('contractors')->name('contractors.')->group(function () {
+            Route::get('/', [ContractorController::class, 'index'])->name('index');
+            Route::post('/', [ContractorController::class, 'store'])->name('store');
+            Route::put('/{contractor}', [ContractorController::class, 'update'])->name('update');
+            Route::post('/payments', [ContractorController::class, 'storePayment'])->name('payments.store');
+            Route::post('/payments/{payment}/decide', [ContractorController::class, 'decide'])->middleware('can:approve-payroll')->name('payments.decide');
+            Route::delete('/payments/{payment}', [ContractorController::class, 'destroyPayment'])->name('payments.destroy');
+            Route::get('/export/{type}', [ContractorController::class, 'export'])->middleware('can:export-payroll')->name('export');
+        });
+        Route::middleware('can:manage-people')->prefix('bank-changes')->name('bank-changes.')->group(function () {
+            Route::get('/', [BankChangeController::class, 'index'])->name('index');
+            Route::post('/{change}/approve', [BankChangeController::class, 'approve'])->middleware('can:approve-bank-changes')->name('approve');
+            Route::post('/{change}/reject', [BankChangeController::class, 'reject'])->middleware('can:approve-bank-changes')->name('reject');
+        });
+        Route::middleware('can:manage-people')->prefix('loans')->name('loans.')->group(function () {
+            Route::get('/', [LoanController::class, 'index'])->name('index');
+            Route::post('/', [LoanController::class, 'store'])->name('store');
+            Route::post('/{loan}/approve', [LoanController::class, 'approve'])->middleware('can:approve-loans')->name('approve');
+            Route::post('/{loan}/reject', [LoanController::class, 'reject'])->middleware('can:approve-loans')->name('reject');
+            Route::post('/{loan}/payoff', [LoanController::class, 'payoff'])->name('payoff');
+            Route::post('/{loan}/cancel', [LoanController::class, 'cancel'])->name('cancel');
+        });
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-        Route::post('/settings/company', [SettingsController::class, 'updateCompany'])->name('settings.company.update');
-        Route::post('/settings/mail/test', [SettingsController::class, 'sendTestMail'])->name('settings.mail.test');
+        Route::middleware('can:manage-team')->prefix('settings/team')->name('settings.team.')->group(function () {
+            Route::get('/', [TeamController::class, 'index'])->name('index');
+            Route::post('/', [TeamController::class, 'store'])->name('store');
+            Route::patch('/{member}', [TeamController::class, 'update'])->name('update');
+            Route::post('/{member}/deactivate', [TeamController::class, 'deactivate'])->name('deactivate');
+            Route::post('/{member}/reactivate', [TeamController::class, 'reactivate'])->name('reactivate');
+            Route::post('/{member}/resend', [TeamController::class, 'resendInvite'])->middleware('throttle:6,1')->name('resend');
+        });
+        Route::post('/settings/company', [SettingsController::class, 'updateCompany'])->middleware('can:manage-settings')->name('settings.company.update');
+        Route::post('/settings/mail/test', [SettingsController::class, 'sendTestMail'])->middleware('can:manage-settings')->name('settings.mail.test');
         Route::get('/settings/mail/preview/{template}', [EmailPreviewController::class, 'show'])->name('settings.mail.preview');
         Route::post('/settings/components', [SettingsController::class, 'storeComponent'])->name('settings.components.store');
         Route::patch('/settings/components/{payComponent}/toggle', [SettingsController::class, 'toggleComponent'])->name('settings.components.toggle');

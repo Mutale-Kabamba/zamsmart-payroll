@@ -8,8 +8,11 @@
     "require": {
         "php": "^8.3",
         "barryvdh/laravel-dompdf": "^3.1",
+        "chillerlan/php-qrcode": "^6.0",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "minishlink/web-push": "^11.0",
+        "openspout/openspout": "^5.18",
         "resend/resend-laravel": "^1.7",
         "symfony/html-sanitizer": "^8.2"
     },

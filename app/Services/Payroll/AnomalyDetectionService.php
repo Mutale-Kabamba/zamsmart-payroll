@@ -3,6 +3,8 @@
 namespace App\Services\Payroll;
 
 use App\Models\AnomalyFlag;
+use App\Models\BankDetailChange;
+use App\Services\BankDetailChangeService;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
 use Carbon\Carbon;
@@ -28,6 +30,7 @@ class AnomalyDetectionService
             ->where('id', '!=', $run->id)
             ->whereIn('status', ['approved', 'paid'])
             ->where('period', '<', $run->period)
+            ->where('sequence', 0) // compare month to month, not against bonus / arrears runs
             ->orderByDesc('period')
             ->with('items')
             ->first();
@@ -36,6 +39,16 @@ class AnomalyDetectionService
             ? $previousRun->items->keyBy('employee_id')
             : collect();
 
+        $payDate = $run->pay_date ?? now();
+        $recentBankChanges = BankDetailChange::query()
+            ->where('status', 'approved')
+            ->whereBetween('decided_at', [$payDate->copy()->subDays(BankDetailChangeService::RECENT_DAYS)->startOfDay(), $payDate->copy()->endOfDay()])
+            ->get()
+            ->filter(fn (BankDetailChange $c) => $c->diff() !== [])
+            ->sortByDesc('decided_at')
+            ->unique('employee_id')
+            ->keyBy('employee_id');
+
         // Check for duplicate bank/mobile-money accounts across employees in this run
         $accountCounts = $run->items
             ->filter(fn (PayrollItem $item) => ! empty($item->employee->bank_account_no))
@@ -43,7 +56,16 @@ class AnomalyDetectionService
 
         foreach ($run->items as $item) {
             $employee = $item->employee;
-            $contract = $employee->activeContract;
+            try {
+                $contract = $employee->activeContract?->forRun($run); // minimum wage is compared in kwacha
+            } catch (\RuntimeException) {
+                $contract = $employee->activeContract;
+            }
+
+            // Off-cycle runs list everyone; a payslip with nothing on it is simply left out on approval.
+            if ($run->isOffCycle() && (float) $item->gross_pay == 0.0 && (float) $item->total_deductions == 0.0) {
+                continue;
+            }
 
             // 1. Blocker: Zero or negative net pay
             if ($item->net_pay <= 0) {
@@ -60,7 +82,7 @@ class AnomalyDetectionService
 
             // 2. Compliance: Statutory Minimum Wage check
             $minFloor = (float) ($minimumWages[$employee->job_category] ?? 0);
-            if ($contract && $minFloor > 0 && (float) $contract->basic_salary < $minFloor) {
+            if (! $run->isOffCycle() && $contract && $minFloor > 0 && (float) $contract->basic_salary < $minFloor) {
                 $this->recordFlag(
                     $run,
                     $item,
@@ -120,8 +142,22 @@ class AnomalyDetectionService
                 }
             }
 
+            // 5b. Payment details changed shortly before pay day (common payroll-fraud pattern)
+            $recentChange = $recentBankChanges->get($employee->id);
+            if ($recentChange) {
+                $this->recordFlag(
+                    $run,
+                    $item,
+                    'warning',
+                    'RECENT_BANK_CHANGE',
+                    'Payment Details Changed Recently',
+                    "{$employee->full_name}'s payment details were changed on {$recentChange->decided_at->format('d M Y')}. Confirm the new account with the employee before paying.",
+                    $previouslyResolved
+                );
+            }
+
             // 6. Smart Variance: >15% Net Pay jump/drop compared to prior approved run
-            $prevItem = $previousItemsByEmployee->get($employee->id);
+            $prevItem = $run->isOffCycle() ? null : $previousItemsByEmployee->get($employee->id);
             if ($prevItem && $prevItem->net_pay > 0) {
                 $diffPct = (($item->net_pay - $prevItem->net_pay) / $prevItem->net_pay) * 100;
                 if (abs($diffPct) >= 15.0) {

@@ -139,6 +139,12 @@
                 <td class="net-label">NET PAY (ZMW)</td>
                 <td class="net-value">ZMW {{ number_format($item->net_pay, 2) }}</td>
             </tr>
+            @if(($item->currency ?? 'ZMW') !== 'ZMW' && (float) $item->payrollRun->exchange_rate > 0)
+                <tr>
+                    <td class="net-label" style="font-size: 9px; font-weight: normal;">Contract in {{ $item->currency }} · rate K {{ number_format($item->payrollRun->exchange_rate, 4) }} = 1 {{ $item->currency }}</td>
+                    <td class="net-value" style="font-size: 11px;">≈ {{ $item->currency }} {{ number_format($item->net_pay / $item->payrollRun->exchange_rate, 2) }}</td>
+                </tr>
+            @endif
         </table>
     </div>
 
@@ -161,6 +167,32 @@
             <td class="num"><strong>{{ number_format($ytd['net_pay'], 2) }}</strong></td>
         </tr>
     </table>
+
+    @if(! empty($loanBalances))
+        <div class="section-title">Loans &amp; Advances</div>
+        <table class="grid">
+            <tr><th>Facility</th><th>Deducted this month</th><th>Balance remaining</th></tr>
+            @foreach($loanBalances as $row)
+                <tr>
+                    <td>{{ $row['label'] }}</td>
+                    <td class="num">{{ number_format($row['deducted'], 2) }}</td>
+                    <td class="num"><strong>{{ number_format($row['balance'], 2) }}</strong></td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
+    @if(! empty($verifyQr))
+        <table style="width: 100%; margin-top: 14px;">
+            <tr>
+                <td style="width: 90px; vertical-align: top;"><img src="{{ $verifyQr }}" style="width: 80px; height: 80px;" alt="Verify"></td>
+                <td style="vertical-align: middle; font-size: 9px; color: #475569;">
+                    <strong style="color: #05214f;">Verify this payslip:</strong> scan the code or visit {{ $verifyUrl }}<br>
+                    Verification code <strong style="font-size: 11px; color: #05214f; letter-spacing: 1px;">{{ $item->formattedVerificationCode() }}</strong>
+                </td>
+            </tr>
+        </table>
+    @endif
 
     <div class="footer">
         Generated in compliance with the Employment Code Act No. 3 of 2019 (Laws of Zambia). Rule Set: {{ $run->statutoryRuleVersion->name }}.

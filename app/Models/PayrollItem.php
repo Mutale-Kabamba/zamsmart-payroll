@@ -13,12 +13,39 @@ class PayrollItem extends Model
 
     protected $guarded = [];
 
+    /** No 0/O, 1/I/L, so a code read off paper is typed correctly. */
+    private const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+    public static function newVerificationCode(): string
+    {
+        do {
+            $code = '';
+            for ($i = 0; $i < 12; $i++) {
+                $code .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
+            }
+        } while (static::withoutGlobalScopes()->where('verification_code', $code)->exists());
+
+        return $code;
+    }
+
+    /** Accepts what people type: lower case, spaces or dashes. */
+    public static function normalizeVerificationCode(string $input): string
+    {
+        return substr(preg_replace('/[^A-Z0-9]/', '', strtoupper($input)), 0, 16);
+    }
+
+    /** ABCD-EFGH-JKMN for printing. */
+    public function formattedVerificationCode(): ?string
+    {
+        return $this->verification_code ? implode('-', str_split($this->verification_code, 4)) : null;
+    }
+
     protected function casts(): array
     {
         return [
             'basic_salary' => 'float',
             'pro_rata_factor' => 'float',
-            'working_days_in_month' => 'integer',
+            'working_days_in_month' => 'float',
             'unpaid_leave_days' => 'float',
             'overtime_normal_hours' => 'float',
             'overtime_holiday_hours' => 'float',
@@ -32,6 +59,7 @@ class PayrollItem extends Model
             'taxable_pay' => 'float',
             'paye' => 'float',
             'napsa_employee' => 'float',
+            'napsa_insurable' => 'float',
             'napsa_employer' => 'float',
             'nhima_employee' => 'float',
             'nhima_employer' => 'float',

@@ -19,10 +19,7 @@
                 'addressRegion' => 'Lusaka Province',
                 'addressCountry' => 'ZM',
             ],
-            'areaServed' => [
-                '@type' => 'Country',
-                'name' => 'Zambia',
-            ],
+            'areaServed' => \App\Support\ZambiaPlaces::schemaAreaServed(),
             'contactPoint' => [
                 '@type' => 'ContactPoint',
                 'contactType' => 'customer support',
@@ -49,10 +46,7 @@
             'url' => $seoSiteUrl,
             'description' => $seoDescription,
             'provider' => ['@id' => $seoSiteUrl.'#organization'],
-            'areaServed' => [
-                '@type' => 'Country',
-                'name' => 'Zambia',
-            ],
+            'areaServed' => \App\Support\ZambiaPlaces::schemaAreaServed(false),
             'currenciesAccepted' => 'ZMW',
             'featureList' => [
                 'Automated ZRA PAYE progressive tax calculation',
@@ -87,7 +81,7 @@
 <meta name="twitter:title" content="{{ $seoTitle }}">
 <meta name="twitter:description" content="{{ $seoDescription }}">
 
-{{-- Geographic / Local SEO (Lusaka, Zambia) --}}
+{{-- Geographic / Local SEO: head office in Lusaka, serving every province and district of Zambia --}}
 <meta name="geo.region" content="ZM-09">
 <meta name="geo.placename" content="Lusaka, Zambia">
 <meta name="geo.position" content="-15.4167;28.2833">

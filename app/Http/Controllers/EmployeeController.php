@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Validation\ValidationException;
+use App\Services\BankDetailChangeService;
 use App\Services\EmployerOnboardingService;
 use App\Support\Tenant;
 use Illuminate\Validation\Rule;
@@ -37,14 +38,18 @@ class EmployeeController extends Controller
         PayComponent::ensureDefaultsSeeded();
 
         return view('admin.employees.form', [
-            'employee' => new Employee(['status' => 'active', 'payment_method' => 'bank', 'job_category' => 'general']),
+            'employee' => new Employee(['status' => 'active', 'payment_method' => 'bank', 'job_category' => 'general', 'staff_no' => Employee::nextStaffNo()]),
             'contract' => new EmployeeContract(['contract_type' => 'permanent', 'gratuity_rate' => 0]),
             'payComponents' => PayComponent::active()->get(),
+            'schedules' => \App\Models\WorkSchedule::where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        if (blank($request->input('staff_no'))) {
+            $request->merge(['staff_no' => Employee::nextStaffNo()]);
+        }
         $data = $this->validateEmployee($request);
 
         DB::transaction(function () use ($data, $request) {
@@ -68,8 +73,10 @@ class EmployeeController extends Controller
                 'job_title' => $data['job_title'],
                 'department' => $data['department'] ?? null,
                 'job_category' => $data['job_category'],
+                ...$this->schedulePick($data),
                 'bank_name' => $data['bank_name'] ?? null,
                 'bank_branch' => $data['bank_branch'] ?? null,
+                'bank_sort_code' => $data['bank_sort_code'] ?? null,
                 'bank_account_no' => $data['bank_account_no'] ?? null,
                 'payment_method' => $data['payment_method'],
                 'hire_date' => $data['hire_date'],
@@ -78,6 +85,14 @@ class EmployeeController extends Controller
             ]);
 
             $this->saveContract($employee, $data);
+
+            if ((float) $employee->annual_leave_balance != 0.0) {
+                \App\Models\LeaveLedgerEntry::create([
+                    'company_profile_id' => $employee->company_profile_id, 'employee_id' => $employee->id, 'leave_type' => 'annual',
+                    'entry_type' => 'opening', 'days' => $employee->annual_leave_balance, 'balance_after' => $employee->annual_leave_balance,
+                    'note' => 'Balance brought forward', 'recorded_by' => Auth::id(),
+                ]);
+            }
 
             // Auto-assign all active required onboarding document prompts
             $this->documentService->assignRequiredDocuments($employee, Auth::user());
@@ -95,14 +110,16 @@ class EmployeeController extends Controller
             'employee' => $employee,
             'contract' => $employee->activeContract ?? new EmployeeContract(['contract_type' => 'permanent']),
             'payComponents' => PayComponent::active()->get(),
+            'schedules' => \App\Models\WorkSchedule::where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
     public function update(Request $request, Employee $employee): RedirectResponse
     {
         $data = $this->validateEmployee($request, $employee->id);
+        $bankChange = null;
 
-        DB::transaction(function () use ($data, $employee, $request) {
+        DB::transaction(function () use ($data, $employee, $request, &$bankChange) {
             if ($request->boolean('create_portal_account') && ! $employee->user_id && ! empty($data['email'])) {
                 $user = $this->portalUserFor($data);
                 $employee->user_id = $user->id;
@@ -121,19 +138,33 @@ class EmployeeController extends Controller
                 'job_title' => $data['job_title'],
                 'department' => $data['department'] ?? null,
                 'job_category' => $data['job_category'],
-                'bank_name' => $data['bank_name'] ?? null,
-                'bank_branch' => $data['bank_branch'] ?? null,
-                'bank_account_no' => $data['bank_account_no'] ?? null,
-                'payment_method' => $data['payment_method'],
+                ...$this->schedulePick($data),
                 'hire_date' => $data['hire_date'],
-                'annual_leave_balance' => $data['annual_leave_balance'] ?? $employee->annual_leave_balance,
                 'status' => $data['status'],
             ])->save();
 
+            if (isset($data['annual_leave_balance'])) {
+                app(\App\Services\LeaveService::class)->adjustAnnual($employee, (float) $data['annual_leave_balance'], $request->user());
+            }
+
             $this->saveContract($employee, $data);
+
+            // Where pay goes is changed only through the approval gate.
+            $bankChange = app(BankDetailChangeService::class)->propose($employee, [
+                'payment_method' => $data['payment_method'],
+                'bank_name' => $data['bank_name'] ?? null,
+                'bank_branch' => $data['bank_branch'] ?? null,
+                'bank_sort_code' => $data['bank_sort_code'] ?? null,
+                'bank_account_no' => $data['bank_account_no'] ?? null,
+            ], $request->user(), 'staff');
         });
 
-        return redirect()->route('employees.index')->with('success', 'Employee updated successfully.');
+        $message = 'Employee updated successfully.';
+        if ($bankChange?->status === 'pending') {
+            $message .= ' The new payment details are waiting for another admin to approve them; payroll uses the current details until then.';
+        }
+
+        return redirect()->route('employees.index')->with('success', $message);
     }
 
     private function saveContract(Employee $employee, array $data): void
@@ -217,6 +248,7 @@ class EmployeeController extends Controller
             ['employee_id' => $employee->id, 'is_active' => true],
             [
                 'contract_type' => $data['contract_type'],
+                'currency' => $data['currency'] ?? 'ZMW',
                 'basic_salary' => $basicSalary,
                 'housing_allowance' => $data['housing_allowance'] ?? 0,
                 'transport_allowance' => $data['transport_allowance'] ?? 0,
@@ -285,9 +317,18 @@ class EmployeeController extends Controller
         return $user;
     }
 
+    /** @return array{work_schedule_id: ?int, schedule_offset: int} */
+    private function schedulePick(array $data): array
+    {
+        $schedule = ($data['work_schedule_id'] ?? null) ? \App\Models\WorkSchedule::find($data['work_schedule_id']) : null;
+        $offset = $schedule?->isRotating() ? max(0, min($schedule->length(), (int) ($data['schedule_start_day'] ?? 1)) - 1) : 0;
+
+        return ['work_schedule_id' => $schedule?->id, 'schedule_offset' => $offset];
+    }
+
     private function validateEmployee(Request $request, ?int $ignoreId = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'staff_no' => ['required', 'string', 'max:32', Rule::unique('employees', 'staff_no')->where('company_profile_id', Tenant::id())->ignore($ignoreId)],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
@@ -300,14 +341,18 @@ class EmployeeController extends Controller
             'job_title' => ['required', 'string', 'max:100'],
             'department' => ['nullable', 'string', 'max:100'],
             'job_category' => ['required', 'in:domestic,general,shop,skilled,management'],
+            'work_schedule_id' => ['nullable', 'integer', Rule::exists('work_schedules', 'id')->where('company_profile_id', Tenant::id())],
+            'schedule_start_day' => ['nullable', 'integer', 'min:1', 'max:'.\App\Models\WorkSchedule::MAX_CYCLE],
             'bank_name' => ['nullable', 'string', 'max:100'],
             'bank_branch' => ['nullable', 'string', 'max:100'],
+            'bank_sort_code' => ['nullable', 'string', 'max:20', 'regex:/^[0-9 \-]*$/'],
             'bank_account_no' => ['nullable', 'string', 'max:60'],
             'payment_method' => ['required', 'in:bank,mobile_money,cash'],
             'hire_date' => ['required', 'date'],
             'annual_leave_balance' => ['nullable', 'numeric', 'min:0'],
             'status' => ['required', 'in:active,inactive,terminated'],
             'contract_type' => ['required', 'in:permanent,fixed_term,casual'],
+            'currency' => ['nullable', Rule::in(array_keys(\App\Models\EmployeeContract::CURRENCIES))],
             'basic_salary' => ['required', 'numeric', 'min:0'],
             'housing_allowance' => ['nullable', 'numeric', 'min:0'],
             'transport_allowance' => ['nullable', 'numeric', 'min:0'],
@@ -337,5 +382,15 @@ class EmployeeController extends Controller
             'recurring_deductions.*.quantity' => ['nullable', 'numeric', 'min:0'],
             'recurring_deductions.*.consent_signed' => ['nullable', 'boolean'],
         ]);
+
+        // Payment details must be usable for a payout file: Zambian mobile numbers that match the provider, sane bank accounts.
+        $data = \App\Support\PaymentDetails::normalize($data);
+        // Details can be added later (the payout panel flags anyone still missing them); what is entered must be usable.
+        if (filled($data['bank_account_no'] ?? null)
+            && $problems = \App\Support\PaymentDetails::problems($data['payment_method'], $data['bank_name'] ?? null, $data['bank_account_no'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['bank_account_no' => $problems]);
+        }
+
+        return $data;
     }
 }

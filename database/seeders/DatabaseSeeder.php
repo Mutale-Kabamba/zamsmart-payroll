@@ -61,6 +61,18 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        // HR / Accountant: prepares payroll; an admin approves it.
+        User::updateOrCreate(
+            ['email' => 'hr@zamsmart.co.zm'],
+            [
+                'name' => 'Chanda Mulenga',
+                'job_title' => 'HR & Payroll Officer',
+                'password' => Hash::make('password'),
+                'role' => User::ROLE_HR,
+                'company_profile_id' => $company->id,
+            ]
+        );
+
         // Demo employer waiting for verification (no operational data).
         $pending = CompanyProfile::updateOrCreate(
             ['name' => 'Kafue Valley Agro Supplies Ltd'],

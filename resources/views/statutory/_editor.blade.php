@@ -54,6 +54,23 @@
                     <label class="block text-xs font-semibold text-slate-700 mb-1">SDL Rate</label>
                     <input name="sdl_rate" type="number" step="0.001" value="{{ $activeRule->sdl_rate }}" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
                 </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">WHT on contractors (resident / non-resident)</label>
+                    <div class="flex gap-2">
+                        <input name="wht_rate" type="number" step="0.001" min="0" max="0.5" value="{{ $activeRule->wht_rate }}" class="w-1/2 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" aria-label="WHT resident">
+                        <input name="wht_rate_non_resident" type="number" step="0.001" min="0" max="0.5" value="{{ $activeRule->wht_rate_non_resident }}" class="w-1/2 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" aria-label="WHT non-resident">
+                    </div>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Returns due (day of the following month)</label>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach(config('zambia.filing_due_days') as $agency => $default)
+                            <label class="flex items-center gap-1 text-xs text-slate-600">{{ $agency }}
+                                <input name="filing_due_days[{{ $agency }}]" type="number" min="1" max="28" value="{{ ($activeRule->filing_due_days ?? [])[$agency] ?? $default }}" class="w-14 rounded-lg border border-slate-300 px-2 py-1 text-sm">
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
             </div>
             @php
                 $payeBandsUi = collect($activeRule->paye_bands ?? [])->map(fn ($b) => [

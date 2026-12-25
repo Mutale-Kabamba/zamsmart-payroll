@@ -6,6 +6,13 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'ZamSmart Payroll')</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#05214f">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ZamSmart">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -16,7 +23,7 @@
                 extend: {
                     fontFamily: { sans: ['"Titillium Web"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
                     colors: {
-                        navy: { 700: '#0a3d8f', 800: '#082f70', 900: '#05214f', 950: '#031634' },
+                        navy: { DEFAULT: '#05214f', 700: '#0a3d8f', 800: '#082f70', 900: '#05214f', 950: '#031634' },
                         accent: { DEFAULT: '#4aa8ff', light: '#7cc0ff' },
                         teal: {
                             50: '#eff7ff',
@@ -109,24 +116,35 @@
 <body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
     @php
         $user = auth()->user();
-        $navItems = $user->isAdmin()
+        $navItems = $user->isEmployerStaff()
             ? [
                 ['route' => 'dashboard', 'pattern' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
                 ['route' => 'employees.index', 'pattern' => 'employees.*', 'label' => 'Employees', 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
                 ['route' => 'documents.index', 'pattern' => 'documents.*', 'label' => 'Documents', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
                 ['route' => 'payroll.index', 'pattern' => 'payroll.*', 'label' => 'Payroll Runs', 'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'],
                 ['route' => 'leave.index', 'pattern' => 'leave.*', 'label' => 'Leave', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-                ['route' => 'settings.index', 'pattern' => 'settings.*', 'label' => 'Statutory & Settings', 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'],
+                ['route' => 'loans.index', 'pattern' => 'loans.*', 'label' => 'Loans & Advances', 'badge' => \App\Models\EmployeeLoan::where('status', 'pending')->count(), 'icon' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+                ...($user->can('use-attendance') ? [['route' => 'attendance.index', 'pattern' => 'attendance.*', 'label' => 'Attendance', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z']] : []),
+                ['route' => 'contractors.index', 'pattern' => 'contractors.*', 'label' => 'Contractors', 'icon' => 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
+                ['route' => 'compliance.index', 'pattern' => 'compliance.*', 'label' => 'Compliance', 'icon' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'],
+                ['route' => 'settings.index', 'pattern' => 'settings.index', 'label' => 'Settings', 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'],
             ]
             : [
-                ['route' => 'portal.index', 'pattern' => 'portal.*', 'label' => 'My Self-Service Portal', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+                ['route' => 'portal.index', 'pattern' => 'portal.index', 'label' => 'Home', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+                ['route' => 'portal.payslips', 'pattern' => 'portal.payslips', 'label' => 'Payslips', 'icon' => 'M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z'],
+                ['route' => 'portal.leave', 'pattern' => 'portal.leave*', 'label' => 'Leave', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                ['route' => 'portal.documents', 'pattern' => 'portal.documents*', 'label' => 'Documents', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+                ['route' => 'portal.requests', 'pattern' => 'portal.requests', 'label' => 'Requests', 'icon' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'],
             ];
+        if ($user->can('manage-team')) {
+            $navItems[] = ['route' => 'settings.team.index', 'pattern' => 'settings.team.*', 'label' => 'Team', 'icon' => 'M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z'];
+        }
     @endphp
 
-    <div class="min-h-screen flex flex-col md:flex-row">
+    <div class="min-h-screen flex flex-col md:flex-row {{ $user->isEmployerStaff() ? '' : 'pb-16 md:pb-0' }}">
         {{-- Mobile Top Bar (opens left sidebar drawer) --}}
         <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center shadow-md shadow-navy-950/20">
-            <a href="{{ $user->isAdmin() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
+            <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
                 <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
                 <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
             </a>
@@ -159,7 +177,7 @@
 
             {{-- Brand Header --}}
             <div class="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
-                <a href="{{ $user->isAdmin() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
+                <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
                     <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
                     <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
                 </a>
@@ -167,17 +185,61 @@
             </div>
 
             {{-- Company Subtitle --}}
-            @if($user->company)
+            @php $workspaces = $user->isEmployerStaff() ? $user->switchableMemberships() : collect(); @endphp
+            @if($user->company && $workspaces->count() > 1)
+                <div x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false" class="relative border-b border-white/10 bg-white/[0.03]">
+                    <button type="button" @click="open = ! open" :aria-expanded="open" aria-haspopup="true"
+                            class="w-full px-5 py-3 flex items-center gap-2 text-left hover:bg-white/5">
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-[10px] uppercase tracking-widest text-accent-light font-semibold">Workspace · {{ $workspaces->count() }} companies</span>
+                            <span class="block text-sm font-semibold text-white truncate mt-0.5">{{ $user->company->name }}</span>
+                        </span>
+                        <svg class="w-4 h-4 text-white/50 shrink-0 transition" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div x-show="open" x-cloak x-transition class="absolute left-3 right-3 top-full z-20 mt-1 rounded-xl bg-white text-slate-800 shadow-xl ring-1 ring-slate-200 py-1.5 max-h-80 overflow-y-auto">
+                        @foreach($workspaces as $ws)
+                            @if($ws->company_profile_id === $user->company_profile_id)
+                                <div class="px-3 py-2 flex items-center gap-2 text-sm font-semibold text-navy" aria-current="true">
+                                    <span class="h-2 w-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span><span class="truncate">{{ $ws->company->name }}</span>
+                                </div>
+                            @elseif($ws->company->isApproved())
+                                <form method="POST" action="{{ route('companies.switch', $ws->company) }}">
+                                    @csrf
+                                    <button class="w-full px-3 py-2 flex items-center gap-2 text-left text-sm hover:bg-slate-50">
+                                        <span class="h-2 w-2 shrink-0" aria-hidden="true"></span>
+                                        <span class="truncate flex-1">{{ $ws->company->name }}</span>
+                                        <span class="text-[10px] text-slate-400">{{ $ws->role === 'admin' ? 'Admin' : 'HR' }}</span>
+                                    </button>
+                                </form>
+                            @else
+                                <div class="px-3 py-2 flex items-center gap-2 text-sm text-slate-400"><span class="h-2 w-2 shrink-0"></span><span class="truncate flex-1">{{ $ws->company->name }}</span><span class="text-[10px]">Pending</span></div>
+                            @endif
+                        @endforeach
+                        <a href="{{ route('companies.index') }}" class="mt-1 block border-t border-slate-100 px-3 pt-2.5 pb-1.5 text-xs font-semibold text-teal-700 hover:underline">All my companies →</a>
+                    </div>
+                </div>
+            @elseif($user->company)
                 <div class="px-5 py-3 border-b border-white/10 bg-white/[0.03]">
                     <div class="text-[10px] uppercase tracking-widest text-accent-light font-semibold">Workspace</div>
                     <div class="text-sm font-semibold text-white truncate mt-0.5">{{ $user->company->name }}</div>
                 </div>
             @endif
 
+            @if($user->isEmployerStaff())
+                <div class="px-3 pt-4">
+                    <button type="button" x-data @click="$dispatch('open-palette')"
+                            class="w-full flex items-center gap-2 rounded-lg bg-white/10 hover:bg-white/15 px-3 py-2 text-sm text-white/70">
+                        <svg class="w-4 h-4 text-white/50" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                        <span class="flex-1 text-left">Search…</span>
+                        <kbd class="hidden md:inline rounded border border-white/20 px-1.5 text-[10px] font-semibold text-white/50">Ctrl K</kbd>
+                    </button>
+                </div>
+            @endif
+
             {{-- Primary Navigation Links --}}
             <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
                 <div class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">
-                    {{ $user->isAdmin() ? 'Management' : 'Self-Service' }}
+                    {{ $user->isEmployerStaff() ? 'Management' : 'Self-Service' }}
                 </div>
                 @foreach($navItems as $item)
                     @php $active = request()->routeIs($item['pattern']); @endphp
@@ -187,6 +249,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $item['icon'] }}"/>
                         </svg>
                         <span class="truncate">{{ $item['label'] }}</span>
+                        @if(! empty($item['badge']))
+                            <span class="ml-auto shrink-0 min-w-5 px-1.5 py-0.5 rounded-full bg-accent text-navy-950 text-[10px] font-bold text-center">{{ $item['badge'] }}</span>
+                        @endif
                     </a>
                 @endforeach
 
@@ -214,7 +279,7 @@
                         <div class="text-[11px] text-accent-light uppercase tracking-wider truncate">{{ $user->roleLabel() }}</div>
                     </div>
                 </a>
-                <form method="POST" action="{{ route('logout') }}">
+                <form method="POST" action="{{ route('logout') }}" onsubmit="window.zsClearPrivate && zsClearPrivate()">
                     @csrf
                     <button type="submit" class="w-full px-3 py-2 rounded-lg border border-white/20 text-white/85 hover:bg-white hover:text-navy-900 text-xs font-semibold transition">
                         Sign out
@@ -261,5 +326,12 @@
             </footer>
         </div>
     </div>
+
+    @if($user->isEmployerStaff())
+        @include('partials.command-palette')
+    @else
+        @include('partials.portal-tabbar')
+    @endif
+    @include('partials.pwa')
 </body>
 </html>

@@ -7,10 +7,19 @@
         <h1 class="text-2xl font-bold text-slate-900">Employees & Contracts</h1>
         <p class="text-sm text-slate-500">Manage staff profiles, statutory IDs (TPIN, NAPSA, NHIMA), and active salary contracts.</p>
     </div>
-    <div class="flex justify-center sm:justify-end">
+    <div class="flex flex-wrap justify-center sm:justify-end gap-2">
+        <a href="{{ route('employees.import.create') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">↑ Import from Excel</a>
         <a href="{{ route('employees.create') }}" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">+ Add Employee</a>
     </div>
 </div>
+
+@php $pendingBankChanges = \App\Models\BankDetailChange::where('status', 'pending')->count(); @endphp
+@if($pendingBankChanges)
+    <a href="{{ route('bank-changes.index') }}" class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 hover:bg-amber-100">
+        <span><strong>{{ $pendingBankChanges }}</strong> payment detail {{ Str::plural('change', $pendingBankChanges) }} waiting for approval.</span>
+        <span class="font-semibold shrink-0">Review →</span>
+    </a>
+@endif
 
 <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
     <table class="w-full text-sm text-left">
@@ -75,6 +84,7 @@
                     </td>
                     <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
                         <a href="{{ route('employees.documents.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Documents</a>
+                        <a href="{{ route('employees.contracts.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Contracts</a>
                         <a href="{{ route('employees.edit', $emp) }}" class="text-teal-700 font-medium hover:underline">Edit</a>
                     </td>
                 </tr>
