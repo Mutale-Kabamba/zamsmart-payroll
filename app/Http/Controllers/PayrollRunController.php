@@ -13,6 +13,7 @@ use App\Services\Payroll\PayrollRunService;
 use App\Services\Payroll\PayslipDeliveryService;
 use App\Services\Payroll\PayslipPdfService;
 use App\Services\Payroll\StatutoryExportService;
+use App\Services\Payroll\PayrollInputImportService;
 use App\Jobs\SendPayslipEmailJob;
 use App\Models\ActivityLog;
 use App\Models\PayslipDelivery;
@@ -378,6 +379,45 @@ class PayrollRunController extends Controller
         $this->deliveryService->logWhatsAppShare($payrollItem);
 
         return redirect()->away($url);
+    }
+
+    /** Pre-filled month-end inputs sheet for a draft run. */
+    public function inputsTemplate(PayrollRun $payrollRun, PayrollInputImportService $inputs): BinaryFileResponse
+    {
+        $path = tempnam(sys_get_temp_dir(), 'zsi').'.xlsx';
+        $inputs->writeTemplate($payrollRun, $path);
+
+        return response()->download($path, "Payroll_Inputs_{$payrollRun->period}.xlsx")->deleteFileAfterSend();
+    }
+
+    public function importInputs(Request $request, PayrollRun $payrollRun, PayrollInputImportService $inputs): RedirectResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'max:5120', 'mimes:xlsx,csv,txt']], ['file.mimes' => 'Upload an Excel (.xlsx) or CSV file.']);
+
+        try {
+            $report = $inputs->apply($payrollRun, $request->file('file'));
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['inputs' => $e->getMessage()]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['inputs' => 'We could not read that file. Save it as .xlsx or .csv and try again.']);
+        }
+
+        ActivityLog::record('payroll', "Imported inputs for {$report['updated']} payslips ({$payrollRun->period})", route('payroll.show', $payrollRun));
+
+        $message = "Inputs imported: {$report['updated']} payslips recalculated, {$report['unchanged']} unchanged.";
+        $notes = [];
+        if ($report['unknown_staff']) {
+            $notes[] = 'Not in this run: '.implode(', ', array_slice($report['unknown_staff'], 0, 10)).(count($report['unknown_staff']) > 10 ? '…' : '');
+        }
+        if ($report['ignored_columns']) {
+            $notes[] = 'Columns ignored: '.implode(', ', $report['ignored_columns']);
+        }
+
+        $response = back()->with('success', $message.($notes ? ' '.implode(' • ', $notes) : ''));
+
+        return $report['errors'] ? $response->withErrors(['inputs' => implode(' ', array_slice($report['errors'], 0, 5))]) : $response;
     }
 
     public function export(Request $request, PayrollRun $payrollRun, string $type): StreamedResponse

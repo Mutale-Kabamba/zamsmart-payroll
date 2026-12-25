@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailPreviewController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeImportController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
@@ -180,6 +181,15 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
 
     // HR / Admin routes
     Route::middleware('admin')->group(function () {
+        Route::middleware('can:manage-people')->prefix('employees/import')->name('employees.import.')->group(function () {
+            Route::get('/', [EmployeeImportController::class, 'create'])->name('create');
+            Route::get('/template', [EmployeeImportController::class, 'template'])->name('template');
+            Route::post('/', [EmployeeImportController::class, 'store'])->middleware('throttle:20,1')->name('store');
+            Route::get('/{token}', [EmployeeImportController::class, 'review'])->name('review');
+            Route::post('/{token}/mapping', [EmployeeImportController::class, 'mapping'])->name('mapping');
+            Route::post('/{token}/commit', [EmployeeImportController::class, 'commit'])->name('commit');
+            Route::delete('/{token}', [EmployeeImportController::class, 'destroy'])->name('destroy');
+        });
         Route::resource('employees', EmployeeController::class)->except(['show', 'destroy']);
         Route::post('/employees/{employee}/resend-login', [EmployeeController::class, 'resendLogin'])->name('employees.resend-login')->middleware('throttle:6,1');
         Route::get('/employees/{employee}/documents', [EmployeeDocumentController::class, 'employeeIndex'])->name('employees.documents.index');
@@ -202,6 +212,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/payroll/{payrollRun}/mark-paid', [PayrollRunController::class, 'markPaid'])->middleware('can:approve-payroll')->name('payroll.mark-paid');
         Route::post('/payroll-items/{payrollItem}/email', [PayrollRunController::class, 'sendEmail'])->name('payroll.items.email');
         Route::post('/payroll/{payrollRun}/email-all', [PayrollRunController::class, 'sendAllEmails'])->name('payroll.email-all');
+        Route::get('/payroll/{payrollRun}/inputs-template', [PayrollRunController::class, 'inputsTemplate'])->middleware('can:prepare-payroll')->name('payroll.inputs.template');
+        Route::post('/payroll/{payrollRun}/inputs', [PayrollRunController::class, 'importInputs'])->middleware(['can:prepare-payroll', 'throttle:20,1'])->name('payroll.inputs.import');
         Route::get('/payroll/{payrollRun}/email-status', [PayrollRunController::class, 'emailStatus'])->name('payroll.email-status');
         Route::get('/payroll-items/{payrollItem}/whatsapp', [PayrollRunController::class, 'openWhatsApp'])->name('payroll.items.whatsapp');
         Route::get('/payroll/{payrollRun}/export/{type}', [PayrollRunController::class, 'export'])->name('payroll.export');

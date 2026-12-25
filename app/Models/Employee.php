@@ -57,4 +57,38 @@ class Employee extends Model
     {
         return $this->hasMany(EmployeeDocument::class)->latest();
     }
+
+    /**
+     * Next free staff number for the current employer, e.g. EMP-005.
+     *
+     * Uses the employer's prefix and starting number from Settings when set; otherwise follows the
+     * pattern of existing staff numbers (prefix + zero-padded number), defaulting to EMP-001.
+     */
+    public static function nextStaffNo(): string
+    {
+        $company = \App\Support\Tenant::company();
+        $existing = static::query()->pluck('staff_no')->filter()->values();
+
+        $prefix = $company?->staff_no_prefix;
+        if ($prefix === null || $prefix === '') {
+            $latest = static::query()->whereNotNull('staff_no')->latest('id')->value('staff_no');
+            $prefix = $latest && preg_match('/^(.*?)(\d+)$/', $latest, $m) ? $m[1] : 'EMP-';
+        }
+
+        $width = 3;
+        $highest = 0;
+        foreach ($existing as $staffNo) {
+            if (str_starts_with($staffNo, $prefix) && preg_match('/^\d+$/', $digits = substr($staffNo, strlen($prefix)))) {
+                $highest = max($highest, (int) $digits);
+                $width = max($width, strlen($digits));
+            }
+        }
+
+        $next = max($highest + 1, (int) ($company?->staff_no_next ?? 1));
+        do {
+            $candidate = $prefix.str_pad((string) $next++, $width, '0', STR_PAD_LEFT);
+        } while ($existing->contains($candidate));
+
+        return $candidate;
+    }
 }

@@ -37,7 +37,7 @@ class EmployeeController extends Controller
         PayComponent::ensureDefaultsSeeded();
 
         return view('admin.employees.form', [
-            'employee' => new Employee(['status' => 'active', 'payment_method' => 'bank', 'job_category' => 'general']),
+            'employee' => new Employee(['status' => 'active', 'payment_method' => 'bank', 'job_category' => 'general', 'staff_no' => Employee::nextStaffNo()]),
             'contract' => new EmployeeContract(['contract_type' => 'permanent', 'gratuity_rate' => 0]),
             'payComponents' => PayComponent::active()->get(),
         ]);
@@ -45,6 +45,9 @@ class EmployeeController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if (blank($request->input('staff_no'))) {
+            $request->merge(['staff_no' => Employee::nextStaffNo()]);
+        }
         $data = $this->validateEmployee($request);
 
         DB::transaction(function () use ($data, $request) {

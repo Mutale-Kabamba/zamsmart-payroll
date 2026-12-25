@@ -67,7 +67,10 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Staff No *</label>
-                <input name="staff_no" value="{{ old('staff_no', $employee->staff_no) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="staff_no" value="{{ old('staff_no', $employee->staff_no) }}" @if($employee->exists) required @endif class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                @unless($employee->exists)
+                    <p class="mt-1 text-[11px] text-slate-500">Next number suggested automatically — change it if you use your own.</p>
+                @endunless
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>

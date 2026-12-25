@@ -7,7 +7,8 @@
         <h1 class="text-2xl font-bold text-slate-900">Employees & Contracts</h1>
         <p class="text-sm text-slate-500">Manage staff profiles, statutory IDs (TPIN, NAPSA, NHIMA), and active salary contracts.</p>
     </div>
-    <div class="flex justify-center sm:justify-end">
+    <div class="flex flex-wrap justify-center sm:justify-end gap-2">
+        <a href="{{ route('employees.import.create') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">↑ Import from Excel</a>
         <a href="{{ route('employees.create') }}" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">+ Add Employee</a>
     </div>
 </div>

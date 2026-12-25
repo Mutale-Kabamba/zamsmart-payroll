@@ -125,6 +125,28 @@
         </div>
     </div>
 
+    @if(!$run->isLocked())
+        @can('prepare-payroll')
+        <div class="bg-white rounded-xl border border-slate-200 p-4 mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="text-sm text-center md:text-left">
+                <span class="font-semibold text-slate-800">Month-end inputs from a spreadsheet</span>
+                <span class="block text-xs text-slate-500">Overtime, unpaid days, bonuses, commission, advances… for everyone at once. Blank cells change nothing.</span>
+                @error('inputs')<span class="block mt-1 text-xs text-red-600">{{ $message }}</span>@enderror
+            </div>
+            <div class="flex flex-wrap items-center justify-center md:justify-end gap-2 text-xs font-semibold">
+                <a href="{{ route('payroll.inputs.template', $run) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ Inputs sheet for {{ $run->period }}</a>
+                <form method="POST" action="{{ route('payroll.inputs.import', $run) }}" enctype="multipart/form-data" x-data class="inline-flex">
+                    @csrf
+                    <label class="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-800 text-white cursor-pointer">
+                        ↑ Upload filled sheet
+                        <input type="file" name="file" accept=".xlsx,.csv" class="sr-only" @change="$el.form.submit()">
+                    </label>
+                </form>
+            </div>
+        </div>
+        @endcan
+    @endif
+
     {{-- Exports: statutory returns, payment files and reports, as Excel or CSV --}}
     <div x-data="{ format: 'xlsx' }" class="bg-white rounded-xl border border-slate-200 p-4 mb-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
