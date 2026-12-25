@@ -57,4 +57,19 @@ return [
         ['code' => 'family', 'name' => 'Family responsibility leave', 'days_per_year' => 7, 'is_paid' => true, 'accrues' => false, 'allow_negative' => false, 'sort' => 6],
         ['code' => 'unpaid', 'name' => 'Unpaid leave', 'days_per_year' => null, 'is_paid' => false, 'accrues' => false, 'allow_negative' => true, 'sort' => 7],
     ],
+
+    // Provinces and districts (116 districts, per the Districts of Zambia list as of 2021).
+    // 'capital' is the provincial capital; 'districts' are the district towns used in address pickers.
+    'provinces' => [
+        'Central' => ['code' => 'ZM-02', 'capital' => 'Kabwe', 'districts' => ['Chibombo', 'Chisamba', 'Chitambo', 'Kabwe', 'Kapiri Mposhi', 'Luano', 'Mkushi', 'Mumbwa', 'Ngabwe', 'Serenje', 'Shibuyunji']],
+        'Copperbelt' => ['code' => 'ZM-08', 'capital' => 'Ndola', 'districts' => ['Chililabombwe', 'Chingola', 'Kalulushi', 'Kitwe', 'Luanshya', 'Lufwanyama', 'Masaiti', 'Mpongwe', 'Mufulira', 'Ndola']],
+        'Eastern' => ['code' => 'ZM-03', 'capital' => 'Chipata', 'districts' => ['Chadiza', 'Chama', 'Chasefu', 'Chipangali', 'Chipata', 'Kasenengwa', 'Katete', 'Lumezi', 'Lundazi', 'Lusangazi', 'Mambwe', 'Nyimba', 'Petauke', 'Sinda', 'Vubwi']],
+        'Luapula' => ['code' => 'ZM-04', 'capital' => 'Mansa', 'districts' => ['Chembe', 'Chiengi', 'Chifunabuli', 'Chipili', 'Kawambwa', 'Lunga', 'Mansa', 'Milenge', 'Mwansabombwe', 'Mwense', 'Nchelenge', 'Samfya']],
+        'Lusaka' => ['code' => 'ZM-09', 'capital' => 'Lusaka', 'districts' => ['Chilanga', 'Chongwe', 'Kafue', 'Luangwa', 'Lusaka', 'Rufunsa']],
+        'Muchinga' => ['code' => 'ZM-10', 'capital' => 'Chinsali', 'districts' => ['Chinsali', 'Isoka', 'Kanchibiya', 'Lavushimanda', 'Mafinga', 'Mpika', 'Nakonde', "Shiwang'andu"]],
+        'Northern' => ['code' => 'ZM-05', 'capital' => 'Kasama', 'districts' => ['Chilubi', 'Kaputa', 'Kasama', 'Lunte', 'Lupososhi', 'Luwingu', 'Mbala', 'Mporokoso', 'Mpulungu', 'Mungwi', 'Nsama', 'Senga']],
+        'North-Western' => ['code' => 'ZM-06', 'capital' => 'Solwezi', 'districts' => ['Chavuma', 'Ikelenge', 'Kabompo', 'Kalumbila', 'Kasempa', 'Manyinga', 'Mufumbwe', 'Mushindamo', 'Mwinilunga', 'Solwezi', 'Zambezi']],
+        'Southern' => ['code' => 'ZM-07', 'capital' => 'Choma', 'districts' => ['Chikankata', 'Chirundu', 'Choma', 'Gwembe', 'Itezhi-Tezhi', 'Kalomo', 'Kazungula', 'Livingstone', 'Mazabuka', 'Monze', 'Namwala', 'Pemba', 'Siavonga', 'Sinazongwe', 'Zimba']],
+        'Western' => ['code' => 'ZM-01', 'capital' => 'Mongu', 'districts' => ['Kalabo', 'Kaoma', 'Limulunga', 'Luampa', 'Lukulu', 'Mitete', 'Mongu', 'Mulobezi', 'Mwandi', 'Nalolo', 'Nkeyema', 'Senanga', 'Sesheke', "Shang'ombo", 'Sikongo', 'Sioma']],
+    ],
 ];

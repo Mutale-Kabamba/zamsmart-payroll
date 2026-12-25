@@ -4,7 +4,7 @@
 // "weekdays" follows the calendar instead (Mon–Fri on, weekends off).
 return [
     // Rota times ("07:00") and work dates are wall-clock times here; timestamps are stored in the app timezone.
-    'timezone' => env('ATTENDANCE_TIMEZONE', 'Africa/Lusaka'),
+    'timezone' => env('ATTENDANCE_TIMEZONE', env('APP_TIMEZONE', 'Africa/Lusaka')),
 
     'patterns' => [
         'weekdays' => ['label' => 'Monday to Friday', 'cycle' => null],

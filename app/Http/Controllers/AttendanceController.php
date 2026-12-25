@@ -213,6 +213,7 @@ class AttendanceController extends Controller
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:120'],
+            'town' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Support\ZambiaPlaces::towns())],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'radius_m' => ['required', 'integer', 'min:25', 'max:5000'],

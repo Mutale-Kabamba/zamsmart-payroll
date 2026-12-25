@@ -60,7 +60,8 @@ class SeoController extends Controller
             '> ZamSmart Payroll is a Zambia-compliant cloud payroll, HR document compliance, and employee self-service platform for Zambian businesses. It automates ZRA PAYE, NAPSA, NHIMA, SDL, WCFCB, leave accrual, gratuity tracking, anomaly detection, PDF payslips, annual P9 tax certificates, and statutory CSV exports.',
             '',
             '## Location & Jurisdiction',
-            '- Country: Republic of Zambia (Lusaka)',
+            '- Country: Republic of Zambia (head office in Lusaka; serves employers in all 10 provinces and 116 districts)',
+            '- Time zone: Central Africa Time (Africa/Lusaka, UTC+2)',
             '- Currency: Zambian Kwacha (ZMW)',
             '- Legislation: Employment Code Act No. 3 of 2019, Data Protection Act No. 3 of 2021',
             '- Contact Email: zamsmartpayroll@gmail.com',
@@ -83,7 +84,12 @@ class SeoController extends Controller
             '',
             '## Full Context',
             '- [Extended AI Reference]('.url('/llms-full.txt').'): Detailed statutory rules, calculations, FAQs, and security architecture.',
+            '',
+            '## Areas Served',
         ];
+        foreach (config('zambia.provinces', []) as $province => $p) {
+            $lines[] = '- '.$province.' Province (capital '.$p['capital'].'): '.implode(', ', \App\Support\ZambiaPlaces::byProvince()[$province]);
+        }
 
         return response(implode("\n", $lines)."\n", 200, [
             'Content-Type' => 'text/plain; charset=UTF-8',
@@ -140,6 +146,12 @@ class SeoController extends Controller
                 $lines[] = '### '.$faq->question;
                 $lines[] = trim(strip_tags((string) $faq->answer));
             }
+        }
+
+        $lines[] = '';
+        $lines[] = '## Areas Served';
+        foreach (config('zambia.provinces', []) as $province => $p) {
+            $lines[] = '- '.$province.' Province (capital '.$p['capital'].'): '.implode(', ', \App\Support\ZambiaPlaces::byProvince()[$province]);
         }
 
         $lines[] = '';

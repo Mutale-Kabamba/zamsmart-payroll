@@ -28,7 +28,7 @@ class EmployerOnboardingService
 {
     public const COMPANY_FIELDS = [
         'name', 'tpin', 'pacra_number', 'napsa_employer_no', 'nhima_employer_no',
-        'address', 'phone', 'email',
+        'address', 'town', 'phone', 'email',
     ];
 
     /**

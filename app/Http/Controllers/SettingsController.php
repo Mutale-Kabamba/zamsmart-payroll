@@ -61,6 +61,7 @@ class SettingsController extends Controller
             'staff_no_next' => ['nullable', 'integer', 'min:1', 'max:9999999'],
             'pay_day' => ['required', 'integer', 'min:1', 'max:31'],
             'address' => ['nullable', 'string', 'max:255'],
+            'town' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Support\ZambiaPlaces::towns())],
             'email' => ['nullable', 'email', 'max:150'],
             'phone' => ['nullable', 'string', 'max:40'],
             'bank_name' => ['nullable', 'string', 'max:100'],

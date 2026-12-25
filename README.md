@@ -44,7 +44,7 @@ Run the tests with `php artisan test`.
 ## Deploying
 
 1. `composer install --no-dev --optimize-autoloader`
-2. `php artisan migrate --force`
+2. `php artisan migrate --force` (the app runs on Lusaka time, `APP_TIMEZONE=Africa/Lusaka`; the first migrate after upgrading moves stored UTC timestamps forward 2 hours, so back up the database first)
 3. `php artisan optimize:clear`
 4. Add **one cron entry**. It runs scheduled tasks and works through the email queue every minute:
    ```

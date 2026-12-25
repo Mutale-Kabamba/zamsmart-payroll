@@ -11,7 +11,7 @@
             @forelse($sites as $site)
                 <li class="py-2.5 flex items-center gap-3 text-sm {{ $site->is_active ? '' : 'opacity-60' }}">
                     <span class="flex-1 min-w-0"><span class="font-semibold text-slate-900">{{ $site->name }}</span>
-                        <span class="block text-xs text-slate-500">{{ number_format($site->latitude, 5) }}, {{ number_format($site->longitude, 5) }} • within {{ number_format($site->radius_m) }} m</span></span>
+                        <span class="block text-xs text-slate-500">@if($site->town){{ \App\Support\ZambiaPlaces::label($site->town) }} � @endif{{ number_format($site->latitude, 5) }}, {{ number_format($site->longitude, 5) }} • within {{ number_format($site->radius_m) }} m</span></span>
                     <form method="POST" action="{{ route('attendance.sites.update', $site) }}">@csrf @method('PATCH')
                         <button name="toggle" value="1" class="text-xs font-semibold {{ $site->is_active ? 'text-slate-600' : 'text-teal-700' }} hover:underline">{{ $site->is_active ? 'Turn off' : 'Turn on' }}</button></form>
                 </li>
@@ -22,6 +22,7 @@
         <form method="POST" action="{{ route('attendance.sites.store') }}" class="grid grid-cols-2 gap-3">
             @csrf
             <div class="col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Name</label><input name="name" required value="{{ old('name') }}" placeholder="e.g. Kitwe depot" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
+            <div class="col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Town / district</label>@include('partials.town-select', ['name' => 'town', 'value' => old('town')])</div>
             <div><label class="block text-xs font-semibold text-slate-700 mb-1">Latitude</label><input name="latitude" x-model="lat" required inputmode="decimal" placeholder="-12.80243" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
             <div><label class="block text-xs font-semibold text-slate-700 mb-1">Longitude</label><input name="longitude" x-model="lng" required inputmode="decimal" placeholder="28.21323" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
             <div><label class="block text-xs font-semibold text-slate-700 mb-1">Radius (m)</label><input name="radius_m" type="number" min="25" max="5000" value="{{ old('radius_m', 200) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
