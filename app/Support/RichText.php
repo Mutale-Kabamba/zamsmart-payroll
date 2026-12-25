@@ -77,15 +77,20 @@ class RichText
             ->forceAttribute('a', 'target', '_blank')
             ->withMaxInputLength(200000);
 
+        // Quill puts colour/highlight on whichever element wraps the text (e.g. <strong style="color: ...">),
+        // so style is allowed on every formatting element; the filter in clean() keeps only colours.
         foreach (['p', 'h2', 'h3', 'h4', 'blockquote', 'ul', 'ol', 'li', 'pre'] as $block) {
-            $config = $config->allowElement($block, ['class']);
+            $config = $config->allowElement($block, ['class', 'style']);
         }
-        foreach (['br', 'hr', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'code'] as $inline) {
-            $config = $config->allowElement($inline);
+        foreach (['br', 'hr'] as $void) {
+            $config = $config->allowElement($void);
+        }
+        foreach (['strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'code'] as $inline) {
+            $config = $config->allowElement($inline, ['class', 'style']);
         }
         $config = $config
             ->allowElement('span', ['class', 'style'])
-            ->allowElement('a', ['href', 'title']);
+            ->allowElement('a', ['href', 'title', 'style']);
 
         foreach (['table', 'thead', 'tbody', 'tr'] as $table) {
             $config = $config->allowElement($table);

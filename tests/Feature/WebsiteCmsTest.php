@@ -215,4 +215,24 @@ class WebsiteCmsTest extends TestCase
         ])->assertSessionHas('success')->assertSessionHasNoErrors();
         $this->assertSame(1, Inquiry::count());
     }
+
+    public function test_rich_text_keeps_editor_colours_on_formatted_text_but_strips_other_css(): void
+    {
+        $clean = \App\Support\RichText::clean(
+            '<p><strong style="color: rgb(230, 0, 0);">red bold</strong> '
+            .'<em style="background-color: #ffff00; position: fixed">highlight</em> '
+            .'<a href="https://example.com" style="color: #0066cc; background: url(javascript:x)">link</a> '
+            .'<u style="color: expression(alert(1))">u</u></p>'
+            .'<h2 class="ql-align-center" style="color: rgb(0, 71, 178);">Heading</h2>'
+        );
+
+        $this->assertStringContainsString('<strong style="color: rgb(230, 0, 0)">red bold</strong>', $clean);
+        $this->assertStringContainsString('<em style="background-color: #ffff00">highlight</em>', $clean);
+        $this->assertStringContainsString('style="color: #0066cc"', $clean);
+        $this->assertStringContainsString('<u>u</u>', $clean);
+        $this->assertStringContainsString('<h2 class="ql-align-center" style="color: rgb(0, 71, 178)">', $clean);
+        $this->assertStringNotContainsString('position', $clean);
+        $this->assertStringNotContainsString('javascript', $clean);
+        $this->assertStringNotContainsString('expression', $clean);
+    }
 }

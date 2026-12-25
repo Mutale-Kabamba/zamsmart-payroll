@@ -30,5 +30,9 @@
         .pub-body .ql-indent-7 { padding-left: 21em; } .pub-body .ql-indent-8 { padding-left: 24em; }
         .pub-body li.ql-indent-1 { margin-left: 1.5em; padding-left: 0; } .pub-body li.ql-indent-2 { margin-left: 3em; padding-left: 0; }
         .pub-body li.ql-indent-3 { margin-left: 4.5em; padding-left: 0; } .pub-body li.ql-indent-4 { margin-left: 6em; padding-left: 0; }
+        /* Colour chosen in the editor wins over the default bold/link colours. */
+        .pub-body [style^="color"] strong, .pub-body [style*="; color"] strong,
+        .pub-body [style^="color"] a, .pub-body [style*="; color"] a,
+        .pub-body [style^="color"] b, .pub-body [style*="; color"] b { color: inherit; }
         .pub-body p:empty, .pub-body p > br:only-child { min-height: 1em; }
 </style>
