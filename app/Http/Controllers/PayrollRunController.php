@@ -174,6 +174,7 @@ class PayrollRunController extends Controller
             'run' => $payrollRun,
             'approvalBlock' => $payrollRun->isLocked() ? null : $this->runService->selfApprovalBlockReason($payrollRun, Auth::user()),
             'emailProgress' => $this->emailProgress($payrollRun),
+            'insights' => app(\App\Services\Payroll\PayrollInsightsService::class)->forRun($payrollRun),
             'whatsappLinks' => $whatsappLinks,
             'drawerItems' => $drawerItems,
             'payComponents' => $payComponents,

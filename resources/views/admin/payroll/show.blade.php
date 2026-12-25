@@ -79,6 +79,9 @@
         </div>
     </div>
 
+    @include('admin.payroll._stepper')
+    @include('admin.payroll._insights')
+
     @foreach(['reopen', 'delete', 'back_pay'] as $errorKey)
         @error($errorKey)<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
     @endforeach
@@ -223,7 +226,7 @@
     @endif
 
     {{-- Exports: statutory returns, payment files and reports, as Excel or CSV --}}
-    <div x-data="{ format: 'xlsx' }" class="bg-white rounded-xl border border-slate-200 p-4 mb-6">
+    <div id="exports" x-data="{ format: 'xlsx' }" class="bg-white rounded-xl border border-slate-200 p-4 mb-6 scroll-mt-24">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
             <div class="text-sm font-semibold text-slate-800 text-center sm:text-left">Exports &amp; returns
                 <span class="block text-xs font-normal text-slate-500">Excel keeps NRC, SSN, TPIN and account numbers as text, so they upload to the portals unchanged.</span>
@@ -250,6 +253,7 @@
 
     {{-- Smart Compliance & Anomaly Alerts --}}
     @if($run->anomalyFlags->isNotEmpty())
+    <div id="alerts" class="scroll-mt-24"></div>
     <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6">
         <h2 class="text-base font-bold text-slate-900 mb-3">Smart Compliance & Anomaly Checks ({{ $run->anomalyFlags->whereNull('resolved_at')->count() }} open)</h2>
         <div class="space-y-3">
@@ -297,7 +301,7 @@
                 @endif
             </div>
         </div>
-        <table class="w-full text-xs text-left">
+        <table id="employees" class="w-full text-xs text-left scroll-mt-24">
             <thead class="bg-slate-50 uppercase text-slate-500 border-b border-slate-200">
                 <tr>
                     <th class="px-4 py-3">Employee</th>
@@ -320,7 +324,7 @@
                         $oneOffCount = $item->lines->where('source', 'one_off')->count();
                         $totalOtHours = $item->overtime_normal_hours + $item->overtime_holiday_hours;
                     @endphp
-                    <tr class="hover:bg-slate-50/70">
+                    <tr id="item-{{ $item->id }}" class="hover:bg-slate-50/70 target:bg-amber-50 scroll-mt-24">
                         <td class="px-4 py-3">
                             <div class="font-semibold text-slate-900 text-sm">{{ $item->employee->full_name }}</div>
                             <div class="text-[11px] text-slate-500">{{ $item->employee->staff_no }} • {{ $item->employee->job_title }}</div>
