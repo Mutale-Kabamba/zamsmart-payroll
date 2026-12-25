@@ -30,6 +30,8 @@ class CompanyProfile extends Model
             'wcfcb_rate' => 'float',
             'sdl_applicable' => 'boolean',
             'require_dual_approval' => 'boolean',
+            'attendance_enabled' => 'boolean',
+            'attendance_daily_hours' => 'float',
             'pay_day' => 'integer',
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',

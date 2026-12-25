@@ -42,5 +42,8 @@ class AppServiceProvider extends ServiceProvider
         foreach (['approve-payroll', 'approve-bank-changes', 'approve-loans', 'manage-settings', 'manage-team'] as $ability) {
             Gate::define($ability, $admin);
         }
+
+        // Optional module: only when the employer switched attendance on.
+        Gate::define('use-attendance', fn (User $user) => ! $user->isSuperAdmin() && (bool) $user->company?->attendance_enabled);
     }
 }

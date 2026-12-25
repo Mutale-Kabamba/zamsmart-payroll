@@ -82,6 +82,16 @@
     @include('admin.payroll._stepper')
     @include('admin.payroll._insights')
 
+    @if(! $run->isLocked() && ! $run->isOffCycle() && auth()->user()->can('use-attendance') && auth()->user()->can('prepare-payroll'))
+        <form method="POST" action="{{ route('payroll.attendance.pull', $run) }}" class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-center sm:text-left"
+              onsubmit="return confirm('Replace overtime hours and unpaid days with the figures from attendance?')">
+            @csrf
+            <div class="flex-1 text-sm text-slate-600"><strong class="text-slate-800">Attendance</strong> — fill overtime, missed rostered shifts (as unpaid days, on top of unpaid leave) and night allowance from clock-ins for {{ $run->period }}. Review the result before approving.</div>
+            <button class="px-4 py-2 rounded-lg bg-navy hover:bg-navy-800 text-white text-sm font-semibold">Pull attendance</button>
+        </form>
+        @error('attendance')<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
+    @endif
+
     @foreach(['reopen', 'delete', 'back_pay'] as $errorKey)
         @error($errorKey)<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
     @endforeach

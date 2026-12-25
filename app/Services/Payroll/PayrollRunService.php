@@ -96,16 +96,7 @@ class PayrollRunService
 
                 // Auto-pull approved unpaid leave days falling in this payroll month
                 // (only the working days inside this month, so leave spanning two months is split correctly)
-                $unpaidLeaveDays = (float) LeaveRequest::query()
-                    ->where('employee_id', $employee->id)
-                    ->where('status', 'approved')
-                    ->where('is_paid', false)
-                    ->whereDate('start_date', '<=', $periodEnd)
-                    ->whereDate('end_date', '>=', $periodStart)
-                    ->get()
-                    ->sum(fn (LeaveRequest $leave) => $leave->half_day
-                        ? (float) $leave->days
-                        : \App\Support\LeaveCalendar::workingDays($leave->start_date->max($periodStart), $leave->end_date->min($periodEnd)));
+                $unpaidLeaveDays = $this->unpaidLeaveDaysFor($employee->id, $periodStart, $periodEnd);
 
                 // Contract lines plus this month's loan / salary advance instalments.
                 $defaultLines = [
@@ -196,6 +187,21 @@ class PayrollRunService
      *
      * @param  array<string, mixed>  $inputs
      */
+    /** Approved unpaid leave working days inside the period (leave spanning two months is split). */
+    public function unpaidLeaveDaysFor(int $employeeId, \Carbon\CarbonInterface $periodStart, \Carbon\CarbonInterface $periodEnd): float
+    {
+        return (float) LeaveRequest::query()
+            ->where('employee_id', $employeeId)
+            ->where('status', 'approved')
+            ->where('is_paid', false)
+            ->whereDate('start_date', '<=', $periodEnd)
+            ->whereDate('end_date', '>=', $periodStart)
+            ->get()
+            ->sum(fn (LeaveRequest $leave) => $leave->half_day
+                ? (float) $leave->days
+                : \App\Support\LeaveCalendar::workingDays($leave->start_date->max($periodStart), $leave->end_date->min($periodEnd)));
+    }
+
     public function updateItem(PayrollItem $item, array $inputs): PayrollItem
     {
         $run = $item->payrollRun;

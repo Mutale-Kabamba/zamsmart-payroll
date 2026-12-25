@@ -18,6 +18,8 @@ use App\Http\Controllers\ContractDocumentController;
 use App\Http\Controllers\ContractorController;
 use App\Http\Controllers\ComplianceController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\PortalAttendanceController;
 use App\Http\Controllers\CompanySwitchController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\VerifyPayslipController;
@@ -198,6 +200,12 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/advances', [EmployeePortalController::class, 'storeAdvance'])->middleware('throttle:10,1')->name('advances.store');
         Route::post('/documents/{employeeDocument}/upload', [EmployeePortalController::class, 'uploadDocument'])->name('documents.upload');
         Route::get('/p9/{year?}', [EmployeePortalController::class, 'downloadP9'])->name('p9');
+        Route::middleware('can:use-attendance')->group(function () {
+            Route::post('/clock-in', [PortalAttendanceController::class, 'clockIn'])->middleware('throttle:10,1')->name('attendance.clock-in');
+            Route::post('/clock-out', [PortalAttendanceController::class, 'clockOut'])->middleware('throttle:10,1')->name('attendance.clock-out');
+            Route::post('/shift-swaps', [PortalAttendanceController::class, 'requestSwap'])->middleware('throttle:10,1')->name('swaps.store');
+            Route::post('/shift-swaps/{swap}/respond', [PortalAttendanceController::class, 'respondSwap'])->name('swaps.respond');
+        });
     });
 
     // HR / Admin routes
@@ -265,6 +273,20 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/contracts/{contract}/void', [ContractDocumentController::class, 'void'])->name('contracts.void');
             Route::post('/contracts/{contract}/notified', [ContractDocumentController::class, 'notified'])->name('contracts.notified');
         });
+        Route::middleware(['can:manage-people', 'can:use-attendance'])->prefix('attendance')->name('attendance.')->group(function () {
+            Route::get('/', [AttendanceController::class, 'index'])->name('index');
+            Route::post('/records', [AttendanceController::class, 'correct'])->name('correct');
+            Route::get('/roster', [AttendanceController::class, 'roster'])->name('roster');
+            Route::post('/roster/generate', [AttendanceController::class, 'generate'])->name('roster.generate');
+            Route::post('/roster/publish', [AttendanceController::class, 'publish'])->name('roster.publish');
+            Route::post('/swaps/{swap}/decide', [AttendanceController::class, 'decideSwap'])->name('swaps.decide');
+            Route::get('/setup', [AttendanceController::class, 'setup'])->name('setup');
+            Route::post('/sites', [AttendanceController::class, 'storeSite'])->name('sites.store');
+            Route::patch('/sites/{site}', [AttendanceController::class, 'updateSite'])->name('sites.update');
+            Route::post('/shift-templates', [AttendanceController::class, 'storeTemplate'])->name('templates.store');
+            Route::patch('/shift-templates/{template}', [AttendanceController::class, 'updateTemplate'])->name('templates.update');
+        });
+        Route::post('/payroll/{payrollRun}/attendance', [AttendanceController::class, 'pull'])->middleware(['can:prepare-payroll', 'can:use-attendance'])->name('payroll.attendance.pull');
         Route::middleware('can:export-payroll')->prefix('returns')->name('compliance.')->group(function () {
             Route::get('/', [ComplianceController::class, 'index'])->name('index');
             Route::post('/', [ComplianceController::class, 'record'])->name('record');

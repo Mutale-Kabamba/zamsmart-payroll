@@ -79,7 +79,27 @@ class EmployeePortalController extends Controller
         $contracts = ContractDocument::where('employee_id', $employee->id)->whereIn('status', ['sent', 'accepted'])->latest()->get();
         $holidays = LeaveCalendar::holidayListForJs();
 
-        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans', 'bankChange', 'leaveBalances', 'holidays', 'contracts'));
+        $attendance = null;
+        if (Auth::user()->can('use-attendance')) {
+            $service = app(\App\Services\AttendanceService::class);
+            $upcoming = \App\Models\ShiftAssignment::with('template', 'site')->where('employee_id', $employee->id)->whereNotNull('published_at')
+                ->onDates(today()->toDateString(), today()->addDays(13)->toDateString())->orderBy('work_date')->get();
+            $attendance = [
+                'open' => $service->openRecord($employee),
+                'current' => $service->currentAssignment($employee),
+                'upcoming' => $upcoming,
+                'month' => $service->monthSummary($employee, now()->format('Y-m')),
+                'incoming' => \App\Models\ShiftSwap::with('requesterAssignment.employee', 'requesterAssignment.template', 'colleagueAssignment.template')
+                    ->where('colleague_id', $employee->id)->where('status', 'pending')->get(),
+                'mine' => \App\Models\ShiftSwap::with('colleague', 'requesterAssignment')->whereIn('requester_assignment_id', $upcoming->pluck('id'))->latest()->get(),
+                'colleagues' => \App\Models\Employee::where('status', 'active')->whereKeyNot($employee->id)->orderBy('first_name')->get(['id', 'first_name', 'last_name']),
+                'colleagueShifts' => \App\Models\ShiftAssignment::with('template')->whereNotNull('published_at')->where('employee_id', '!=', $employee->id)
+                    ->onDates(today()->toDateString(), today()->addDays(13)->toDateString())->orderBy('work_date')->get()
+                    ->groupBy('employee_id')->map(fn ($g) => $g->map(fn ($a) => ['id' => $a->id, 'label' => $a->work_date->format('D d M').' '.$a->template->name])->values()),
+            ];
+        }
+
+        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans', 'bankChange', 'leaveBalances', 'holidays', 'contracts', 'attendance'));
     }
 
     /** Employee asks to be paid to a different account; an admin approves before payroll uses it. */

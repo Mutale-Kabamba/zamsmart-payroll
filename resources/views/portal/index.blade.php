@@ -33,6 +33,10 @@
     </div>
 </div>
 
+@if($attendance)
+    @include('portal._attendance')
+@endif
+
 {{-- Employment contracts: sign online --}}
 @foreach($contracts->where('status', 'sent') as $contract)
     <div id="contracts" class="bg-white rounded-xl border-2 border-accent p-5 sm:p-6 mb-6" x-data="{ mode: null }">

@@ -1,0 +1,299 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ActivityLog;
+use App\Models\AttendanceRecord;
+use App\Models\Employee;
+use App\Models\LeaveRequest;
+use App\Models\PayComponent;
+use App\Models\PayrollItem;
+use App\Models\PayrollRun;
+use App\Models\ShiftAssignment;
+use App\Models\User;
+use App\Models\WorkSite;
+use App\Services\Payroll\PayrollRunService;
+use App\Support\LeaveCalendar;
+use App\Support\Tenant;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Clocking in and out with a geofence check, overtime rules and the monthly
+ * summary that feeds a draft payroll run.
+ *
+ * Overtime rules (Employment Code Act defaults; HR can correct any record):
+ * - public holiday, or a rostered employee's day off (Sunday when no roster): all hours are holiday overtime;
+ * - otherwise hours beyond the rostered shift (or the company's daily hours) are normal overtime.
+ */
+class AttendanceService
+{
+    public function __construct(private readonly PayrollRunService $runs) {}
+
+    public function ensureEnabled(): void
+    {
+        if (! Tenant::company()?->attendance_enabled) {
+            throw new RuntimeException('Attendance is switched off for this company.');
+        }
+    }
+
+    public function openRecord(Employee $employee): ?AttendanceRecord
+    {
+        return AttendanceRecord::where('employee_id', $employee->id)->whereNull('clock_out_at')
+            ->where('clock_in_at', '>=', now()->subHours((int) config('attendance.max_shift_hours')))
+            ->latest('clock_in_at')->first();
+    }
+
+    /** The shift being clocked into now: today's, or last night's if it is still running. */
+    public function currentAssignment(Employee $employee, ?CarbonInterface $at = null): ?ShiftAssignment
+    {
+        $at = $at ? Carbon::instance($at) : now();
+        $candidates = ShiftAssignment::with('template')->where('employee_id', $employee->id)
+            ->onDates($at->copy()->subDay()->toDateString(), $at->toDateString())
+            ->whereNotNull('published_at')->get();
+
+        $yesterday = $candidates->first(fn ($a) => $a->work_date->toDateString() !== $at->toDateString()
+            && $a->template->crossesMidnight() && $at->lt($a->template->windowOn($a->work_date)[1]));
+
+        return $yesterday ?? $candidates->first(fn ($a) => $a->work_date->toDateString() === $at->toDateString());
+    }
+
+    /** @param array{latitude?: ?float, longitude?: ?float, accuracy?: ?float} $location */
+    public function clockIn(Employee $employee, array $location): AttendanceRecord
+    {
+        $this->ensureEnabled();
+        if ($this->openRecord($employee)) {
+            throw new RuntimeException('You are already clocked in. Clock out first.');
+        }
+
+        $assignment = $this->currentAssignment($employee);
+        [$site, $distance, $within] = $this->geofence($location, $assignment?->site);
+
+        return AttendanceRecord::create([
+            'employee_id' => $employee->id,
+            'shift_assignment_id' => $assignment?->id,
+            'work_site_id' => $site?->id,
+            'work_date' => ($assignment?->work_date ?? now())->toDateString(),
+            'clock_in_at' => now(),
+            'in_latitude' => $location['latitude'] ?? null,
+            'in_longitude' => $location['longitude'] ?? null,
+            'in_accuracy_m' => isset($location['accuracy']) ? (int) round($location['accuracy']) : null,
+            'in_distance_m' => $distance,
+            'in_within_geofence' => $within,
+            'is_night' => (bool) $assignment?->template?->is_night,
+            'source' => 'web',
+        ]);
+    }
+
+    public function clockOut(Employee $employee, array $location): AttendanceRecord
+    {
+        $this->ensureEnabled();
+        $record = $this->openRecord($employee) ?? throw new RuntimeException('You are not clocked in.');
+        [, , $within] = $this->geofence($location, $record->site);
+
+        $record->fill([
+            'clock_out_at' => now(),
+            'out_latitude' => $location['latitude'] ?? null,
+            'out_longitude' => $location['longitude'] ?? null,
+            'out_accuracy_m' => isset($location['accuracy']) ? (int) round($location['accuracy']) : null,
+            'out_within_geofence' => $within,
+        ]);
+        $this->computeHours($record);
+        $record->save();
+
+        return $record;
+    }
+
+    /** HR correction or a record entered by hand (forgotten clock-out, phone died). Always needs a reason. */
+    public function correct(?AttendanceRecord $record, Employee $employee, string $clockIn, ?string $clockOut, string $reason, User $by): AttendanceRecord
+    {
+        $in = Carbon::parse($clockIn);
+        $out = $clockOut ? Carbon::parse($clockOut) : null;
+        if ($out && $out->lte($in)) {
+            throw new RuntimeException('Clock-out must be after clock-in.');
+        }
+        if ($out && $in->diffInHours($out) > (int) config('attendance.max_shift_hours')) {
+            throw new RuntimeException('That is longer than one shift. Enter separate days.');
+        }
+
+        $record ??= new AttendanceRecord(['employee_id' => $employee->id]);
+        $assignment = $record->assignment ?? $this->currentAssignment($employee, $in);
+        $record->fill([
+            'shift_assignment_id' => $assignment?->id,
+            'work_date' => ($assignment?->work_date ?? $in)->toDateString(),
+            'clock_in_at' => $in,
+            'clock_out_at' => $out,
+            'is_night' => (bool) $assignment?->template?->is_night,
+            'source' => 'manual',
+            'edit_reason' => $reason,
+            'edited_by' => $by->id,
+        ]);
+        $record->setRelation('assignment', $assignment);
+        $this->computeHours($record);
+        $record->save();
+
+        ActivityLog::record('attendance', "Corrected attendance for {$employee->full_name} on {$record->work_date->format('d M')}: {$reason}", route('attendance.index', ['date' => $record->work_date->toDateString()]));
+
+        return $record;
+    }
+
+    /** Sets hours worked and the overtime split from the clock times. */
+    public function computeHours(AttendanceRecord $record): void
+    {
+        if (! $record->clock_out_at) {
+            $record->hours_worked = null;
+            $record->overtime_normal_hours = 0;
+            $record->overtime_holiday_hours = 0;
+
+            return;
+        }
+
+        $template = $record->assignment?->template;
+        $breakHours = ($template?->break_minutes ?? 0) / 60;
+        $hours = max(0, $record->clock_in_at->diffInMinutes($record->clock_out_at) / 60 - $breakHours);
+        $step = (float) config('attendance.rounding_hours', 0.25);
+        $round = fn (float $h) => $step > 0 ? floor($h / $step + 1e-9) * $step : round($h, 2);
+
+        $record->hours_worked = round($hours, 2);
+        if ($this->isRestOrHoliday($record->employee_id, $record->work_date, $record->assignment !== null)) {
+            $record->overtime_normal_hours = 0;
+            $record->overtime_holiday_hours = $round($hours);
+        } else {
+            $scheduled = $template ? $template->paidHours() : (float) (Tenant::company()?->attendance_daily_hours ?? 8);
+            $record->overtime_normal_hours = $round(max(0, $hours - $scheduled));
+            $record->overtime_holiday_hours = 0;
+        }
+    }
+
+    private function isRestOrHoliday(int $employeeId, CarbonInterface $date, bool $rostered): bool
+    {
+        if (LeaveCalendar::isHoliday($date)) {
+            return true;
+        }
+        if ($rostered) {
+            return false;
+        }
+        // Rostered staff: a day with no shift while they have shifts that month is a rest day.
+        $hasRoster = ShiftAssignment::where('employee_id', $employeeId)
+            ->onDates($date->copy()->startOfMonth()->toDateString(), $date->copy()->endOfMonth()->toDateString())
+            ->whereNotNull('published_at')->exists();
+
+        return $hasRoster || $date->isSunday();
+    }
+
+    /** @return array{0: ?WorkSite, 1: ?int, 2: ?bool} nearest site, distance (m), inside its radius */
+    public function geofence(array $location, ?WorkSite $preferred = null): array
+    {
+        $lat = $location['latitude'] ?? null;
+        $lng = $location['longitude'] ?? null;
+        $sites = WorkSite::where('is_active', true)->get();
+
+        if ($sites->isEmpty()) {
+            return [null, null, null];
+        }
+        if ($lat === null || $lng === null) {
+            return [$preferred, null, false];
+        }
+
+        $site = $preferred ?? $sites->sortBy(fn (WorkSite $s) => $s->distanceTo($lat, $lng))->first();
+        $distance = $site->distanceTo($lat, $lng);
+
+        return [$site, $distance, $distance <= $site->radius_m];
+    }
+
+    /**
+     * One employee's month: hours, overtime, night shifts and rostered days missed without leave.
+     *
+     * @return array{days_worked: int, hours: float, ot_normal: float, ot_holiday: float, night_shifts: int, absent_days: int, open: int, flagged: int}
+     */
+    public function monthSummary(Employee $employee, string $period): array
+    {
+        $start = Carbon::createFromFormat('Y-m', $period)->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+        $records = AttendanceRecord::where('employee_id', $employee->id)
+            ->onDates($start->toDateString(), $end->toDateString())->get();
+        $closed = $records->whereNotNull('clock_out_at');
+
+        $workedDates = $records->map(fn ($r) => $r->work_date->toDateString())->unique();
+        $leave = LeaveRequest::where('employee_id', $employee->id)->where('status', 'approved')
+            ->whereDate('start_date', '<=', $end)->whereDate('end_date', '>=', $start)->get();
+        $absent = ShiftAssignment::where('employee_id', $employee->id)->whereNotNull('published_at')
+            ->onDates($start->toDateString(), min($end, now()->subDay())->toDateString())
+            ->get()
+            ->filter(fn ($a) => ! $workedDates->contains($a->work_date->toDateString())
+                && ! $leave->contains(fn ($l) => $a->work_date->between($l->start_date, $l->end_date))
+                && ! LeaveCalendar::isHoliday($a->work_date))
+            ->count();
+
+        return [
+            'days_worked' => $workedDates->count(),
+            'hours' => round((float) $closed->sum('hours_worked'), 2),
+            'ot_normal' => round((float) $closed->sum('overtime_normal_hours'), 2),
+            'ot_holiday' => round((float) $closed->sum('overtime_holiday_hours'), 2),
+            'night_shifts' => $closed->where('is_night', true)->count(),
+            'absent_days' => $absent,
+            'open' => $records->whereNull('clock_out_at')->count(),
+            'flagged' => $records->filter->isFlagged()->count(),
+        ];
+    }
+
+    /**
+     * Fill a draft regular run from attendance: overtime hours, unpaid days (approved unpaid leave
+     * + rostered days missed) and a night allowance line. Safe to repeat: values are recomputed.
+     *
+     * @return array{updated: int, skipped: int}
+     */
+    public function pullIntoRun(PayrollRun $run, User $by): array
+    {
+        $this->ensureEnabled();
+        if ($run->isLocked() || $run->isOffCycle()) {
+            throw new RuntimeException('Attendance can only be pulled into a draft regular run.');
+        }
+
+        $periodStart = Carbon::createFromFormat('Y-m', $run->period)->startOfMonth();
+        $periodEnd = $periodStart->copy()->endOfMonth();
+        $night = PayComponent::where('code', config('attendance.night_component_code'))->where('category', 'earning')->first();
+        $updated = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($run, $periodStart, $periodEnd, $night, &$updated, &$skipped) {
+            $run->items()->with('employee', 'lines')->get()->each(function (PayrollItem $item) use ($run, $periodStart, $periodEnd, $night, &$updated, &$skipped) {
+                $summary = $this->monthSummary($item->employee, $run->period);
+                if ($summary['days_worked'] === 0 && $summary['absent_days'] === 0) {
+                    $skipped++;
+
+                    return;
+                }
+
+                $lines = $item->lines->map(fn ($l) => $l->only([
+                    'pay_component_id', 'category', 'code', 'name', 'calculation_type', 'rate', 'quantity',
+                    'is_taxable', 'is_pro_rata', 'consent_signed', 'source', 'save_to_contract', 'notes',
+                ]))->reject(fn ($l) => $night && $l['code'] === $night->code && $l['source'] === 'one_off')->values()->all();
+
+                if ($night && $summary['night_shifts'] > 0) {
+                    $lines[] = [
+                        'pay_component_id' => $night->id, 'category' => 'earning', 'code' => $night->code, 'name' => $night->name,
+                        'calculation_type' => 'rate_x_qty', 'rate' => (float) $night->default_value, 'quantity' => $summary['night_shifts'],
+                        'is_taxable' => (bool) $night->is_taxable, 'is_pro_rata' => false, 'consent_signed' => true,
+                        'source' => 'one_off', 'save_to_contract' => false, 'notes' => 'From attendance',
+                    ];
+                }
+
+                $this->runs->updateItem($item, [
+                    'working_days_in_month' => $item->working_days_in_month,
+                    'unpaid_leave_days' => min(31, $this->runs->unpaidLeaveDaysFor($item->employee_id, $periodStart, $periodEnd) + $summary['absent_days']),
+                    'overtime_normal_hours' => min(200, $summary['ot_normal']),
+                    'overtime_holiday_hours' => min(200, $summary['ot_holiday']),
+                    'lines' => $lines,
+                ]);
+                $updated++;
+            });
+        });
+
+        ActivityLog::record('payroll', "Pulled attendance into {$run->displayName()} for {$updated} ".($updated === 1 ? 'person' : 'people'), route('payroll.show', $run));
+
+        return ['updated' => $updated, 'skipped' => $skipped];
+    }
+}
