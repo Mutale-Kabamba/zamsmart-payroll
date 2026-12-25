@@ -21,7 +21,7 @@
             @endforeach
         </div>
         @error('leave')<p class="mb-2 text-xs text-red-600">{{ $message }}</p>@enderror
-        <form method="POST" action="{{ route('portal.leave.store') }}" x-data="leaveDays(@js($holidays))" class="space-y-3">
+        <form method="POST" action="{{ route('portal.leave.store') }}" x-data="leaveDays(@js($holidays), @js($employee->schedule()?->forJs((int) $employee->schedule_offset)))" class="space-y-3">
             @csrf
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Leave Type</label>

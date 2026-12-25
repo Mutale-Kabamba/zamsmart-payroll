@@ -41,6 +41,7 @@ class EmployeeController extends Controller
             'employee' => new Employee(['status' => 'active', 'payment_method' => 'bank', 'job_category' => 'general', 'staff_no' => Employee::nextStaffNo()]),
             'contract' => new EmployeeContract(['contract_type' => 'permanent', 'gratuity_rate' => 0]),
             'payComponents' => PayComponent::active()->get(),
+            'schedules' => \App\Models\WorkSchedule::where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -72,6 +73,7 @@ class EmployeeController extends Controller
                 'job_title' => $data['job_title'],
                 'department' => $data['department'] ?? null,
                 'job_category' => $data['job_category'],
+                ...$this->schedulePick($data),
                 'bank_name' => $data['bank_name'] ?? null,
                 'bank_branch' => $data['bank_branch'] ?? null,
                 'bank_sort_code' => $data['bank_sort_code'] ?? null,
@@ -108,6 +110,7 @@ class EmployeeController extends Controller
             'employee' => $employee,
             'contract' => $employee->activeContract ?? new EmployeeContract(['contract_type' => 'permanent']),
             'payComponents' => PayComponent::active()->get(),
+            'schedules' => \App\Models\WorkSchedule::where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -135,6 +138,7 @@ class EmployeeController extends Controller
                 'job_title' => $data['job_title'],
                 'department' => $data['department'] ?? null,
                 'job_category' => $data['job_category'],
+                ...$this->schedulePick($data),
                 'hire_date' => $data['hire_date'],
                 'status' => $data['status'],
             ])->save();
@@ -313,6 +317,15 @@ class EmployeeController extends Controller
         return $user;
     }
 
+    /** @return array{work_schedule_id: ?int, schedule_offset: int} */
+    private function schedulePick(array $data): array
+    {
+        $schedule = ($data['work_schedule_id'] ?? null) ? \App\Models\WorkSchedule::find($data['work_schedule_id']) : null;
+        $offset = $schedule?->isRotating() ? max(0, min($schedule->length(), (int) ($data['schedule_start_day'] ?? 1)) - 1) : 0;
+
+        return ['work_schedule_id' => $schedule?->id, 'schedule_offset' => $offset];
+    }
+
     private function validateEmployee(Request $request, ?int $ignoreId = null): array
     {
         $data = $request->validate([
@@ -328,6 +341,8 @@ class EmployeeController extends Controller
             'job_title' => ['required', 'string', 'max:100'],
             'department' => ['nullable', 'string', 'max:100'],
             'job_category' => ['required', 'in:domestic,general,shop,skilled,management'],
+            'work_schedule_id' => ['nullable', 'integer', Rule::exists('work_schedules', 'id')->where('company_profile_id', Tenant::id())],
+            'schedule_start_day' => ['nullable', 'integer', 'min:1', 'max:'.\App\Models\WorkSchedule::MAX_CYCLE],
             'bank_name' => ['nullable', 'string', 'max:100'],
             'bank_branch' => ['nullable', 'string', 'max:100'],
             'bank_sort_code' => ['nullable', 'string', 'max:20', 'regex:/^[0-9 \-]*$/'],

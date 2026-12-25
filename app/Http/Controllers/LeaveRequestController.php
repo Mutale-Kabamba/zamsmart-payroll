@@ -22,7 +22,7 @@ class LeaveRequestController extends Controller
     public function index(Request $request): View
     {
         $types = LeaveType::forCompany();
-        $employees = Employee::where('status', 'active')->orderBy('first_name')->get();
+        $employees = Employee::with('workSchedule')->where('status', 'active')->orderBy('first_name')->get();
         $status = in_array($request->query('status'), ['pending', 'approved', 'rejected', 'cancelled'], true) ? $request->query('status') : null;
 
         $requests = LeaveRequest::with(['employee', 'reviewer'])

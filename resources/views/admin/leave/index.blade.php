@@ -99,10 +99,10 @@
 
         {{-- Record leave for an employee --}}
         <div>
-            <form method="POST" action="{{ route('leave.record') }}" x-data="leaveDays(@js(\App\Support\LeaveCalendar::holidayListForJs()))" class="bg-white rounded-xl border border-slate-200 p-5 space-y-3 lg:sticky lg:top-6">
+            <form method="POST" action="{{ route('leave.record') }}" x-data="leaveDays(@js(\App\Support\LeaveCalendar::holidayListForJs()), @js(\App\Models\WorkSchedule::companyDefault()?->forJs()), @js($employees->mapWithKeys(fn ($e) => [$e->id => $e->schedule()?->forJs((int) $e->schedule_offset)])))" class="bg-white rounded-xl border border-slate-200 p-5 space-y-3 lg:sticky lg:top-6">
                 @csrf
                 <h2 class="text-base font-bold text-slate-900">Record leave</h2>
-                <select name="employee_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Employee">
+                <select name="employee_id" x-model="employeeId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Employee">
                     <option value="">Employee…</option>
                     @foreach($employees as $employee)
                         <option value="{{ $employee->id }}" @selected(old('employee_id') == $employee->id)>{{ $employee->full_name }}</option>

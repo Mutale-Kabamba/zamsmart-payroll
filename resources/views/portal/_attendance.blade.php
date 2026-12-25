@@ -13,6 +13,9 @@
             @endif
             <p class="text-xs text-slate-500 mt-1">This month: {{ $attendance['month']['days_worked'] }} {{ Str::plural('day', $attendance['month']['days_worked']) }}, {{ number_format($attendance['month']['hours'], 1) }} h
                 @if($attendance['month']['ot_normal'] + $attendance['month']['ot_holiday'] > 0) · overtime {{ number_format($attendance['month']['ot_normal'] + $attendance['month']['ot_holiday'], 2) }} h @endif</p>
+            @if($pattern = $employee->schedule())
+                <p class="text-xs text-slate-500 mt-1">Your working pattern: <strong class="text-slate-700">{{ $pattern->name }}</strong> ({{ $pattern->summary() }})</p>
+            @endif
         </div>
         <div class="text-center">
             <button type="button" @click="punch()" :disabled="busy"

@@ -23,6 +23,7 @@ use App\Http\Controllers\PortalAttendanceController;
 use App\Http\Controllers\CompanySwitchController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\VerifyPayslipController;
+use App\Http\Controllers\WorkScheduleController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PayrollRunController;
 use App\Http\Controllers\Platform\DashboardController as PlatformDashboardController;
@@ -269,6 +270,17 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/', [LeaveTypeController::class, 'store'])->name('store');
             Route::put('/{leaveType}', [LeaveTypeController::class, 'update'])->name('update');
         });
+        Route::prefix('settings/working-hours')->name('settings.working-hours.')->group(function () {
+            Route::get('/', [WorkScheduleController::class, 'index'])->middleware('can:manage-people')->name('index');
+            Route::middleware('can:manage-settings')->group(function () {
+                Route::post('/presets', [WorkScheduleController::class, 'storePreset'])->name('presets.store');
+                Route::post('/shifts', [WorkScheduleController::class, 'storeShift'])->name('shifts.store');
+                Route::patch('/shifts/{shiftTemplate}', [WorkScheduleController::class, 'updateShift'])->name('shifts.update');
+                Route::put('/{workSchedule}', [WorkScheduleController::class, 'update'])->name('update');
+                Route::post('/{workSchedule}/employees', [WorkScheduleController::class, 'assign'])->name('assign');
+            });
+            Route::get('/{workSchedule}', [WorkScheduleController::class, 'edit'])->middleware('can:manage-people')->name('edit');
+        });
 
         Route::middleware('can:manage-people')->group(function () {
             Route::get('/employees/{employee}/contracts', [ContractDocumentController::class, 'index'])->name('employees.contracts.index');
@@ -289,8 +301,6 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::get('/setup', [AttendanceController::class, 'setup'])->name('setup');
             Route::post('/sites', [AttendanceController::class, 'storeSite'])->name('sites.store');
             Route::patch('/sites/{site}', [AttendanceController::class, 'updateSite'])->name('sites.update');
-            Route::post('/shift-templates', [AttendanceController::class, 'storeTemplate'])->name('templates.store');
-            Route::patch('/shift-templates/{template}', [AttendanceController::class, 'updateTemplate'])->name('templates.update');
         });
         Route::post('/payroll/{payrollRun}/attendance', [AttendanceController::class, 'pull'])->middleware(['can:prepare-payroll', 'can:use-attendance'])->name('payroll.attendance.pull');
         Route::middleware('can:export-payroll')->prefix('returns')->name('compliance.')->group(function () {

@@ -184,14 +184,28 @@ class AttendanceService
             return;
         }
 
+        // Which shift was expected: the rostered one; with no roster that month, the one their work schedule gives.
         $template = $record->assignment?->template;
+        $schedule = null;
+        $restDay = false;
+        if (! $record->assignment) {
+            if ($this->hasRosterThatMonth($record->employee_id, $record->work_date)) {
+                $restDay = true;
+            } else {
+                $employee = $record->employee ?? Employee::find($record->employee_id);
+                $schedule = $employee?->schedule();
+                $template = $schedule?->shiftOn($record->work_date, (int) $employee->schedule_offset);
+                // On a work schedule, a day it gives no shift is a rest day; without one, Sunday is.
+                $restDay = $schedule ? $template === null : $record->work_date->isSunday();
+            }
+        }
         $breakHours = ($template?->break_minutes ?? 0) / 60;
         $hours = max(0, $record->clock_in_at->diffInMinutes($record->clock_out_at) / 60 - $breakHours);
         $step = (float) config('attendance.rounding_hours', 0.25);
         $round = fn (float $h) => $step > 0 ? floor($h / $step + 1e-9) * $step : round($h, 2);
 
         $record->hours_worked = round($hours, 2);
-        if ($this->isRestOrHoliday($record->employee_id, $record->work_date, $record->assignment !== null)) {
+        if ($restDay || LeaveCalendar::isHoliday($record->work_date)) {
             $record->overtime_normal_hours = 0;
             $record->overtime_holiday_hours = $round($hours);
         } else {
@@ -201,20 +215,12 @@ class AttendanceService
         }
     }
 
-    private function isRestOrHoliday(int $employeeId, CarbonInterface $date, bool $rostered): bool
+    /** Rostered staff: a day with no shift while they have published shifts that month is a rest day. */
+    private function hasRosterThatMonth(int $employeeId, CarbonInterface $date): bool
     {
-        if (LeaveCalendar::isHoliday($date)) {
-            return true;
-        }
-        if ($rostered) {
-            return false;
-        }
-        // Rostered staff: a day with no shift while they have shifts that month is a rest day.
-        $hasRoster = ShiftAssignment::where('employee_id', $employeeId)
+        return ShiftAssignment::where('employee_id', $employeeId)
             ->onDates($date->copy()->startOfMonth()->toDateString(), $date->copy()->endOfMonth()->toDateString())
             ->whereNotNull('published_at')->exists();
-
-        return $hasRoster || $date->isSunday();
     }
 
     /** @return array{0: ?WorkSite, 1: ?int, 2: ?bool} nearest site, distance (m), inside its radius */

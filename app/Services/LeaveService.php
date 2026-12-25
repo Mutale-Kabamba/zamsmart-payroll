@@ -65,10 +65,10 @@ class LeaveService
         $type = $this->type($data['leave_type']);
         $start = Carbon::parse($data['start_date'])->startOfDay();
         $end = Carbon::parse($data['end_date'])->startOfDay();
-        $days = LeaveCalendar::workingDays($start, $end, (bool) ($data['half_day'] ?? false));
+        $days = LeaveCalendar::workingDays($start, $end, (bool) ($data['half_day'] ?? false), $employee->schedule(), (int) $employee->schedule_offset);
 
         if ($days <= 0) {
-            throw new RuntimeException('Those dates fall on weekends or public holidays only, so no leave days are needed.');
+            throw new RuntimeException('Those dates fall on days off or public holidays only, so no leave days are needed.');
         }
 
         $overlap = LeaveRequest::where('employee_id', $employee->id)

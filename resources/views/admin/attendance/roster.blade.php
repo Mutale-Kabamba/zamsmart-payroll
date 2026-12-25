@@ -2,7 +2,7 @@
 @section('title', 'Rota — ZamSmart Payroll')
 
 @section('content')
-@include('admin.attendance._tabs', ['heading' => 'Rota', 'intro' => 'Draft shifts from a pattern, check them, then publish. Staff only see published shifts.'])
+@include('admin.attendance._tabs', ['heading' => 'Rota', 'intro' => 'Draft shifts from your work schedules, check them, then publish. Staff only see published shifts.'])
 
 @if($swaps->isNotEmpty())
     <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
@@ -75,46 +75,35 @@
     </table>
 </div>
 
-<div class="bg-white rounded-xl border border-slate-200 p-5" x-data="{ pattern: '{{ old('pattern', 'weekdays') }}' }">
-    <h2 class="text-base font-bold text-slate-900 mb-1">Draft shifts from a pattern</h2>
-    @if($templates->isEmpty())
-        <p class="text-sm text-slate-500">First <a href="{{ route('attendance.setup') }}" class="font-semibold text-teal-700 hover:underline">add your shift times</a> (e.g. Day 07:00–15:00, Night 19:00–07:00).</p>
+<div class="bg-white rounded-xl border border-slate-200 p-5">
+    <h2 class="text-base font-bold text-slate-900 mb-1">Draft shifts from work schedules</h2>
+    @if($schedules->isEmpty())
+        <p class="text-sm text-slate-500">First set up how you work under <a href="{{ route('settings.working-hours.index') }}" class="font-semibold text-teal-700 hover:underline">Settings → Working hours</a> (e.g. Monday to Friday, Saturday half day, or a Morning / Afternoon / Night rotation).</p>
     @else
-        <p class="text-sm text-slate-500 mb-4">Draft shifts already in the range are replaced; published shifts stay as they are.</p>
-        <form method="POST" action="{{ route('attendance.roster.generate') }}" class="grid gap-4 md:grid-cols-3">
+        <p class="text-sm text-slate-500 mb-4">Each person gets the shifts their work schedule gives them. Draft shifts already in the range are replaced; published shifts stay as they are.</p>
+        <form method="POST" action="{{ route('attendance.roster.generate') }}" class="grid gap-4 md:grid-cols-3" x-data="{ all: false }">
             @csrf
             <fieldset class="md:row-span-3">
-                <legend class="block text-xs font-semibold text-slate-700 mb-1">Employees</legend>
+                <legend class="flex w-full items-center justify-between text-xs font-semibold text-slate-700 mb-1">Employees
+                    <button type="button" class="font-semibold text-teal-700 hover:underline" @click="all = !all; $el.closest('fieldset').querySelectorAll('input[type=checkbox]').forEach(c => c.checked = all)" x-text="all ? 'Clear' : 'Tick all'"></button></legend>
                 <div class="max-h-56 overflow-y-auto rounded-lg border border-slate-200 p-2 space-y-1">
                     @foreach($employees as $e)
-                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="employee_ids[]" value="{{ $e->id }}" @checked(in_array($e->id, old('employee_ids', [])))> {{ $e->full_name }}</label>
+                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="employee_ids[]" value="{{ $e->id }}" @checked(in_array($e->id, old('employee_ids', [])))> {{ $e->full_name }}
+                            <span class="ml-auto text-[11px] text-slate-400 truncate">{{ $e->workSchedule?->name ?? ($schedules->firstWhere('is_default', true)?->name ?? 'No schedule') }}</span></label>
                     @endforeach
                 </div>
             </fieldset>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Pattern</label>
-                <select name="pattern" x-model="pattern" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">
-                    @foreach($patterns as $key => $p)<option value="{{ $key }}">{{ $p['label'] }}</option>@endforeach
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Schedule</label>
+                <select name="work_schedule_id" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">
+                    <option value="">Each person's own schedule</option>
+                    @foreach($schedules as $schedule)<option value="{{ $schedule->id }}" @selected(old('work_schedule_id') == $schedule->id)>Everyone ticked: {{ $schedule->name }}</option>@endforeach
                 </select>
-                <input x-show="pattern === 'custom'" x-cloak name="custom_cycle" value="{{ old('custom_cycle') }}" placeholder="e.g. DDNNOOOO" class="mt-2 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm uppercase">
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <div><label class="block text-xs font-semibold text-slate-700 mb-1">Start</label><input type="date" name="start_date" min="{{ today()->toDateString() }}" value="{{ old('start_date', $week->isPast() ? today()->toDateString() : $week->toDateString()) }}" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"></div>
                 <div><label class="block text-xs font-semibold text-slate-700 mb-1">For</label>
                     <select name="weeks" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">@foreach([1, 2, 4, 8] as $w)<option value="{{ $w }}" @selected(old('weeks', 4) == $w)>{{ $w }} {{ Str::plural('week', $w) }}</option>@endforeach</select></div>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Day shift</label>
-                <select name="day_template_id" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">
-                    @foreach($templates->where('is_night', false)->merge($templates->where('is_night', true)) as $t)<option value="{{ $t->id }}">{{ $t->name }} {{ $t->timesLabel() }}</option>@endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Night shift <span class="font-normal text-slate-400">(for patterns with nights)</span></label>
-                <select name="night_template_id" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">
-                    <option value="">—</option>
-                    @foreach($templates->where('is_night', true) as $t)<option value="{{ $t->id }}">{{ $t->name }} {{ $t->timesLabel() }}</option>@endforeach
-                </select>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Work site</label>
@@ -123,6 +112,7 @@
                     @foreach($sites as $site)<option value="{{ $site->id }}">{{ $site->name }}</option>@endforeach
                 </select>
             </div>
+            <label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="include_holidays" value="1" @checked(old('include_holidays'))> Also roster public holidays (paid at the holiday rate)</label>
             <div class="md:col-start-3 flex items-end"><button class="w-full px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Draft shifts</button></div>
         </form>
     @endif

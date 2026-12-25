@@ -70,7 +70,7 @@ class PayrollRunService
             $employees = Employee::query()
                 ->where('status', 'active')
                 ->when($offCycle && $employeeIds !== null, fn ($q) => $q->whereIn('id', $employeeIds))
-                ->with('activeContract')
+                ->with('activeContract', 'workSchedule')
                 ->orderBy('staff_no')
                 ->get();
 
@@ -105,6 +105,9 @@ class PayrollRunService
                 // Auto-pull approved unpaid leave days falling in this payroll month
                 // (only the working days inside this month, so leave spanning two months is split correctly)
                 $unpaidLeaveDays = $this->unpaidLeaveDaysFor($employee->id, $periodStart, $periodEnd);
+                // Day rate for unpaid days: the month's working days on their schedule (paid holidays included).
+                $schedule = $employee->schedule();
+                $workingDays = $schedule ? max(1.0, $schedule->workingDaysBetween($periodStart, $periodEnd, (int) $employee->schedule_offset, countHolidays: true)) : 22.0;
 
                 // Contract lines plus this month's loan / salary advance instalments.
                 $defaultLines = [
@@ -117,6 +120,7 @@ class PayrollRunService
                     $rules,
                     $company,
                     [
+                        'working_days_in_month' => $workingDays,
                         'unpaid_leave_days' => $unpaidLeaveDays,
                         'lines' => $defaultLines,
                     ]
@@ -235,6 +239,10 @@ class PayrollRunService
     /** Approved unpaid leave working days inside the period (leave spanning two months is split). */
     public function unpaidLeaveDaysFor(int $employeeId, \Carbon\CarbonInterface $periodStart, \Carbon\CarbonInterface $periodEnd): float
     {
+        $employee = Employee::find($employeeId);
+        $schedule = $employee?->schedule();
+        $offset = (int) $employee?->schedule_offset;
+
         return (float) LeaveRequest::query()
             ->where('employee_id', $employeeId)
             ->where('status', 'approved')
@@ -244,7 +252,7 @@ class PayrollRunService
             ->get()
             ->sum(fn (LeaveRequest $leave) => $leave->half_day
                 ? (float) $leave->days
-                : \App\Support\LeaveCalendar::workingDays($leave->start_date->max($periodStart), $leave->end_date->min($periodEnd)));
+                : \App\Support\LeaveCalendar::workingDays($leave->start_date->max($periodStart), $leave->end_date->min($periodEnd), false, $schedule, $offset));
     }
 
     public function updateItem(PayrollItem $item, array $inputs): PayrollItem

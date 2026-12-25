@@ -72,12 +72,21 @@ class LeaveCalendar
     }
 
     /** Working days from start to end inclusive; a half day counts 0.5 (single-day requests only). */
-    public static function workingDays(CarbonInterface $start, CarbonInterface $end, bool $halfDay = false): float
+    /**
+     * Leave days between two dates (inclusive), skipping public holidays. With a work schedule, its
+     * days off are skipped and half-day shifts count 0.5; without one, Monday to Friday is assumed.
+     */
+    public static function workingDays(CarbonInterface $start, CarbonInterface $end, bool $halfDay = false, ?\App\Models\WorkSchedule $schedule = null, int $offset = 0): float
     {
         $start = Carbon::instance($start)->startOfDay();
         $end = Carbon::instance($end)->startOfDay();
         if ($end->lt($start)) {
             return 0.0;
+        }
+        if ($schedule) {
+            $days = $schedule->workingDaysBetween($start, $end, $offset);
+
+            return ($halfDay && $days > 0 && $start->equalTo($end)) ? 0.5 : $days;
         }
 
         $count = 0;

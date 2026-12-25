@@ -10,6 +10,7 @@ use App\Models\ShiftAssignment;
 use App\Models\ShiftSwap;
 use App\Models\ShiftTemplate;
 use App\Models\User;
+use App\Models\WorkSchedule;
 use App\Models\WorkSite;
 use App\Services\RosterService;
 use App\Support\Tenant;
@@ -64,11 +65,15 @@ class AttendanceTest extends TestCase
         });
     }
 
+    /** 'weekdays' = Mon–Fri day shifts; '2-2-4' = D D N N O O O O rotating from $start. */
     private function rota(string $pattern, string $start, array $employeeIds = []): void
     {
+        $schedule = Tenant::run($this->admin->company, fn () => $pattern === 'weekdays'
+            ? WorkSchedule::create(['name' => 'Office', 'kind' => 'weekly', 'days' => [$this->day->id, $this->day->id, $this->day->id, $this->day->id, $this->day->id, null, null]])
+            : WorkSchedule::create(['name' => 'Site', 'kind' => 'rotating', 'anchor_date' => $start, 'days' => [$this->day->id, $this->day->id, $this->night->id, $this->night->id, null, null, null, null]]));
+
         $this->actingAs($this->admin)->post(route('attendance.roster.generate'), [
-            'employee_ids' => $employeeIds ?: [$this->employee->id], 'pattern' => $pattern,
-            'day_template_id' => $this->day->id, 'night_template_id' => $this->night->id,
+            'employee_ids' => $employeeIds ?: [$this->employee->id], 'work_schedule_id' => $schedule->id,
             'start_date' => $start, 'weeks' => 1,
         ])->assertSessionHasNoErrors();
         $this->actingAs($this->admin)->post(route('attendance.roster.publish'), ['from' => $start, 'weeks' => 1])->assertSessionHasNoErrors();
@@ -263,16 +268,23 @@ class AttendanceTest extends TestCase
     {
         $this->enable();
         $other = \App\Models\CompanyProfile::create(['name' => 'Other Ltd', 'tpin' => '2000000009', 'status' => \App\Models\CompanyProfile::STATUS_APPROVED, 'pay_day' => 28, 'wcfcb_rate' => 0.015, 'attendance_enabled' => true]);
-        [$site, $template] = Tenant::run($other, fn () => [
-            WorkSite::create(['name' => 'Other depot', 'latitude' => 1, 'longitude' => 1]),
-            ShiftTemplate::create(['name' => 'Other shift', 'start_time' => '06:00', 'end_time' => '14:00']),
-        ]);
+        [$site, $template, $schedule] = Tenant::run($other, function () {
+            $template = ShiftTemplate::create(['name' => 'Other shift', 'start_time' => '06:00', 'end_time' => '14:00']);
 
-        $this->actingAs($this->admin)->get(route('attendance.setup'))->assertOk()->assertDontSee('Other depot')->assertDontSee('Other shift');
+            return [
+                WorkSite::create(['name' => 'Other depot', 'latitude' => 1, 'longitude' => 1]),
+                $template,
+                WorkSchedule::create(['name' => 'Other schedule', 'kind' => 'weekly', 'days' => [$template->id, null, null, null, null, null, null]]),
+            ];
+        });
+
+        $this->actingAs($this->admin)->get(route('attendance.setup'))->assertOk()->assertDontSee('Other depot')->assertDontSee('Other schedule');
+        $this->actingAs($this->admin)->get(route('settings.working-hours.index'))->assertOk()->assertDontSee('Other shift')->assertDontSee('Other schedule');
         $this->actingAs($this->admin)->patch(route('attendance.sites.update', $site), ['toggle' => 1])->assertNotFound();
-        $this->actingAs($this->admin)->patch(route('attendance.templates.update', $template), ['toggle' => 1])->assertNotFound();
+        $this->actingAs($this->admin)->patch(route('settings.working-hours.shifts.update', $template), ['toggle' => 1])->assertNotFound();
+        $this->actingAs($this->admin)->get(route('settings.working-hours.edit', $schedule))->assertNotFound();
         $this->actingAs($this->admin)->post(route('attendance.roster.generate'), [
-            'employee_ids' => [$this->employee->id], 'pattern' => 'weekdays', 'day_template_id' => $template->id,
+            'employee_ids' => [$this->employee->id], 'work_schedule_id' => $schedule->id,
             'start_date' => '2026-12-14', 'weeks' => 1,
         ])->assertNotFound();
     }

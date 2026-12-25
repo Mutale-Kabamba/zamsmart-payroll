@@ -15,7 +15,7 @@ class ShiftTemplate extends Model
 
     protected function casts(): array
     {
-        return ['break_minutes' => 'integer', 'is_night' => 'boolean', 'is_active' => 'boolean'];
+        return ['break_minutes' => 'integer', 'is_night' => 'boolean', 'is_half_day' => 'boolean', 'is_active' => 'boolean'];
     }
 
     public function crossesMidnight(): bool

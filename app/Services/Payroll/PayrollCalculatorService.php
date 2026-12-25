@@ -151,7 +151,7 @@ class PayrollCalculatorService
         CompanyProfile $company,
         array $inputs = []
     ): array {
-        $workingDays = max(1, (int) ($inputs['working_days_in_month'] ?? 22));
+        $workingDays = max(1.0, (float) ($inputs['working_days_in_month'] ?? 22));
         $unpaidLeaveDays = max(0.0, (float) ($inputs['unpaid_leave_days'] ?? 0));
         $proRataFactor = isset($inputs['pro_rata_factor'])
             ? max(0.0, min(1.0, (float) $inputs['pro_rata_factor']))

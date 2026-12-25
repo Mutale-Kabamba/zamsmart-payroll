@@ -148,7 +148,7 @@ class PayrollRunController extends Controller
                 'hourly_rate' => $hourlyRate,
                 'ot_normal_mult' => (float) $rules->overtime_normal_multiplier,
                 'ot_holiday_mult' => (float) $rules->overtime_holiday_multiplier,
-                'working_days_in_month' => (int) $item->working_days_in_month,
+                'working_days_in_month' => (float) $item->working_days_in_month,
                 'unpaid_leave_days' => (float) $item->unpaid_leave_days,
                 'overtime_normal_hours' => (float) $item->overtime_normal_hours,
                 'overtime_holiday_hours' => (float) $item->overtime_holiday_hours,
@@ -231,7 +231,7 @@ class PayrollRunController extends Controller
     private function validateItemPayload(Request $request): array
     {
         $rules = [
-            'working_days_in_month' => ['nullable', 'integer', 'min:1', 'max:31'],
+            'working_days_in_month' => ['nullable', 'numeric', 'min:1', 'max:31'],
             'unpaid_leave_days' => ['required', 'numeric', 'min:0', 'max:31'],
             'overtime_normal_hours' => ['required', 'numeric', 'min:0', 'max:200'],
             'overtime_holiday_hours' => ['required', 'numeric', 'min:0', 'max:200'],
@@ -352,7 +352,7 @@ class PayrollRunController extends Controller
             $this->runService->updateItem($payrollItem, [
                 'lines' => $lines,
                 'unpaid_leave_days' => (float) $payrollItem->unpaid_leave_days,
-                'working_days_in_month' => (int) $payrollItem->working_days_in_month,
+                'working_days_in_month' => (float) $payrollItem->working_days_in_month,
                 'overtime_normal_hours' => (float) $payrollItem->overtime_normal_hours,
                 'overtime_holiday_hours' => (float) $payrollItem->overtime_holiday_hours,
             ]);

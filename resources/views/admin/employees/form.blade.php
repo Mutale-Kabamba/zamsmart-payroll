@@ -163,6 +163,19 @@
                     @endforeach
                 </select>
             </div>
+            @if($schedules->isNotEmpty())
+                <div x-data="{ rotating: @js($schedules->where('kind', 'rotating')->pluck('id')->map(fn ($id) => (string) $id)->values()), picked: @js((string) old('work_schedule_id', $employee->work_schedule_id)) }">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Work schedule</label>
+                    <select name="work_schedule_id" x-model="picked" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">{{ ($default = $schedules->firstWhere('is_default', true)) ? 'Company default ('.$default->name.')' : 'None (Monday to Friday)' }}</option>
+                        @foreach($schedules as $schedule)
+                            <option value="{{ $schedule->id }}">{{ $schedule->name }}</option>
+                        @endforeach
+                    </select>
+                    <label x-show="rotating.includes(picked)" x-cloak class="mt-2 flex items-center gap-2 text-xs text-slate-600">Starts on day
+                        <input type="number" name="schedule_start_day" min="1" max="{{ \App\Models\WorkSchedule::MAX_CYCLE }}" value="{{ old('schedule_start_day', ($employee->schedule_offset ?? 0) + 1) }}" class="w-16 rounded border border-slate-300 px-1.5 py-1"> of the rotation</label>
+                </div>
+            @endif
             @php $pendingBank = $employee->exists ? \App\Models\BankDetailChange::where('employee_id', $employee->id)->where('status', 'pending')->latest()->first() : null; @endphp
             @if($pendingBank)
                 <div class="md:col-span-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">

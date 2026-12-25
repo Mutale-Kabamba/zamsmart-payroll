@@ -45,7 +45,7 @@ class PayrollItem extends Model
         return [
             'basic_salary' => 'float',
             'pro_rata_factor' => 'float',
-            'working_days_in_month' => 'integer',
+            'working_days_in_month' => 'float',
             'unpaid_leave_days' => 'float',
             'overtime_normal_hours' => 'float',
             'overtime_holiday_hours' => 'float',

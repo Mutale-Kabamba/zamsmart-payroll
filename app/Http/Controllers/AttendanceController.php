@@ -8,7 +8,7 @@ use App\Models\Employee;
 use App\Models\PayrollRun;
 use App\Models\ShiftAssignment;
 use App\Models\ShiftSwap;
-use App\Models\ShiftTemplate;
+use App\Models\WorkSchedule;
 use App\Models\WorkSite;
 use App\Services\AttendanceService;
 use App\Services\RosterService;
@@ -84,7 +84,7 @@ class AttendanceController extends Controller
     {
         $week = $this->dateParam($request->query('week'), today())->startOfWeek();
         $days = collect(range(0, 6))->map(fn ($i) => $week->copy()->addDays($i));
-        $employees = Employee::where('status', 'active')->orderBy('first_name')->get();
+        $employees = Employee::with('workSchedule')->where('status', 'active')->orderBy('first_name')->get();
         $shifts = ShiftAssignment::with('template')->onDates($week->toDateString(), $week->copy()->endOfWeek()->toDateString())->get()
             ->groupBy(fn ($a) => $a->employee_id.'|'.$a->work_date->toDateString());
 
@@ -94,9 +94,8 @@ class AttendanceController extends Controller
             'employees' => $employees,
             'shifts' => $shifts,
             'unpublished' => ShiftAssignment::whereNull('published_at')->where('work_date', '>=', today()->toDateString())->count(),
-            'templates' => ShiftTemplate::where('is_active', true)->orderBy('start_time')->get(),
+            'schedules' => WorkSchedule::where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get(),
             'sites' => WorkSite::where('is_active', true)->orderBy('name')->get(),
-            'patterns' => config('attendance.patterns'),
             'swaps' => ShiftSwap::with('requesterAssignment.employee', 'requesterAssignment.template', 'colleagueAssignment.template', 'colleague')
                 ->where('status', 'accepted')->oldest()->get(),
         ]);
@@ -107,31 +106,31 @@ class AttendanceController extends Controller
         $data = $request->validate([
             'employee_ids' => ['required', 'array', 'min:1'],
             'employee_ids.*' => ['integer'],
-            'pattern' => ['required', Rule::in(array_keys(config('attendance.patterns')))],
-            'custom_cycle' => ['nullable', 'string', 'max:40'],
-            'day_template_id' => ['required', 'integer'],
-            'night_template_id' => ['nullable', 'integer'],
+            'work_schedule_id' => ['nullable', 'integer'],
             'work_site_id' => ['nullable', 'integer'],
             'start_date' => ['required', 'date', 'after_or_equal:today'],
             'weeks' => ['required', 'integer', 'in:1,2,4,8'],
+            'include_holidays' => ['nullable', 'boolean'],
         ]);
 
         // Looked up outside the try: another employer's ids are a 404, not a form error.
-        $day = ShiftTemplate::findOrFail($data['day_template_id']);
-        $night = isset($data['night_template_id']) ? ShiftTemplate::findOrFail($data['night_template_id']) : null;
+        $override = isset($data['work_schedule_id']) ? WorkSchedule::findOrFail($data['work_schedule_id']) : null;
         $siteId = isset($data['work_site_id']) ? WorkSite::findOrFail($data['work_site_id'])->id : null;
 
         try {
-            $created = $this->roster->generate(
-                $data['employee_ids'], $data['pattern'], $data['custom_cycle'] ?? null,
-                $day, $night, $siteId, $data['start_date'], (int) $data['weeks'],
+            $result = $this->roster->generate(
+                $data['employee_ids'], $override, $siteId, $data['start_date'], (int) $data['weeks'], ! $request->boolean('include_holidays'),
             );
         } catch (RuntimeException $e) {
             return back()->withErrors(['roster' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('attendance.roster', ['week' => $data['start_date']])
-            ->with('success', "{$created} draft shifts added. Check them, then publish so staff can see them.");
+        $message = "{$result['created']} draft shifts added. Check them, then publish so staff can see them.";
+        if ($result['without_schedule']) {
+            $message .= ' No work schedule yet, so skipped: '.implode(', ', $result['without_schedule']).'.';
+        }
+
+        return redirect()->route('attendance.roster', ['week' => $data['start_date']])->with('success', $message);
     }
 
     public function publish(Request $request): RedirectResponse
@@ -160,7 +159,7 @@ class AttendanceController extends Controller
     {
         return view('admin.attendance.setup', [
             'sites' => WorkSite::orderByDesc('is_active')->orderBy('name')->get(),
-            'templates' => ShiftTemplate::orderByDesc('is_active')->orderBy('start_time')->get(),
+            'schedules' => WorkSchedule::where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get(),
         ]);
     }
 
@@ -179,22 +178,6 @@ class AttendanceController extends Controller
             : $site->update($this->validateSite($request));
 
         return back()->with('success', "{$site->name} updated.");
-    }
-
-    public function storeTemplate(Request $request): RedirectResponse
-    {
-        $template = ShiftTemplate::create($this->validateTemplate($request));
-
-        return back()->with('success', "Shift {$template->name} added.");
-    }
-
-    public function updateTemplate(Request $request, ShiftTemplate $template): RedirectResponse
-    {
-        $request->has('toggle')
-            ? $template->update(['is_active' => ! $template->is_active])
-            : $template->update($this->validateTemplate($request));
-
-        return back()->with('success', "Shift {$template->name} updated.");
     }
 
     public function pull(Request $request, PayrollRun $payrollRun): RedirectResponse
@@ -218,19 +201,6 @@ class AttendanceController extends Controller
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'radius_m' => ['required', 'integer', 'min:25', 'max:5000'],
         ]);
-    }
-
-    private function validateTemplate(Request $request): array
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:60'],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'different:start_time'],
-            'break_minutes' => ['nullable', 'integer', 'min:0', 'max:180'],
-            'is_night' => ['nullable', 'boolean'],
-        ]);
-
-        return [...$data, 'break_minutes' => (int) ($data['break_minutes'] ?? 0), 'is_night' => $request->boolean('is_night')];
     }
 
     private function dateParam(?string $value, Carbon $default): Carbon

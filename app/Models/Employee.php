@@ -20,6 +20,7 @@ class Employee extends Model
             'hire_date' => 'date',
             'termination_date' => 'date',
             'annual_leave_balance' => 'float',
+            'schedule_offset' => 'integer',
         ];
     }
 
@@ -36,6 +37,19 @@ class Employee extends Model
     public function contracts(): HasMany
     {
         return $this->hasMany(EmployeeContract::class);
+    }
+
+    public function workSchedule(): BelongsTo
+    {
+        return $this->belongsTo(WorkSchedule::class);
+    }
+
+    /** Their own work schedule, else the company default; null when the employer has not set one up. */
+    public function schedule(): ?WorkSchedule
+    {
+        $own = $this->workSchedule;
+
+        return $own && $own->is_active ? $own : WorkSchedule::companyDefault();
     }
 
     public function activeContract(): HasOne

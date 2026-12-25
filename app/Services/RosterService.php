@@ -8,69 +8,66 @@ use App\Models\ShiftAssignment;
 use App\Models\ShiftSwap;
 use App\Models\ShiftTemplate;
 use App\Models\User;
+use App\Models\WorkSchedule;
+use App\Support\LeaveCalendar;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-/** Rota generation from repeating patterns, publishing, and colleague shift swaps approved by HR. */
+/** Rota generation from work schedules, publishing, and colleague shift swaps approved by HR. */
 class RosterService
 {
-    /** @return list<string> D, N or O for each day */
-    public function cycleFor(string $pattern, ?string $custom = null): ?array
-    {
-        if ($pattern === 'custom') {
-            $cycle = str_split(strtoupper(preg_replace('/[^DNOdno]/', '', (string) $custom)));
-            if (count($cycle) < 2 || count($cycle) > 28 || ! array_intersect(['D', 'N'], $cycle)) {
-                throw new RuntimeException('Type the custom cycle as letters, e.g. DDNNOOOO (D day, N night, O off), 2 to 28 days.');
-            }
-
-            return $cycle;
-        }
-        if (! array_key_exists($pattern, config('attendance.patterns'))) {
-            throw new RuntimeException('Unknown rota pattern.');
-        }
-
-        return config("attendance.patterns.{$pattern}.cycle");
-    }
-
     /**
-     * Draft (unpublished) shifts for the employees from $start for $weeks weeks.
-     * Unpublished shifts in the range are replaced; published ones are left alone.
+     * Draft (unpublished) shifts from $start for $weeks weeks, taken from each employee's work schedule
+     * (or from $override for everyone ticked). Unpublished shifts in the range are replaced; published
+     * ones are left alone. Public holidays get no shift unless $skipHolidays is false.
      *
      * @param  list<int>  $employeeIds
-     * @return int shifts created
+     * @return array{created: int, without_schedule: list<string>}
      */
-    public function generate(array $employeeIds, string $pattern, ?string $custom, ShiftTemplate $day, ?ShiftTemplate $night, ?int $siteId, string $start, int $weeks): int
+    public function generate(array $employeeIds, ?WorkSchedule $override, ?int $siteId, string $start, int $weeks, bool $skipHolidays = true): array
     {
-        $cycle = $this->cycleFor($pattern, $custom);
-        if ($cycle && in_array('N', $cycle, true) && ! $night) {
-            throw new RuntimeException('This pattern has night shifts: choose a night shift template.');
-        }
         $from = Carbon::parse($start)->startOfDay();
         $to = $from->copy()->addWeeks(max(1, min(8, $weeks)))->subDay();
-        $employees = Employee::whereIn('id', $employeeIds)->where('status', 'active')->pluck('id');
+        $employees = Employee::with('workSchedule')->whereIn('id', $employeeIds)->where('status', 'active')->get();
         if ($employees->isEmpty()) {
             throw new RuntimeException('Choose at least one active employee.');
         }
+        if ($override && ! $override->is_active) {
+            throw new RuntimeException('That work schedule is turned off.');
+        }
 
-        return DB::transaction(function () use ($employees, $cycle, $day, $night, $siteId, $from, $to) {
-            $published = ShiftAssignment::whereIn('employee_id', $employees)->whereNotNull('published_at')
+        $default = WorkSchedule::companyDefault();
+        $plans = $employees->mapWithKeys(fn (Employee $e) => [$e->id => $override ?? ($e->workSchedule?->is_active ? $e->workSchedule : $default)]);
+        $without = $employees->filter(fn (Employee $e) => $plans[$e->id] === null)->map->full_name->values()->all();
+        if (count($without) === $employees->count()) {
+            throw new RuntimeException('None of them has a work schedule yet. Set one up under Settings → Working hours, or pick a schedule here.');
+        }
+
+        $created = DB::transaction(function () use ($employees, $plans, $siteId, $from, $to, $skipHolidays) {
+            $ids = $employees->pluck('id');
+            $published = ShiftAssignment::whereIn('employee_id', $ids)->whereNotNull('published_at')
                 ->onDates($from->toDateString(), $to->toDateString())->get()
                 ->map(fn ($a) => $a->employee_id.'|'.$a->work_date->toDateString())->flip();
-            ShiftAssignment::whereIn('employee_id', $employees)->whereNull('published_at')
+            ShiftAssignment::whereIn('employee_id', $ids)->whereNull('published_at')
                 ->onDates($from->toDateString(), $to->toDateString())->delete();
 
             $created = 0;
-            foreach ($employees as $employeeId) {
-                for ($date = $from->copy(), $i = 0; $date->lte($to); $date->addDay(), $i++) {
-                    $code = $cycle === null ? ($date->isWeekday() ? 'D' : 'O') : $cycle[$i % count($cycle)];
-                    if ($code === 'O' || isset($published[$employeeId.'|'.$date->toDateString()])) {
+            foreach ($employees as $employee) {
+                $schedule = $plans[$employee->id];
+                if (! $schedule) {
+                    continue;
+                }
+                for ($date = $from->copy(); $date->lte($to); $date->addDay()) {
+                    $shift = $schedule->shiftOn($date, (int) $employee->schedule_offset);
+                    if (! $shift || isset($published[$employee->id.'|'.$date->toDateString()])
+                        || ($skipHolidays && LeaveCalendar::isHoliday($date))) {
                         continue;
                     }
                     ShiftAssignment::create([
-                        'employee_id' => $employeeId,
+                        'employee_id' => $employee->id,
                         'work_date' => $date->toDateString(),
-                        'shift_template_id' => ($code === 'N' ? $night : $day)->id,
+                        'shift_template_id' => $shift->id,
                         'work_site_id' => $siteId,
                     ]);
                     $created++;
@@ -79,6 +76,8 @@ class RosterService
 
             return $created;
         });
+
+        return ['created' => $created, 'without_schedule' => $without];
     }
 
     public function publish(string $from, string $to): int
