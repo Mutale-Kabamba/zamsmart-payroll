@@ -2,6 +2,7 @@
 
 namespace App\Services\Payroll;
 
+use App\Services\LoanService;
 use App\Support\Tenant;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
@@ -20,6 +21,7 @@ class PayrollRunService
     public function __construct(
         private readonly PayrollCalculatorService $calculator,
         private readonly AnomalyDetectionService $anomalyDetector,
+        private readonly LoanService $loans,
     ) {}
 
     public function createDraftRun(string $period, ?string $payDate = null, ?string $notes = null): PayrollRun
@@ -69,7 +71,11 @@ class PayrollRunService
                     ->whereDate('end_date', '>=', $periodStart)
                     ->sum('days');
 
-                $defaultLines = $this->calculator->buildDefaultLines($employee->activeContract);
+                // Contract lines plus this month's loan / salary advance instalments.
+                $defaultLines = [
+                    ...$this->calculator->buildDefaultLines($employee->activeContract),
+                    ...$this->loans->payrollLines($employee, $period),
+                ];
 
                 $calculated = $this->calculator->calculate(
                     $employee->activeContract,
@@ -458,6 +464,8 @@ class PayrollRunService
                     ],
                 ]);
             }
+
+            $this->loans->recordPayrollRepayments($run, $approver);
 
             $run->update([
                 'status' => 'approved',

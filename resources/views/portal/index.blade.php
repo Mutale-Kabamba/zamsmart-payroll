@@ -213,5 +213,58 @@
             @endforelse
         </div>
     </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-1">Salary advance</h2>
+        <p class="text-xs text-slate-500 mb-3">Repaid from your salary in equal monthly amounts, starting next month.</p>
+        @error('advance')<p class="mb-2 text-xs text-red-600">{{ $message }}</p>@enderror
+        <form method="POST" action="{{ route('portal.advances.store') }}" x-data="{ amount: {{ (float) old('principal', 0) }}, months: {{ (int) old('months', 1) }} }" class="space-y-3 mb-6">
+            @csrf
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (K)</label>
+                    <input type="number" name="principal" step="0.01" min="1" required x-model.number="amount" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Repay over</label>
+                    <select name="months" x-model.number="months" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                        @foreach([1, 2, 3, 4, 6, 9, 12] as $m)<option value="{{ $m }}">{{ $m }} {{ Str::plural('month', $m) }}</option>@endforeach
+                    </select>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500" x-show="amount > 0">About <strong class="text-navy" x-text="'K ' + (amount / months).toFixed(2)"></strong> a month.</p>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Reason</label>
+                <input name="reason" required value="{{ old('reason') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+            </div>
+            <label class="flex items-start gap-2 text-xs text-slate-700">
+                <input type="checkbox" name="consent_signed" value="1" required class="mt-0.5">
+                <span>I agree that the advance is deducted from my salary as shown above.</span>
+            </label>
+            @error('consent_signed')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+            <button type="submit" class="w-full rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 text-sm">Request advance</button>
+        </form>
+
+        <h3 class="text-xs font-bold uppercase text-slate-500 mb-2">My loans &amp; advances</h3>
+        <div class="space-y-2 text-xs">
+            @forelse($loans as $loan)
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-semibold">{{ $loan->typeLabel() }} • K {{ number_format($loan->principal, 2) }}</span>
+                        <span class="px-2 py-0.5 rounded-full font-semibold {{ $loan->statusClasses() }}">{{ $loan->statusLabel() }}</span>
+                    </div>
+                    @if($loan->reason)<div class="mt-0.5 text-slate-500">{{ $loan->reason }}</div>@endif
+                    @if(in_array($loan->status, ['active', 'settled']))
+                        <div class="mt-1.5 h-1.5 rounded-full bg-white overflow-hidden"><div class="h-full bg-accent" style="width: {{ $loan->principal > 0 ? round($loan->repaidAmount() / $loan->principal * 100) : 0 }}%"></div></div>
+                        <div class="mt-1 text-slate-500">K {{ number_format($loan->balance, 2) }} left • K {{ number_format($loan->instalment, 2) }}/month</div>
+                    @elseif($loan->status === 'rejected' && $loan->decision_note)
+                        <div class="mt-1 text-slate-500">{{ $loan->decision_note }}</div>
+                    @endif
+                </div>
+            @empty
+                <p class="text-slate-500">None yet.</p>
+            @endforelse
+        </div>
+    </div>
 </div>
 @endsection

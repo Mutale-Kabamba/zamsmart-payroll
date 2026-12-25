@@ -12,6 +12,7 @@ use App\Http\Controllers\EmployeeImportController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PayrollRunController;
 use App\Http\Controllers\Platform\DashboardController as PlatformDashboardController;
@@ -175,6 +176,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/', [EmployeePortalController::class, 'index'])->name('index');
         Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->name('leave.store');
+        Route::post('/advances', [EmployeePortalController::class, 'storeAdvance'])->middleware('throttle:10,1')->name('advances.store');
         Route::post('/documents/{employeeDocument}/upload', [EmployeePortalController::class, 'uploadDocument'])->name('documents.upload');
         Route::get('/p9/{year?}', [EmployeePortalController::class, 'downloadP9'])->name('p9');
     });
@@ -221,6 +223,14 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/leave', [LeaveRequestController::class, 'index'])->name('leave.index');
         Route::post('/leave/{leaveRequest}/decide', [LeaveRequestController::class, 'decide'])->name('leave.decide');
 
+        Route::middleware('can:manage-people')->prefix('loans')->name('loans.')->group(function () {
+            Route::get('/', [LoanController::class, 'index'])->name('index');
+            Route::post('/', [LoanController::class, 'store'])->name('store');
+            Route::post('/{loan}/approve', [LoanController::class, 'approve'])->middleware('can:approve-loans')->name('approve');
+            Route::post('/{loan}/reject', [LoanController::class, 'reject'])->middleware('can:approve-loans')->name('reject');
+            Route::post('/{loan}/payoff', [LoanController::class, 'payoff'])->name('payoff');
+            Route::post('/{loan}/cancel', [LoanController::class, 'cancel'])->name('cancel');
+        });
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::middleware('can:manage-team')->prefix('settings/team')->name('settings.team.')->group(function () {
             Route::get('/', [TeamController::class, 'index'])->name('index');

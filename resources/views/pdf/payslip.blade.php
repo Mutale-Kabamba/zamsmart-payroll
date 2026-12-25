@@ -162,6 +162,20 @@
         </tr>
     </table>
 
+    @if(! empty($loanBalances))
+        <div class="section-title">Loans &amp; Advances</div>
+        <table class="grid">
+            <tr><th>Facility</th><th>Deducted this month</th><th>Balance remaining</th></tr>
+            @foreach($loanBalances as $row)
+                <tr>
+                    <td>{{ $row['label'] }}</td>
+                    <td class="num">{{ number_format($row['deducted'], 2) }}</td>
+                    <td class="num"><strong>{{ number_format($row['balance'], 2) }}</strong></td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
     <div class="footer">
         Generated in compliance with the Employment Code Act No. 3 of 2019 (Laws of Zambia). Rule Set: {{ $run->statutoryRuleVersion->name }}.
     </div>

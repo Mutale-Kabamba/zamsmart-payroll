@@ -3,6 +3,7 @@
 namespace App\Services\Payroll;
 
 use App\Models\PayrollItem;
+use App\Services\LoanService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
@@ -49,6 +50,7 @@ class PayslipPdfService
             'run' => $item->payrollRun,
             'employee' => $item->employee,
             'ytd' => $ytd,
+            'loanBalances' => app(LoanService::class)->payslipBalances($item),
         ])->setPaper('a4', 'portrait');
 
         Storage::disk('local')->put($relativePath, $pdf->output());

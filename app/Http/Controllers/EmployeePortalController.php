@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Support\Tenant;
 use App\Models\EmployeeDocument;
+use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\PayrollItem;
 use App\Services\EmployeeDocumentService;
+use App\Services\LoanService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,7 +63,41 @@ class EmployeePortalController extends Controller
             })
             ->values();
 
-        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents'));
+        $loans = EmployeeLoan::where('employee_id', $employee->id)->latest()->get();
+
+        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans'));
+    }
+
+    /** Employee asks for a salary advance; HR / an admin reviews it on the Loans page. */
+    public function storeAdvance(Request $request, LoanService $loans): RedirectResponse
+    {
+        $employee = Auth::user()->employee;
+        abort_unless($employee, 403);
+
+        $data = $request->validate([
+            'principal' => ['required', 'numeric', 'min:1', 'max:10000000'],
+            'months' => ['required', 'integer', 'min:1', 'max:24'],
+            'reason' => ['required', 'string', 'max:500'],
+            'consent_signed' => ['accepted'],
+        ], [
+            'consent_signed.accepted' => 'Please agree to the salary deductions so HR can process your request.',
+        ]);
+
+        if (EmployeeLoan::where('employee_id', $employee->id)->where('status', 'pending')->exists()) {
+            return back()->withErrors(['advance' => 'You already have a request waiting for approval.']);
+        }
+
+        $loans->request([
+            'employee_id' => $employee->id,
+            'type' => 'salary_advance',
+            'principal' => $data['principal'],
+            'months' => $data['months'],
+            'start_period' => now()->addMonthNoOverflow()->format('Y-m'),
+            'reason' => $data['reason'],
+            'consent_signed' => true,
+        ], Auth::user());
+
+        return back()->with('success', 'Your advance request was sent to HR. You will see the decision here.');
     }
 
     public function uploadDocument(Request $request, EmployeeDocument $employeeDocument): RedirectResponse

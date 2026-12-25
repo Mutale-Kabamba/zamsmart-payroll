@@ -193,7 +193,7 @@ class PayrollCalculatorServiceTest extends TestCase
             'is_active' => true,
         ]);
 
-        $runService = new PayrollRunService(new PayrollCalculatorService(), new AnomalyDetectionService());
+        $runService = new PayrollRunService(new PayrollCalculatorService(), new AnomalyDetectionService(), new \App\Services\LoanService());
         $run = $runService->createDraftRun('2026-12');
 
         $codes = $run->anomalyFlags->pluck('code')->all();
