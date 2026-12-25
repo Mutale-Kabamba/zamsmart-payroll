@@ -260,7 +260,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/contracts/{contract}/void', [ContractDocumentController::class, 'void'])->name('contracts.void');
             Route::post('/contracts/{contract}/notified', [ContractDocumentController::class, 'notified'])->name('contracts.notified');
         });
-        Route::middleware('can:export-payroll')->prefix('compliance')->name('compliance.')->group(function () {
+        Route::middleware('can:export-payroll')->prefix('returns')->name('compliance.')->group(function () {
             Route::get('/', [ComplianceController::class, 'index'])->name('index');
             Route::post('/', [ComplianceController::class, 'record'])->name('record');
             Route::get('/{filing}/proof', [ComplianceController::class, 'proof'])->name('proof');
