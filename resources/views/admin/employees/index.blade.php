@@ -84,6 +84,7 @@
                     </td>
                     <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
                         <a href="{{ route('employees.documents.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Documents</a>
+                        <a href="{{ route('employees.contracts.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Contracts</a>
                         <a href="{{ route('employees.edit', $emp) }}" class="text-teal-700 font-medium hover:underline">Edit</a>
                     </td>
                 </tr>

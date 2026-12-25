@@ -13,6 +13,23 @@
     </div>
 </div>
 
+@if(! empty($todos))
+    <div class="mb-6 bg-white rounded-xl border border-slate-200 p-4">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Needs your attention</h2>
+        <ul class="space-y-1.5">
+            @foreach($todos as $todo)
+                <li>
+                    <a href="{{ $todo['url'] }}" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-slate-50
+                        {{ ['amber' => 'text-amber-800', 'rose' => 'text-rose-700', 'slate' => 'text-slate-700'][$todo['tone']] ?? 'text-slate-700' }}">
+                        <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full {{ ['amber' => 'bg-amber-500', 'rose' => 'bg-rose-500', 'slate' => 'bg-slate-400'][$todo['tone']] ?? 'bg-slate-400' }}"></span>{{ $todo['label'] }}</span>
+                        <span class="text-xs font-semibold">Open →</span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 text-center sm:text-left">
     <div class="bg-white rounded-xl border border-slate-200 p-5">
         <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Active Employees</div>

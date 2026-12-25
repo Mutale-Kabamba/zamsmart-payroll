@@ -33,6 +33,41 @@
     </div>
 </div>
 
+{{-- Employment contracts: sign online --}}
+@foreach($contracts->where('status', 'sent') as $contract)
+    <div id="contracts" class="bg-white rounded-xl border-2 border-accent p-5 sm:p-6 mb-6" x-data="{ mode: null }">
+        <h2 class="text-base font-bold text-slate-900">Your employment contract is ready to sign</h2>
+        <p class="text-sm text-slate-600 mt-1">Read it carefully. If you agree, type your full name to sign. If something is wrong, tell HR what to change.</p>
+        @error('contract')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
+        <div class="mt-4 flex flex-wrap gap-2 justify-center sm:justify-start">
+            <a href="{{ route('portal.contracts.pdf', $contract) }}" target="_blank" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">Read the contract (PDF)</a>
+            <button type="button" @click="mode = 'sign'" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Sign</button>
+            <button type="button" @click="mode = 'decline'" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 text-sm font-semibold">Ask for changes</button>
+        </div>
+        <form x-show="mode === 'sign'" x-cloak method="POST" action="{{ route('portal.contracts.accept', $contract) }}" class="mt-4 space-y-3 max-w-md">
+            @csrf
+            <label class="block text-xs font-semibold text-slate-700">Type your full name: <span class="font-normal text-slate-500">{{ $contract->get('employee.full_name') }}</span></label>
+            <input name="typed_name" required autocomplete="name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <label class="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" name="agree" value="1" required class="mt-0.5"> I have read this contract and agree to its terms. I understand that typing my name is my electronic signature.</label>
+            @error('agree')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+            <button class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Sign contract</button>
+        </form>
+        <form x-show="mode === 'decline'" x-cloak method="POST" action="{{ route('portal.contracts.decline', $contract) }}" class="mt-4 space-y-3 max-w-md">
+            @csrf
+            <textarea name="reason" required rows="3" placeholder="What should be changed?" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+            <button class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">Send to HR</button>
+        </form>
+    </div>
+@endforeach
+@if($contracts->where('status', 'accepted')->isNotEmpty())
+    <div class="mb-6 text-sm text-slate-600 text-center sm:text-left">
+        Signed contracts:
+        @foreach($contracts->where('status', 'accepted') as $contract)
+            <a href="{{ route('portal.contracts.pdf', $contract) }}" target="_blank" class="font-semibold text-teal-700 hover:underline">signed {{ $contract->accepted_at->format('d M Y') }}</a>@if(! $loop->last), @endif
+        @endforeach
+    </div>
+@endif
+
 {{-- My Documents & HR Upload Prompts --}}
 @php
     $pendingDocsCount = $documents->filter(fn ($d) => $d->isPendingAction())->count();

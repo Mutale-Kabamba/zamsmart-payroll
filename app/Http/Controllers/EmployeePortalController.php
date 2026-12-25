@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\Tenant;
 use App\Models\EmployeeDocument;
 use App\Models\BankDetailChange;
+use App\Models\ContractDocument;
 use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\PayrollItem;
@@ -12,6 +13,7 @@ use App\Services\EmployeeDocumentService;
 use App\Services\BankDetailChangeService;
 use App\Services\LoanService;
 use App\Services\LeaveService;
+use App\Services\ContractDocumentService;
 use App\Support\LeaveCalendar;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class EmployeePortalController extends Controller
@@ -73,9 +76,10 @@ class EmployeePortalController extends Controller
             ->where('created_at', '>=', now()->subDays(60))->latest()->first();
 
         $leaveBalances = app(LeaveService::class)->balances($employee);
+        $contracts = ContractDocument::where('employee_id', $employee->id)->whereIn('status', ['sent', 'accepted'])->latest()->get();
         $holidays = LeaveCalendar::holidayListForJs();
 
-        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans', 'bankChange', 'leaveBalances', 'holidays'));
+        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans', 'bankChange', 'leaveBalances', 'holidays', 'contracts'));
     }
 
     /** Employee asks to be paid to a different account; an admin approves before payroll uses it. */
@@ -180,6 +184,54 @@ class EmployeePortalController extends Controller
         $days = rtrim(rtrim(number_format($leave->days, 1), '0'), '.');
 
         return back()->with('success', "Leave request for {$days} working ".($leave->days == 1.0 ? 'day' : 'days').' sent for approval.');
+    }
+
+    public function contractPdf(ContractDocument $contract): Response
+    {
+        $this->ownContract($contract);
+        abort_unless(in_array($contract->status, ['sent', 'accepted'], true) && $contract->pdf_path, 404);
+
+        return response(Storage::disk('local')->get($contract->pdf_path), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="employment-contract.pdf"',
+        ]);
+    }
+
+    public function acceptContract(Request $request, ContractDocument $contract, ContractDocumentService $contracts): RedirectResponse
+    {
+        $this->ownContract($contract);
+        $data = $request->validate([
+            'typed_name' => ['required', 'string', 'max:150'],
+            'agree' => ['accepted'],
+        ], ['agree.accepted' => 'Tick the box to confirm you have read and agree to the contract.']);
+
+        try {
+            $contracts->accept($contract, Auth::user(), $data['typed_name'], $request->ip(), $request->userAgent());
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['contract' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Thank you. Your signed contract is saved below; you can download it any time.');
+    }
+
+    public function declineContract(Request $request, ContractDocument $contract, ContractDocumentService $contracts): RedirectResponse
+    {
+        $this->ownContract($contract);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+
+        try {
+            $contracts->decline($contract, Auth::user(), $data['reason']);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['contract' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'HR has been told what you would like changed.');
+    }
+
+    private function ownContract(ContractDocument $contract): void
+    {
+        $employee = Auth::user()->employee;
+        abort_unless($employee && $contract->employee_id === $employee->id, 404);
     }
 
     /** Employees can withdraw a request still waiting, or approved leave that has not started. */

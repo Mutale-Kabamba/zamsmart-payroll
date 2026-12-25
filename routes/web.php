@@ -14,6 +14,7 @@ use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\LeaveTypeController;
 use App\Http\Controllers\BankChangeController;
+use App\Http\Controllers\ContractDocumentController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\VerifyPayslipController;
 use App\Http\Controllers\MarketingController;
@@ -186,6 +187,9 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/', [EmployeePortalController::class, 'index'])->name('index');
         Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->middleware('throttle:20,1')->name('leave.store');
         Route::post('/leave/{leaveRequest}/cancel', [EmployeePortalController::class, 'cancelLeave'])->name('leave.cancel');
+        Route::get('/contracts/{contract}/pdf', [EmployeePortalController::class, 'contractPdf'])->name('contracts.pdf');
+        Route::post('/contracts/{contract}/accept', [EmployeePortalController::class, 'acceptContract'])->middleware('throttle:10,1')->name('contracts.accept');
+        Route::post('/contracts/{contract}/decline', [EmployeePortalController::class, 'declineContract'])->middleware('throttle:10,1')->name('contracts.decline');
         Route::post('/payment-details', [EmployeePortalController::class, 'storeBankChange'])->middleware('throttle:5,1')->name('bank-change.store');
         Route::post('/advances', [EmployeePortalController::class, 'storeAdvance'])->middleware('throttle:10,1')->name('advances.store');
         Route::post('/documents/{employeeDocument}/upload', [EmployeePortalController::class, 'uploadDocument'])->name('documents.upload');
@@ -245,6 +249,15 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::put('/{leaveType}', [LeaveTypeController::class, 'update'])->name('update');
         });
 
+        Route::middleware('can:manage-people')->group(function () {
+            Route::get('/employees/{employee}/contracts', [ContractDocumentController::class, 'index'])->name('employees.contracts.index');
+            Route::post('/employees/{employee}/contracts', [ContractDocumentController::class, 'store'])->name('employees.contracts.store');
+            Route::get('/contracts/{contract}', [ContractDocumentController::class, 'edit'])->name('contracts.edit');
+            Route::put('/contracts/{contract}', [ContractDocumentController::class, 'update'])->name('contracts.update');
+            Route::get('/contracts/{contract}/pdf', [ContractDocumentController::class, 'preview'])->name('contracts.pdf');
+            Route::post('/contracts/{contract}/void', [ContractDocumentController::class, 'void'])->name('contracts.void');
+            Route::post('/contracts/{contract}/notified', [ContractDocumentController::class, 'notified'])->name('contracts.notified');
+        });
         Route::middleware('can:manage-people')->prefix('bank-changes')->name('bank-changes.')->group(function () {
             Route::get('/', [BankChangeController::class, 'index'])->name('index');
             Route::post('/{change}/approve', [BankChangeController::class, 'approve'])->middleware('can:approve-bank-changes')->name('approve');
