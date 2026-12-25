@@ -70,9 +70,45 @@ class EmailVerificationTest extends TestCase
         $this->assertStringContainsString('2 hours', $mail->render());
 
         $this->travel(119)->minutes();
-        $this->get($mail->verifyUrl)->assertRedirect(route('login'))->assertSessionHas('success');
+        $this->get($mail->verifyUrl)->assertRedirect(route('account.status'))->assertSessionHas('success');
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
         Mail::assertSent(EmployerAwaitingVerificationMail::class);
+    }
+
+    public function test_new_employer_is_signed_in_to_wait_for_approval_after_confirming(): void
+    {
+        $user = $this->unverifiedApplicant();
+        $url = $user->emailVerificationUrl();
+
+        $this->get($url)->assertRedirect(route('account.status'));
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('account.status'))->assertOk();
+        $this->get(route('dashboard'))->assertRedirect();
+
+        // Clicking the same link again later does not sign anyone in.
+        $this->post(route('logout'));
+        $this->assertGuest();
+        $this->get($url)->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_confirming_signs_out_someone_else_and_signs_in_the_applicant(): void
+    {
+        $user = $this->unverifiedApplicant();
+        $other = User::where('email', 'hr@zamsmart.co.zm')->firstOrFail();
+
+        $this->actingAs($other)->get($user->emailVerificationUrl())->assertRedirect(route('account.status'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_deactivated_applicant_is_not_signed_in(): void
+    {
+        $user = $this->unverifiedApplicant();
+        $user->forceFill(['deactivated_at' => now()])->save();
+
+        $this->get($user->emailVerificationUrl())->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
 
     public function test_resend_and_correct_a_mistyped_address(): void

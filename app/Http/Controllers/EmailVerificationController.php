@@ -7,6 +7,7 @@ use App\Services\EmployerOnboardingService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -37,10 +38,26 @@ class EmailVerificationController extends Controller
             ]);
         }
 
-        if (! $user->hasVerifiedEmail()) {
+        $justVerified = ! $user->hasVerifiedEmail();
+
+        if ($justVerified) {
             $user->markEmailAsVerified();
             event(new Verified($user));
             $onboarding->emailVerified($user);
+        }
+
+        // A new employer applicant is signed straight in to wait for approval. Only the first
+        // click does this, so an old link can't be reused as a way to sign in.
+        if ($justVerified && ! $request->user()?->is($user) && $this->signsInOnConfirm($user)) {
+            if ($request->user()) {
+                Auth::logout();
+                $request->session()->invalidate();
+            }
+
+            Auth::login($user);
+            $request->session()->regenerate();
+
+            return redirect($user->homeRoute())->with('success', 'Thanks — your email address is confirmed. We\'ll email you as soon as your account is approved.');
         }
 
         if ($request->user()?->is($user)) {
@@ -48,6 +65,15 @@ class EmailVerificationController extends Controller
         }
 
         return redirect()->route('login')->with('success', 'Your email address is confirmed. Sign in to continue.');
+    }
+
+    /** Only an employer who just signed up (admin of a pending company, not deactivated). */
+    private function signsInOnConfirm(User $user): bool
+    {
+        return $user->isAdmin()
+            && $user->deactivated_at === null
+            && ! $user->must_change_password
+            && (bool) $user->company?->isPending();
     }
 
     public function resend(Request $request): RedirectResponse
