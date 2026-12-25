@@ -191,6 +191,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     // Employee Self-Service Portal
     Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/', [EmployeePortalController::class, 'index'])->name('index');
+        Route::get('/payslips', [EmployeePortalController::class, 'payslips'])->name('payslips');
+        Route::get('/leave', [EmployeePortalController::class, 'leave'])->name('leave');
+        Route::get('/documents', [EmployeePortalController::class, 'documents'])->name('documents');
+        Route::get('/requests', [EmployeePortalController::class, 'requests'])->name('requests');
         Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->middleware('throttle:20,1')->name('leave.store');
         Route::post('/leave/{leaveRequest}/cancel', [EmployeePortalController::class, 'cancelLeave'])->name('leave.cancel');
         Route::get('/contracts/{contract}/pdf', [EmployeePortalController::class, 'contractPdf'])->name('contracts.pdf');

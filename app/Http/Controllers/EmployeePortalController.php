@@ -38,17 +38,105 @@ class EmployeePortalController extends Controller
             return view('portal.unlinked');
         }
 
-        $payslips = PayrollItem::query()
-            ->where('employee_id', $employee->id)
+        $payslips = $this->employeePayslips($employee->id);
+        $ytd = $this->buildYtd($payslips);
+
+        $documents = $this->employeeDocuments($employee);
+        $pendingDocsCount = $documents->filter(fn (EmployeeDocument $d) => $d->isPendingAction())->count();
+        $leavePendingCount = LeaveRequest::where('employee_id', $employee->id)->where('status', 'pending')->count();
+        $activeLoansCount = EmployeeLoan::where('employee_id', $employee->id)->whereIn('status', ['pending', 'active'])->count();
+        $contracts = ContractDocument::where('employee_id', $employee->id)->whereIn('status', ['sent', 'accepted'])->latest()->get();
+        $attendance = $this->buildAttendance($employee);
+
+        return view('portal.index', compact(
+            'employee',
+            'payslips',
+            'ytd',
+            'pendingDocsCount',
+            'leavePendingCount',
+            'activeLoansCount',
+            'contracts',
+            'attendance',
+        ));
+    }
+
+    public function payslips(): View
+    {
+        $employee = Auth::user()->employee()->with('activeContract')->first();
+
+        if (! $employee) {
+            return view('portal.unlinked');
+        }
+
+        $payslips = $this->employeePayslips($employee->id);
+        $ytd = $this->buildYtd($payslips);
+
+        return view('portal.payslips', compact('employee', 'payslips', 'ytd'));
+    }
+
+    public function leave(): View
+    {
+        $employee = Auth::user()->employee()->with('activeContract')->first();
+
+        if (! $employee) {
+            return view('portal.unlinked');
+        }
+
+        $leaveRequests = LeaveRequest::where('employee_id', $employee->id)->latest()->get();
+        $leaveBalances = app(LeaveService::class)->balances($employee);
+        $holidays = LeaveCalendar::holidayListForJs();
+
+        return view('portal.leave', compact('employee', 'leaveRequests', 'leaveBalances', 'holidays'));
+    }
+
+    public function documents(): View
+    {
+        $employee = Auth::user()->employee()->with('activeContract')->first();
+
+        if (! $employee) {
+            return view('portal.unlinked');
+        }
+
+        $documents = $this->employeeDocuments($employee);
+        $contracts = ContractDocument::where('employee_id', $employee->id)->whereIn('status', ['sent', 'accepted'])->latest()->get();
+
+        return view('portal.documents', compact('employee', 'documents', 'contracts'));
+    }
+
+    public function requests(): View
+    {
+        $employee = Auth::user()->employee()->with('activeContract')->first();
+
+        if (! $employee) {
+            return view('portal.unlinked');
+        }
+
+        $loans = EmployeeLoan::where('employee_id', $employee->id)->latest()->get();
+        $bankChange = BankDetailChange::where('employee_id', $employee->id)->whereIn('status', ['pending', 'rejected'])
+            ->where('created_at', '>=', now()->subDays(60))->latest()->first();
+
+        return view('portal.requests', compact('employee', 'loans', 'bankChange'));
+    }
+
+    private function employeePayslips(int $employeeId)
+    {
+        return PayrollItem::query()
+            ->where('employee_id', $employeeId)
             ->whereHas('payrollRun', fn ($q) => $q->whereIn('status', ['approved', 'paid']))
             ->with('payrollRun')
             ->get()
             ->sortByDesc(fn ($item) => $item->payrollRun->period);
+    }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildYtd($payslips): array
+    {
         $currentYear = now()->format('Y');
         $ytdItems = $payslips->filter(fn ($item) => str_starts_with($item->payrollRun->period, $currentYear));
 
-        $ytd = [
+        return [
             'year' => $currentYear,
             'gross_pay' => round((float) $ytdItems->sum('gross_pay'), 2),
             'paye' => round((float) $ytdItems->sum('paye'), 2),
@@ -57,10 +145,11 @@ class EmployeePortalController extends Controller
             'net_pay' => round((float) $ytdItems->sum('net_pay'), 2),
             'gratuity_accrual' => round((float) $ytdItems->sum('gratuity_accrual'), 2),
         ];
+    }
 
-        $leaveRequests = LeaveRequest::where('employee_id', $employee->id)->latest()->get();
-
-        $documents = $employee->documents()
+    private function employeeDocuments($employee)
+    {
+        return $employee->documents()
             ->with('requirement')
             ->get()
             ->sortBy(fn (EmployeeDocument $d) => match ($d->status) {
@@ -70,36 +159,34 @@ class EmployeePortalController extends Controller
                 default => 3,
             })
             ->values();
+    }
 
-        $loans = EmployeeLoan::where('employee_id', $employee->id)->latest()->get();
-        $bankChange = BankDetailChange::where('employee_id', $employee->id)->whereIn('status', ['pending', 'rejected'])
-            ->where('created_at', '>=', now()->subDays(60))->latest()->first();
-
-        $leaveBalances = app(LeaveService::class)->balances($employee);
-        $contracts = ContractDocument::where('employee_id', $employee->id)->whereIn('status', ['sent', 'accepted'])->latest()->get();
-        $holidays = LeaveCalendar::holidayListForJs();
-
-        $attendance = null;
-        if (Auth::user()->can('use-attendance')) {
-            $service = app(\App\Services\AttendanceService::class);
-            $upcoming = \App\Models\ShiftAssignment::with('template', 'site')->where('employee_id', $employee->id)->whereNotNull('published_at')
-                ->onDates(today()->toDateString(), today()->addDays(13)->toDateString())->orderBy('work_date')->get();
-            $attendance = [
-                'open' => $service->openRecord($employee),
-                'current' => $service->currentAssignment($employee),
-                'upcoming' => $upcoming,
-                'month' => $service->monthSummary($employee, now()->format('Y-m')),
-                'incoming' => \App\Models\ShiftSwap::with('requesterAssignment.employee', 'requesterAssignment.template', 'colleagueAssignment.template')
-                    ->where('colleague_id', $employee->id)->where('status', 'pending')->get(),
-                'mine' => \App\Models\ShiftSwap::with('colleague', 'requesterAssignment')->whereIn('requester_assignment_id', $upcoming->pluck('id'))->latest()->get(),
-                'colleagues' => \App\Models\Employee::where('status', 'active')->whereKeyNot($employee->id)->orderBy('first_name')->get(['id', 'first_name', 'last_name']),
-                'colleagueShifts' => \App\Models\ShiftAssignment::with('template')->whereNotNull('published_at')->where('employee_id', '!=', $employee->id)
-                    ->onDates(today()->toDateString(), today()->addDays(13)->toDateString())->orderBy('work_date')->get()
-                    ->groupBy('employee_id')->map(fn ($g) => $g->map(fn ($a) => ['id' => $a->id, 'label' => $a->work_date->format('D d M').' '.$a->template->name])->values()),
-            ];
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function buildAttendance($employee): ?array
+    {
+        if (! Auth::user()->can('use-attendance')) {
+            return null;
         }
 
-        return view('portal.index', compact('employee', 'payslips', 'ytd', 'leaveRequests', 'documents', 'loans', 'bankChange', 'leaveBalances', 'holidays', 'contracts', 'attendance'));
+        $service = app(\App\Services\AttendanceService::class);
+        $upcoming = \App\Models\ShiftAssignment::with('template', 'site')->where('employee_id', $employee->id)->whereNotNull('published_at')
+            ->onDates(today()->toDateString(), today()->addDays(13)->toDateString())->orderBy('work_date')->get();
+
+        return [
+            'open' => $service->openRecord($employee),
+            'current' => $service->currentAssignment($employee),
+            'upcoming' => $upcoming,
+            'month' => $service->monthSummary($employee, now()->format('Y-m')),
+            'incoming' => \App\Models\ShiftSwap::with('requesterAssignment.employee', 'requesterAssignment.template', 'colleagueAssignment.template')
+                ->where('colleague_id', $employee->id)->where('status', 'pending')->get(),
+            'mine' => \App\Models\ShiftSwap::with('colleague', 'requesterAssignment')->whereIn('requester_assignment_id', $upcoming->pluck('id'))->latest()->get(),
+            'colleagues' => \App\Models\Employee::where('status', 'active')->whereKeyNot($employee->id)->orderBy('first_name')->get(['id', 'first_name', 'last_name']),
+            'colleagueShifts' => \App\Models\ShiftAssignment::with('template')->whereNotNull('published_at')->where('employee_id', '!=', $employee->id)
+                ->onDates(today()->toDateString(), today()->addDays(13)->toDateString())->orderBy('work_date')->get()
+                ->groupBy('employee_id')->map(fn ($g) => $g->map(fn ($a) => ['id' => $a->id, 'label' => $a->work_date->format('D d M').' '.$a->template->name])->values()),
+        ];
     }
 
     /** Employee asks to be paid to a different account; an admin approves before payroll uses it. */
