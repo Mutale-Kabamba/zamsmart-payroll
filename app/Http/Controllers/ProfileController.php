@@ -42,7 +42,7 @@ class ProfileController extends Controller
                 'approved_employers' => CompanyProfile::where('status', 'approved')->count(),
                 'active_rule' => $activeRule?->name ?? 'Configured',
             ];
-        } elseif ($user->isAdmin()) {
+        } elseif ($user->isEmployerStaff()) {
             $companyId = $user->company_profile_id;
             $latestRun = PayrollRun::query()
                 ->when($companyId, fn ($q) => $q->where('company_profile_id', $companyId))
@@ -125,7 +125,7 @@ class ProfileController extends Controller
         ];
 
         // Employees' official job title is managed by HR; Super Admin & Employer Admin can update theirs
-        if ($user->isSuperAdmin() || $user->isAdmin()) {
+        if ($user->isSuperAdmin() || $user->isEmployerStaff()) {
             $update['job_title'] = isset($data['job_title']) && trim((string) $data['job_title']) !== '' ? trim((string) $data['job_title']) : null;
         }
 
@@ -141,7 +141,7 @@ class ProfileController extends Controller
         }
 
         // Keep linked employee's email & WhatsApp phone in sync if employee updates their profile
-        if (! $user->isSuperAdmin() && ! $user->isAdmin() && $user->employee) {
+        if (! $user->isSuperAdmin() && ! $user->isEmployerStaff() && $user->employee) {
             $user->employee->update([
                 'email' => $user->email,
                 'whatsapp_phone' => $user->phone ?: $user->employee->whatsapp_phone,

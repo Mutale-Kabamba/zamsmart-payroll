@@ -29,6 +29,12 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
+            @cannot('approve-payroll')
+                @if(!$run->isLocked())
+                    <span class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">An admin approves &amp; locks this payroll</span>
+                @endif
+            @endcannot
+            @can('approve-payroll')
             @if(!$run->isLocked())
                 <form method="POST" action="{{ route('payroll.approve', $run) }}">
                     @csrf
@@ -45,6 +51,7 @@
                     </button>
                 </form>
             @endif
+            @endcan
 
             <form method="POST" action="{{ route('payroll.email-all', $run) }}">
                 @csrf
@@ -55,7 +62,7 @@
         </div>
     </div>
 
-    @if($approvalBlock)
+    @if($approvalBlock && auth()->user()->can('approve-payroll'))
         <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 text-center sm:text-left">
             <strong>Waiting for a second admin.</strong> {{ $approvalBlock }}
         </div>

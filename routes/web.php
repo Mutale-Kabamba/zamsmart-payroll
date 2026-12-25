@@ -28,6 +28,7 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SetPasswordController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -197,8 +198,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/payroll-items/{payrollItem}/preview', [PayrollRunController::class, 'previewItem'])->name('payroll.items.preview');
         Route::patch('/payroll-items/{payrollItem}', [PayrollRunController::class, 'updateItem'])->name('payroll.items.update');
         Route::post('/anomalies/{anomalyFlag}/resolve', [PayrollRunController::class, 'resolveAnomaly'])->name('anomalies.resolve');
-        Route::post('/payroll/{payrollRun}/approve', [PayrollRunController::class, 'approve'])->name('payroll.approve');
-        Route::post('/payroll/{payrollRun}/mark-paid', [PayrollRunController::class, 'markPaid'])->name('payroll.mark-paid');
+        Route::post('/payroll/{payrollRun}/approve', [PayrollRunController::class, 'approve'])->middleware('can:approve-payroll')->name('payroll.approve');
+        Route::post('/payroll/{payrollRun}/mark-paid', [PayrollRunController::class, 'markPaid'])->middleware('can:approve-payroll')->name('payroll.mark-paid');
         Route::post('/payroll-items/{payrollItem}/email', [PayrollRunController::class, 'sendEmail'])->name('payroll.items.email');
         Route::post('/payroll/{payrollRun}/email-all', [PayrollRunController::class, 'sendAllEmails'])->name('payroll.email-all');
         Route::get('/payroll/{payrollRun}/email-status', [PayrollRunController::class, 'emailStatus'])->name('payroll.email-status');
@@ -209,8 +210,16 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/leave/{leaveRequest}/decide', [LeaveRequestController::class, 'decide'])->name('leave.decide');
 
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-        Route::post('/settings/company', [SettingsController::class, 'updateCompany'])->name('settings.company.update');
-        Route::post('/settings/mail/test', [SettingsController::class, 'sendTestMail'])->name('settings.mail.test');
+        Route::middleware('can:manage-team')->prefix('settings/team')->name('settings.team.')->group(function () {
+            Route::get('/', [TeamController::class, 'index'])->name('index');
+            Route::post('/', [TeamController::class, 'store'])->name('store');
+            Route::patch('/{member}', [TeamController::class, 'update'])->name('update');
+            Route::post('/{member}/deactivate', [TeamController::class, 'deactivate'])->name('deactivate');
+            Route::post('/{member}/reactivate', [TeamController::class, 'reactivate'])->name('reactivate');
+            Route::post('/{member}/resend', [TeamController::class, 'resendInvite'])->middleware('throttle:6,1')->name('resend');
+        });
+        Route::post('/settings/company', [SettingsController::class, 'updateCompany'])->middleware('can:manage-settings')->name('settings.company.update');
+        Route::post('/settings/mail/test', [SettingsController::class, 'sendTestMail'])->middleware('can:manage-settings')->name('settings.mail.test');
         Route::get('/settings/mail/preview/{template}', [EmailPreviewController::class, 'show'])->name('settings.mail.preview');
         Route::post('/settings/components', [SettingsController::class, 'storeComponent'])->name('settings.components.store');
         Route::patch('/settings/components/{payComponent}/toggle', [SettingsController::class, 'toggleComponent'])->name('settings.components.toggle');

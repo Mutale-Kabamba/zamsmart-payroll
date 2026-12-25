@@ -16,7 +16,7 @@ class DashboardController extends Controller
 {
     public function index(): View|RedirectResponse
     {
-        if (! Auth::user()->isAdmin()) {
+        if (! Auth::user()->isEmployerStaff()) {
             return redirect()->route('portal.index');
         }
 

@@ -277,7 +277,7 @@ class PayrollRunController extends Controller
     public function downloadPayslip(PayrollItem $payrollItem): BinaryFileResponse
     {
         $user = Auth::user();
-        if (! $user->isAdmin() && $payrollItem->employee->user_id !== $user->id) {
+        if (! $user->isEmployerStaff() && $payrollItem->employee->user_id !== $user->id) {
             abort(403);
         }
 

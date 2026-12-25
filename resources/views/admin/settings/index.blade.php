@@ -2,11 +2,17 @@
 @section('title', 'Statutory & Company Settings — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 text-center sm:text-left">
-    <h1 class="text-2xl font-bold text-slate-900">Company & Zambia Statutory Rules</h1>
-    <p class="text-sm text-slate-500">All tax bands, NAPSA ceilings, NHIMA rates, and minimum wages are data-driven so budget updates never require code changes.</p>
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Company & Zambia Statutory Rules</h1>
+        <p class="text-sm text-slate-500">All tax bands, NAPSA ceilings, NHIMA rates, and minimum wages are data-driven so budget updates never require code changes.</p>
+    </div>
+    @can('manage-team')
+        <a href="{{ route('settings.team.index') }}" class="self-center sm:self-auto px-4 py-2 rounded-lg bg-navy hover:bg-navy-800 text-white text-sm font-semibold">Team &amp; access →</a>
+    @endcan
 </div>
 
+@can('manage-settings')
 {{-- Email delivery --}}
 <div class="bg-white rounded-xl border border-slate-200 p-6 mb-6">
     <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
@@ -61,8 +67,10 @@
         </form>
     </div>
 </div>
+@endcan
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    @can('manage-settings')
     <div class="bg-white rounded-xl border border-slate-200 p-6">
         <h2 class="text-base font-bold text-slate-900 mb-4">Company Profile</h2>
         <form method="POST" action="{{ route('settings.company.update') }}" class="space-y-3">
@@ -114,6 +122,20 @@
             <button type="submit" class="px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Save Company Profile</button>
         </form>
     </div>
+    @else
+    <div class="bg-white rounded-xl border border-slate-200 p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-2">Company Profile</h2>
+        <dl class="grid grid-cols-2 gap-3 text-sm">
+            <div><dt class="text-xs text-slate-500">Company</dt><dd class="font-semibold">{{ $company->name }}</dd></div>
+            <div><dt class="text-xs text-slate-500">TPIN</dt><dd class="font-semibold">{{ $company->tpin ?: '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-500">NAPSA employer no.</dt><dd class="font-semibold">{{ $company->napsa_employer_no ?: '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-500">NHIMA employer no.</dt><dd class="font-semibold">{{ $company->nhima_employer_no ?: '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Pay day</dt><dd class="font-semibold">{{ $company->pay_day }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Dual approval</dt><dd class="font-semibold">{{ $company->require_dual_approval ? 'On' : 'Off' }}</dd></div>
+        </dl>
+        <p class="mt-4 text-xs text-slate-500">Company details are managed by your admins.</p>
+    </div>
+    @endcan
 
     @if($activeRule)
         @include('statutory._summary', ['rule' => $activeRule])

@@ -15,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 
-#[Fillable(['name', 'email', 'phone', 'job_title', 'avatar_path', 'password', 'role', 'company_profile_id'])]
+#[Fillable(['name', 'email', 'phone', 'job_title', 'avatar_path', 'password', 'role', 'company_profile_id', 'invited_by'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -25,8 +25,14 @@ class User extends Authenticatable implements MustVerifyEmail
     /** ZamSmart platform operator: verifies employers, never sees employer data. */
     public const ROLE_SUPER_ADMIN = 'super_admin';
 
-    /** Employer HR / payroll administrator. */
+    /** Employer leadership (Director, Manager, Founder…): full access, approves and locks payroll. */
     public const ROLE_ADMIN = 'admin';
+
+    /** Employer HR / Accountant: people, documents, leave and preparing payroll; cannot approve or change settings. */
+    public const ROLE_HR = 'hr';
+
+    /** Roles an employer admin can give team members. */
+    public const TEAM_ROLES = [self::ROLE_ADMIN => 'Admin (Director / Manager)', self::ROLE_HR => 'HR / Accountant'];
 
     public const ROLE_EMPLOYEE = 'employee';
 
@@ -36,6 +42,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'must_change_password' => 'boolean',
+            'deactivated_at' => 'datetime',
         ];
     }
 
@@ -48,6 +55,17 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isHr(): bool
+    {
+        return $this->role === self::ROLE_HR;
+    }
+
+    /** Employer back-office user: an admin or HR / Accountant (not an employee, not the super admin). */
+    public function isEmployerStaff(): bool
+    {
+        return $this->isAdmin() || $this->isHr();
     }
 
     public function company(): BelongsTo
@@ -74,6 +92,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return match ($this->role) {
             self::ROLE_SUPER_ADMIN => 'Super Admin',
             self::ROLE_ADMIN => 'Employer Admin',
+            self::ROLE_HR => 'HR / Accountant',
             default => 'Employee',
         };
     }
@@ -119,6 +138,6 @@ class User extends Authenticatable implements MustVerifyEmail
             return route('account.status');
         }
 
-        return route($this->isAdmin() ? 'dashboard' : 'portal.index');
+        return route($this->isEmployerStaff() ? 'dashboard' : 'portal.index');
     }
 }

@@ -194,7 +194,7 @@ class EmployeeDocumentController extends Controller
     public function download(EmployeeDocument $employeeDocument): BinaryFileResponse
     {
         $user = Auth::user();
-        if (! $user->isAdmin() && $employeeDocument->employee->user_id !== $user->id) {
+        if (! $user->isEmployerStaff() && $employeeDocument->employee->user_id !== $user->id) {
             abort(403);
         }
 

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,26 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $this->defineEmployerAbilities();
+    }
+
+    /**
+     * Employer roles:
+     *  - admin (Director / Manager / Founder): everything.
+     *  - hr (HR / Accountant): people, documents, leave, loans, imports, preparing payroll and exports.
+     * Approving money movements and changing company settings or the team stays with admins.
+     */
+    private function defineEmployerAbilities(): void
+    {
+        $staff = fn (User $user) => $user->isEmployerStaff();
+        $admin = fn (User $user) => $user->isAdmin();
+
+        foreach (['manage-people', 'prepare-payroll', 'export-payroll'] as $ability) {
+            Gate::define($ability, $staff);
+        }
+
+        foreach (['approve-payroll', 'approve-bank-changes', 'approve-loans', 'manage-settings', 'manage-team'] as $ability) {
+            Gate::define($ability, $admin);
+        }
     }
 }

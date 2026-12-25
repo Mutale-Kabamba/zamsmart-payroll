@@ -16,7 +16,7 @@
                 extend: {
                     fontFamily: { sans: ['"Titillium Web"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
                     colors: {
-                        navy: { 700: '#0a3d8f', 800: '#082f70', 900: '#05214f', 950: '#031634' },
+                        navy: { DEFAULT: '#05214f', 700: '#0a3d8f', 800: '#082f70', 900: '#05214f', 950: '#031634' },
                         accent: { DEFAULT: '#4aa8ff', light: '#7cc0ff' },
                         teal: {
                             50: '#eff7ff',
@@ -109,24 +109,27 @@
 <body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
     @php
         $user = auth()->user();
-        $navItems = $user->isAdmin()
+        $navItems = $user->isEmployerStaff()
             ? [
                 ['route' => 'dashboard', 'pattern' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
                 ['route' => 'employees.index', 'pattern' => 'employees.*', 'label' => 'Employees', 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
                 ['route' => 'documents.index', 'pattern' => 'documents.*', 'label' => 'Documents', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
                 ['route' => 'payroll.index', 'pattern' => 'payroll.*', 'label' => 'Payroll Runs', 'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'],
                 ['route' => 'leave.index', 'pattern' => 'leave.*', 'label' => 'Leave', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-                ['route' => 'settings.index', 'pattern' => 'settings.*', 'label' => 'Statutory & Settings', 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'],
+                ['route' => 'settings.index', 'pattern' => 'settings.index', 'label' => 'Settings', 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'],
             ]
             : [
                 ['route' => 'portal.index', 'pattern' => 'portal.*', 'label' => 'My Self-Service Portal', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
             ];
+        if ($user->can('manage-team')) {
+            $navItems[] = ['route' => 'settings.team.index', 'pattern' => 'settings.team.*', 'label' => 'Team', 'icon' => 'M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z'];
+        }
     @endphp
 
     <div class="min-h-screen flex flex-col md:flex-row">
         {{-- Mobile Top Bar (opens left sidebar drawer) --}}
         <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center shadow-md shadow-navy-950/20">
-            <a href="{{ $user->isAdmin() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
+            <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
                 <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
                 <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
             </a>
@@ -159,7 +162,7 @@
 
             {{-- Brand Header --}}
             <div class="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
-                <a href="{{ $user->isAdmin() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
+                <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
                     <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
                     <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
                 </a>
@@ -177,7 +180,7 @@
             {{-- Primary Navigation Links --}}
             <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
                 <div class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">
-                    {{ $user->isAdmin() ? 'Management' : 'Self-Service' }}
+                    {{ $user->isEmployerStaff() ? 'Management' : 'Self-Service' }}
                 </div>
                 @foreach($navItems as $item)
                     @php $active = request()->routeIs($item['pattern']); @endphp

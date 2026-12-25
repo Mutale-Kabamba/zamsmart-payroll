@@ -25,7 +25,9 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        $active = fn ($query) => $query->whereNull('deactivated_at');
+
+        if (Auth::attempt([...$credentials, $active], $request->boolean('remember'))) {
             $request->session()->regenerate();
 
             return redirect()->intended(Auth::user()->homeRoute());
