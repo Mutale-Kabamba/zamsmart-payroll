@@ -29,7 +29,7 @@ class PublicationsTest extends TestCase
         return array_merge([
             'type' => 'news', 'category' => 'tax', 'title' => '2027 PAYE bands: what changes for employers',
             'summary' => 'A new 39.5% band applies above K37,000 a month from January 2027.',
-            'body' => "## The change\n\nIncome above **K37,000** is taxed at 39.5%.\n\n- Update payroll\n- Tell staff",
+            'body' => '<h2>The change</h2><p class="ql-align-center">Income above <strong>K37,000</strong> is taxed at <span style="color: rgb(230, 0, 0);">39.5%</span>.</p><ul><li>Update payroll</li><li>Tell staff</li></ul>',
             'status' => 'publish',
         ], $overrides);
     }
@@ -50,6 +50,8 @@ class PublicationsTest extends TestCase
         $this->get(route('publications.show', $publication))->assertOk()
             ->assertSee('<h2>The change</h2>', false)
             ->assertSee('<strong>K37,000</strong>', false)
+            ->assertSee('<p class="ql-align-center">', false)
+            ->assertSee('<span style="color: rgb(230, 0, 0)">39.5%</span>', false)
             ->assertSee('A new 39.5% band applies');
 
         // Same title again gets its own address.
@@ -149,15 +151,53 @@ class PublicationsTest extends TestCase
         $this->get(route('home'))->assertSee(route('publications.index'));
     }
 
-    public function test_raw_html_and_script_links_in_articles_are_neutralised(): void
+    public function test_dangerous_html_from_the_editor_is_removed_before_saving(): void
     {
         $this->actingAs($this->superAdmin)->post(route('platform.publications.store'), $this->newsPayload([
-            'body' => "Hello <script>alert('x')</script>\n\n[click](javascript:alert(1))",
+            'body' => '<p onclick="steal()">Hello <script>alert(1)</script><img src=x onerror=alert(2)>'
+                .'<a href="javascript:alert(3)">bad</a> <a href="https://www.zra.org.zm">ZRA</a></p>'
+                .'<iframe src="https://evil.example"></iframe>'
+                .'<p style="position:fixed; top:0; color:#ff0000; background-image:url(x)">Styled</p>'
+                .'<span class="ql-size-large evil-class" style="background-color: rgb(255, 255, 0); width: 9999px">Big</span>',
         ]));
-        $html = $this->get(route('publications.show', Publication::firstOrFail()))->assertOk()->getContent();
 
-        $this->assertStringNotContainsString("<script>alert('x')</script>", $html);
-        $this->assertStringNotContainsString('href="javascript:', $html);
+        $saved = Publication::firstOrFail()->body;
+        foreach (['<script', 'onclick', 'onerror', '<img', 'javascript:', '<iframe', 'position', 'background-image', 'evil-class', 'width'] as $bad) {
+            $this->assertStringNotContainsString($bad, $saved);
+        }
+        $this->assertStringContainsString('<a href="https://www.zra.org.zm" rel="noopener noreferrer" target="_blank">ZRA</a>', $saved);
+        $this->assertStringContainsString('<span class="ql-size-large" style="background-color: rgb(255, 255, 0)">Big</span>', $saved);
+
+        $html = $this->get(route('publications.show', Publication::firstOrFail()))->assertOk()->getContent();
+        $this->assertStringNotContainsString('alert(', $html);
+    }
+
+    public function test_empty_editor_counts_as_no_article(): void
+    {
+        $this->actingAs($this->superAdmin)
+            ->post(route('platform.publications.store'), $this->newsPayload(['body' => '<p><br></p>']))
+            ->assertSessionHasErrors('body');
+
+        // Documents don't need a description; an empty editor is stored as nothing.
+        $this->post(route('platform.publications.store'), [
+            'type' => 'document', 'category' => 'guides', 'title' => 'Leave form', 'status' => 'publish', 'body' => '<p><br></p>',
+            'file' => UploadedFile::fake()->create('leave.pdf', 10, 'application/pdf'),
+        ])->assertSessionHasNoErrors();
+        $this->assertNull(Publication::where('title', 'Leave form')->value('body'));
+    }
+
+    public function test_editor_loads_existing_content_and_cards_show_plain_text(): void
+    {
+        $this->actingAs($this->superAdmin)->post(route('platform.publications.store'), $this->newsPayload(['summary' => null]));
+        $publication = Publication::firstOrFail();
+
+        $this->get(route('platform.publications.edit', $publication))->assertOk()
+            ->assertSee('quill@1.3.7', false)
+            ->assertSee('<h2>The change</h2>', false);
+
+        $this->assertSame('The change Income above K37,000 is taxed at 39.5%. Update payroll Tell staff', $publication->excerpt(200));
+        $this->post(route('logout'));
+        $this->get(route('publications.index'))->assertSee('The change Income above K37,000');
     }
 
     public function test_only_the_super_admin_manages_publications(): void

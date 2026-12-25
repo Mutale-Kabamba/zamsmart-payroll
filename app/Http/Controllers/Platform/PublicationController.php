@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Models\Publication;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -98,6 +99,10 @@ class PublicationController extends Controller
 
     private function validated(Request $request, ?Publication $publication = null): array
     {
+        // Clean the editor's HTML first; an editor with no visible text counts as empty.
+        $body = RichText::clean((string) $request->input('body'));
+        $request->merge(['body' => RichText::isBlank($body) ? null : $body]);
+
         $isDocument = $request->input('type') === Publication::TYPE_DOCUMENT;
         $needsFile = $isDocument && ! $publication?->hasFile();
 
@@ -106,7 +111,7 @@ class PublicationController extends Controller
             'category' => ['required', Rule::in(array_keys(Publication::CATEGORIES))],
             'title' => ['required', 'string', 'max:200'],
             'summary' => ['nullable', 'string', 'max:500'],
-            'body' => [$isDocument ? 'nullable' : 'required', 'string', 'max:100000'],
+            'body' => [$isDocument ? 'nullable' : 'required', 'string', 'max:200000'],
             'file' => [$needsFile ? 'required' : 'nullable', 'file', 'mimes:'.implode(',', Publication::FILE_MIMES), 'max:20480'],
             'status' => ['required', Rule::in(['draft', 'publish'])],
             'published_at' => ['nullable', 'date'],

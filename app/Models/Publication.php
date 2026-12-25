@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -122,24 +123,21 @@ class Publication extends Model
             : max(1, (int) round($this->file_size / 1024)).' KB';
     }
 
-    /** Body as safe HTML: Markdown with any raw HTML stripped and unsafe links blocked. */
+    /** Body (rich text HTML from the editor), cleaned again on output as a second line of defence. */
     public function bodyHtml(): HtmlString
     {
-        return new HtmlString(Str::markdown((string) $this->body, [
-            'html_input' => 'strip',
-            'allow_unsafe_links' => false,
-        ]));
+        return new HtmlString(RichText::clean($this->body));
     }
 
     public function readingMinutes(): int
     {
-        return max(1, (int) ceil(str_word_count(strip_tags((string) $this->body)) / 200));
+        return max(1, (int) ceil(str_word_count(RichText::plainText($this->body)) / 200));
     }
 
     /** Short text for cards: the summary, or the start of the body. */
     public function excerpt(int $limit = 160): string
     {
-        return $this->summary ?: Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) Str::markdown((string) $this->body)))), $limit);
+        return $this->summary ?: Str::limit(RichText::plainText($this->body), $limit);
     }
 
     public static function uniqueSlug(string $title, ?int $ignoreId = null): string

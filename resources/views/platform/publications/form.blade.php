@@ -20,7 +20,7 @@
         @endif
     </div>
 
-    <form method="POST" enctype="multipart/form-data" x-data="{ type: @js($type), status: @js($status) }"
+    <form method="POST" enctype="multipart/form-data" id="publication-form" x-data="{ type: @js($type), status: @js($status) }"
           action="{{ $publication->exists ? route('platform.publications.update', $publication) : route('platform.publications.store') }}"
           class="mt-8 grid lg:grid-cols-[1fr_320px] gap-6 items-start">
         @csrf
@@ -55,11 +55,14 @@
                 </div>
 
                 <div>
-                    <label for="body" class="block text-sm font-semibold text-navy-900 mb-1.5">
+                    <label for="body-editor" class="block text-sm font-semibold text-navy-900 mb-1.5">
                         <span x-text="type === 'news' ? 'Article *' : 'Description'"></span>
                     </label>
-                    <textarea id="body" name="body" rows="16" class="{{ $input }} font-mono text-sm leading-relaxed">{{ old('body', $publication->body) }}</textarea>
-                    <p class="mt-1 text-xs text-slate-500">Formatting: blank line between paragraphs · <code>## Heading</code> · <code>**bold**</code> · <code>- list item</code> · <code>[link text](https://…)</code></p>
+                    <input type="hidden" name="body" id="body-input" value="{{ old('body', $publication->body) }}">
+                    <div class="rich-editor border border-slate-300 bg-white focus-within:border-accent">
+                        <div id="body-editor">{{ new \Illuminate\Support\HtmlString(\App\Support\RichText::clean(old('body', $publication->body))) }}</div>
+                    </div>
+                    <p class="mt-1 text-xs text-slate-500">Use the toolbar for headings, text size, bold, colours, lists, alignment, quotes and links. Pasted text keeps its basic formatting.</p>
                     @error('body')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
                 </div>
             </section>
@@ -130,4 +133,42 @@
             @method('DELETE')
         </form>
     @endif
+
+    <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+    <style>
+        .rich-editor .ql-toolbar.ql-snow { border: 0; border-bottom: 1px solid #e2e8f0; background: #f8fafc; font-family: inherit; }
+        .rich-editor .ql-container.ql-snow { border: 0; font-family: inherit; font-size: 1rem; }
+        .rich-editor .ql-editor { min-height: 22rem; line-height: 1.7; color: #334155; }
+        .rich-editor .ql-editor h2, .rich-editor .ql-editor h3, .rich-editor .ql-editor h4 { color: #05214f; font-weight: 700; }
+        .rich-editor .ql-editor blockquote { border-left: 4px solid #4aa8ff; background: #f1f6fd; padding: .5em 1em; }
+        .rich-editor .ql-editor a { color: #4aa8ff; }
+        .rich-editor .ql-snow .ql-picker.ql-header .ql-picker-label:not([data-value])::before,
+        .rich-editor .ql-snow .ql-picker.ql-header .ql-picker-item:not([data-value])::before { content: 'Paragraph'; }
+    </style>
+    <script>
+        (function () {
+            const quill = new Quill('#body-editor', {
+                theme: 'snow',
+                placeholder: 'Write here…',
+                modules: {
+                    toolbar: [
+                        [{ header: [2, 3, 4, false] }],
+                        [{ size: ['small', false, 'large', 'huge'] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        [{ color: [] }, { background: [] }],
+                        [{ script: 'sub' }, { script: 'super' }],
+                        [{ list: 'ordered' }, { list: 'bullet' }, { indent: '-1' }, { indent: '+1' }],
+                        [{ align: [] }],
+                        ['blockquote', 'code-block', 'link'],
+                        ['clean'],
+                    ],
+                },
+            });
+
+            document.getElementById('publication-form').addEventListener('submit', function () {
+                document.getElementById('body-input').value = quill.getText().trim() === '' ? '' : quill.root.innerHTML;
+            });
+        })();
+    </script>
 @endsection

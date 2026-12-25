@@ -82,5 +82,21 @@
         .pub-body th, .pub-body td { border: 1px solid #e2e8f0; padding: .5em .75em; text-align: left; }
         .pub-body th { background: #f8fafc; color: #05214f; }
         .pub-body hr { border-color: #e2e8f0; }
+        .pub-body h4 { font-size: 1.15rem; font-weight: 700; color: #05214f; margin-top: 1.5em; }
+        .pub-body u { text-underline-offset: 3px; }
+        .pub-body pre { background: #031634; color: #e2e8f0; padding: 1em 1.25em; overflow-x: auto; font-size: .9rem; white-space: pre-wrap; }
+        .pub-body .ql-align-center { text-align: center; }
+        .pub-body .ql-align-right { text-align: right; }
+        .pub-body .ql-align-justify { text-align: justify; }
+        .pub-body .ql-size-small { font-size: .8em; }
+        .pub-body .ql-size-large { font-size: 1.4em; }
+        .pub-body .ql-size-huge { font-size: 2.2em; line-height: 1.2; }
+        .pub-body .ql-indent-1 { padding-left: 3em; } .pub-body .ql-indent-2 { padding-left: 6em; }
+        .pub-body .ql-indent-3 { padding-left: 9em; } .pub-body .ql-indent-4 { padding-left: 12em; }
+        .pub-body .ql-indent-5 { padding-left: 15em; } .pub-body .ql-indent-6 { padding-left: 18em; }
+        .pub-body .ql-indent-7 { padding-left: 21em; } .pub-body .ql-indent-8 { padding-left: 24em; }
+        .pub-body li.ql-indent-1 { margin-left: 1.5em; padding-left: 0; } .pub-body li.ql-indent-2 { margin-left: 3em; padding-left: 0; }
+        .pub-body li.ql-indent-3 { margin-left: 4.5em; padding-left: 0; } .pub-body li.ql-indent-4 { margin-left: 6em; padding-left: 0; }
+        .pub-body p:empty, .pub-body p > br:only-child { min-height: 1em; }
     </style>
 @endsection
