@@ -32,8 +32,11 @@ class PayslipPdfService
             ->where(function ($q) use ($year, $item) {
                 $q->whereKey($item->getKey())
                     ->orWhereHas('payrollRun', function ($run) use ($year, $item) {
+                        $period = $item->payrollRun->period;
                         $run->where('period', 'like', "{$year}-%")
-                            ->where('period', '<', $item->payrollRun->period)
+                            ->where(fn ($q) => $q->where('period', '<', $period)
+                                // earlier runs of the same month (the regular run before a bonus run)
+                                ->orWhere(fn ($q) => $q->where('period', $period)->where('sequence', '<', (int) $item->payrollRun->sequence)))
                             ->whereIn('status', ['approved', 'paid']);
                     });
             })

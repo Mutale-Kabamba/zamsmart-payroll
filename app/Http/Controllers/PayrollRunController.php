@@ -8,6 +8,8 @@ use App\Models\AnomalyFlag;
 use App\Models\PayComponent;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use App\Services\Payroll\PayrollCalculatorService;
 use App\Services\Payroll\PayrollRunService;
 use App\Services\Payroll\PayslipDeliveryService;
@@ -43,23 +45,37 @@ class PayrollRunController extends Controller
     {
         $runs = PayrollRun::withCount(['items', 'anomalyFlags as open_anomalies_count' => fn ($q) => $q->whereNull('resolved_at')])
             ->orderByDesc('period')
+            ->orderByDesc('sequence')
             ->get();
 
-        return view('admin.payroll.index', compact('runs'));
+        $employees = \App\Models\Employee::where('status', 'active')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'staff_no']);
+
+        return view('admin.payroll.index', compact('runs', 'employees'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'period' => ['required', 'regex:/^\d{4}-\d{2}$/', Rule::unique('payroll_runs', 'period')->where('company_profile_id', Tenant::id())],
+            'period' => ['required', 'regex:/^\d{4}-\d{2}$/'],
             'pay_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'run_type' => ['nullable', Rule::in(array_keys(PayrollRun::RUN_TYPES))],
+            'label' => ['nullable', 'string', 'max:120'],
+            'employee_ids' => ['nullable', 'array'],
+            'employee_ids.*' => ['integer', Rule::exists('employees', 'id')->where('company_profile_id', Tenant::id())],
         ]);
 
-        try {
-            $run = $this->runService->createDraftRun($data['period'], $data['pay_date'] ?? null, $data['notes'] ?? null);
+        $runType = $data['run_type'] ?? 'regular';
 
-            return redirect()->route('payroll.show', $run)->with('success', "Draft payroll run for {$run->period} generated and scanned for anomalies.");
+        try {
+            $run = $this->runService->createDraftRun(
+                $data['period'], $data['pay_date'] ?? null, $data['notes'] ?? null,
+                $runType, $data['label'] ?? null, $runType === 'regular' ? null : ($data['employee_ids'] ?? null),
+            );
+
+            return redirect()->route('payroll.show', $run)->with('success', $run->isOffCycle()
+                ? "Off-cycle run {$run->displayName()} created. Add the bonus or arrears amounts to each payslip; tax is worked out on the month to date."
+                : "Draft payroll run for {$run->period} generated and scanned for anomalies.");
         } catch (Throwable $e) {
             return back()->withErrors(['period' => $e->getMessage()]);
         }
@@ -76,6 +92,7 @@ class PayrollRunController extends Controller
             'items.deliveries',
             'anomalyFlags.employee',
             'approver',
+            'revisions.reopener',
         ]);
 
         $whatsappLinks = [];
@@ -262,6 +279,77 @@ class PayrollRunController extends Controller
         } catch (Throwable $e) {
             return back()->withErrors(['approve' => $e->getMessage()]);
         }
+    }
+
+    public function reopen(Request $request, PayrollRun $payrollRun): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+
+        try {
+            $this->runService->reopenRun($payrollRun, $request->user(), $data['reason']);
+        } catch (Throwable $e) {
+            return back()->withErrors(['reopen' => $e->getMessage()]);
+        }
+
+        return back()->with('success', "Payroll {$payrollRun->displayName()} reopened for correction. Leave accrual, loan repayments and payslip verification were reversed; approve it again when done.");
+    }
+
+    public function destroy(PayrollRun $payrollRun): RedirectResponse
+    {
+        if ($payrollRun->isLocked()) {
+            return back()->withErrors(['delete' => 'Approved payroll cannot be deleted.']);
+        }
+
+        DB::transaction(function () use ($payrollRun) {
+            foreach ($payrollRun->items as $item) {
+                $item->lines()->delete();
+            }
+            $payrollRun->anomalyFlags()->delete();
+            $payrollRun->items()->delete();
+            $payrollRun->delete();
+        });
+        ActivityLog::record('payroll', "Deleted draft payroll {$payrollRun->displayName()}", route('payroll.index'));
+
+        return redirect()->route('payroll.index')->with('success', "Draft {$payrollRun->displayName()} deleted.");
+    }
+
+    /** Adds (or replaces) a BACK_PAY line for a salary increase dated before this run. */
+    public function backPay(Request $request, PayrollItem $payrollItem): RedirectResponse
+    {
+        $data = $request->validate(['effective_period' => ['required', 'date_format:Y-m']]);
+
+        try {
+            $result = $this->runService->backPayFor($payrollItem, $data['effective_period']);
+            if ($result['amount'] <= 0) {
+                return back()->withErrors(['back_pay' => 'No back pay is due: the basic paid since '.$data['effective_period'].' already matches the current salary.']);
+            }
+
+            $lines = $payrollItem->lines()->get()
+                ->reject(fn ($l) => $l->code === 'BACK_PAY')
+                ->map(fn ($l) => $l->only(['pay_component_id', 'category', 'code', 'name', 'calculation_type', 'rate', 'quantity', 'is_taxable', 'is_pro_rata', 'consent_signed', 'source', 'save_to_contract', 'notes']))
+                ->values()->all();
+            $lines[] = [
+                'pay_component_id' => null, 'category' => 'earning', 'code' => 'BACK_PAY', 'name' => 'Salary arrears (back pay)',
+                'calculation_type' => 'fixed', 'rate' => $result['amount'], 'quantity' => 1, 'is_taxable' => true, 'is_pro_rata' => false,
+                'consent_signed' => true, 'source' => 'one_off', 'save_to_contract' => false,
+                'notes' => collect($result['months'])->filter(fn ($m) => $m['difference'] > 0)
+                    ->map(fn ($m) => $m['period'].': K'.number_format($m['difference'], 2))->implode(', '),
+            ];
+
+            $this->runService->updateItem($payrollItem, [
+                'lines' => $lines,
+                'unpaid_leave_days' => (float) $payrollItem->unpaid_leave_days,
+                'working_days_in_month' => (int) $payrollItem->working_days_in_month,
+                'overtime_normal_hours' => (float) $payrollItem->overtime_normal_hours,
+                'overtime_holiday_hours' => (float) $payrollItem->overtime_holiday_hours,
+            ]);
+        } catch (Throwable $e) {
+            return back()->withErrors(['back_pay' => $e->getMessage()]);
+        }
+
+        $count = count(array_filter($result['months'], fn ($m) => $m['difference'] > 0));
+
+        return back()->with('success', 'Back pay of K'.number_format($result['amount'], 2)." added for {$count} ".Str::plural('month', $count).'.');
     }
 
     public function markPaid(PayrollRun $payrollRun): RedirectResponse

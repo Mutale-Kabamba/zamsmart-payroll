@@ -48,6 +48,9 @@ class StatutoryExportService
 
     public const FORMATS = ['csv', 'xlsx'];
 
+    /** Returns filed once a month for all runs together. */
+    public const MONTHLY_RETURNS = ['zra-paye', 'napsa', 'nhima', 'sdl', 'wcfcb'];
+
     public static function label(string $type): ?string
     {
         foreach (self::TYPES as $types) {
@@ -83,7 +86,12 @@ class StatutoryExportService
      */
     public function build(PayrollRun $run, string $type): array
     {
-        $items = $run->items;
+        // Statutory returns are monthly: they cover every locked run of the month, combined per employee.
+        $items = in_array($type, self::MONTHLY_RETURNS, true) ? $this->monthItems($run) : $run->items;
+        $suffix = $run->isOffCycle() ? "_{$run->run_type}_{$run->sequence}" : '';
+        $reference = $run->isOffCycle()
+            ? strtoupper(str_replace('_', ' ', $run->run_type))." {$run->period}"
+            : "SALARY {$run->period}";
 
         return match ($type) {
             'zra-paye' => [
@@ -129,24 +137,63 @@ class StatutoryExportService
                 ]), [3, 4]),
             ],
             'bank-batch' => [
-                "Bank_Payment_Batch_{$run->period}",
+                "Bank_Payment_Batch_{$run->period}{$suffix}",
                 [['Staff No', self::TEXT], ['Beneficiary Name', self::TEXT], ['Payment Method', self::TEXT], ['Bank / Provider', self::TEXT],
                     ['Branch', self::TEXT], ['Account / Mobile No', self::TEXT], ['Net Pay (ZMW)', self::MONEY], ['Reference', self::TEXT]],
                 $items->map(fn (PayrollItem $item) => [
                     $item->employee->staff_no, $item->employee->full_name, strtoupper((string) $item->employee->payment_method),
                     $item->employee->bank_name, $item->employee->bank_branch, $item->employee->bank_account_no,
-                    $item->net_pay, "SALARY {$run->period}",
+                    $item->net_pay, $reference,
                 ])->all(),
             ],
-            'journal' => ["Payroll_Journal_{$run->period}", [['Account', self::TEXT], ['Debit (ZMW)', self::MONEY], ['Credit (ZMW)', self::MONEY]], $this->journalRows($items)],
+            'journal' => ["Payroll_Journal_{$run->period}{$suffix}", [['Account', self::TEXT], ['Debit (ZMW)', self::MONEY], ['Credit (ZMW)', self::MONEY]], $this->journalRows($items)],
             'variance' => $this->varianceReport($run),
             'gratuity' => $this->gratuityReport($run),
         };
     }
 
+    /**
+     * This run's items, or for a locked run in a month with several locked runs, one combined row per
+     * employee across all of them (summed amounts on an unsaved PayrollItem).
+     *
+     * @return Collection<int, PayrollItem>
+     */
+    private function monthItems(PayrollRun $run): Collection
+    {
+        if (! $run->isLocked()) {
+            return $run->items;
+        }
+
+        $runIds = PayrollRun::where('period', $run->period)->whereIn('status', ['approved', 'paid'])->pluck('id');
+        if ($runIds->count() < 2) {
+            return $run->items;
+        }
+
+        $sumFields = ['basic_salary', 'gross_pay', 'taxable_pay', 'paye', 'napsa_employee', 'napsa_employer', 'napsa_insurable',
+            'nhima_employee', 'nhima_employer', 'sdl_employer', 'wcfcb_employer', 'net_pay'];
+
+        return PayrollItem::whereIn('payroll_run_id', $runIds)->with('employee')->get()
+            ->groupBy('employee_id')
+            ->map(function (Collection $rows) use ($sumFields) {
+                $combined = new PayrollItem;
+                foreach ($sumFields as $field) {
+                    $combined->{$field} = round((float) $rows->sum($field), 2);
+                }
+                $combined->setRelation('employee', $rows->first()->employee);
+
+                return $combined;
+            })
+            ->sortBy(fn (PayrollItem $i) => $i->employee?->staff_no)
+            ->values();
+    }
+
     /** Earnings NAPSA was actually charged on: basic or gross (per the rule set), capped at the insurable ceiling. */
     private function napsaInsurableEarnings(PayrollRun $run, PayrollItem $item): float
     {
+        if ((float) $item->napsa_insurable > 0) {
+            return round((float) $item->napsa_insurable, 2);
+        }
+
         $rules = $run->statutoryRuleVersion;
         $base = ($rules?->napsa_base === 'basic') ? $item->basic_salary : $item->gross_pay;
         $ceiling = (float) ($rules?->napsa_insurable_ceiling ?? 0);
@@ -255,6 +302,7 @@ class StatutoryExportService
     {
         return PayrollRun::query()
             ->where('period', '<', $run->period)
+            ->where('sequence', 0)
             ->whereIn('status', ['approved', 'paid'])
             ->orderByDesc('period')
             ->first();

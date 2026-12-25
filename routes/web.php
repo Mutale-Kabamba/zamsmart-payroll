@@ -220,6 +220,9 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::patch('/payroll-items/{payrollItem}', [PayrollRunController::class, 'updateItem'])->name('payroll.items.update');
         Route::post('/anomalies/{anomalyFlag}/resolve', [PayrollRunController::class, 'resolveAnomaly'])->name('anomalies.resolve');
         Route::post('/payroll/{payrollRun}/approve', [PayrollRunController::class, 'approve'])->middleware('can:approve-payroll')->name('payroll.approve');
+        Route::post('/payroll/{payrollRun}/reopen', [PayrollRunController::class, 'reopen'])->middleware('can:approve-payroll')->name('payroll.reopen');
+        Route::delete('/payroll/{payrollRun}', [PayrollRunController::class, 'destroy'])->middleware('can:prepare-payroll')->name('payroll.destroy');
+        Route::post('/payroll-items/{payrollItem}/back-pay', [PayrollRunController::class, 'backPay'])->middleware('can:prepare-payroll')->name('payroll.items.back-pay');
         Route::post('/payroll/{payrollRun}/mark-paid', [PayrollRunController::class, 'markPaid'])->middleware('can:approve-payroll')->name('payroll.mark-paid');
         Route::post('/payroll-items/{payrollItem}/email', [PayrollRunController::class, 'sendEmail'])->name('payroll.items.email');
         Route::post('/payroll/{payrollRun}/email-all', [PayrollRunController::class, 'sendAllEmails'])->name('payroll.email-all');

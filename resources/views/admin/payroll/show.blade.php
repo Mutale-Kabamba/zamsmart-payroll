@@ -15,6 +15,12 @@
         <div>
             <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3">
                 <h1 class="text-2xl font-bold text-slate-900">Payroll Run: {{ $run->period }}</h1>
+                @if($run->isOffCycle())
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800">{{ $run->label ?: $run->typeLabel() }} #{{ $run->sequence }}</span>
+                @endif
+                @if($run->revision > 0)
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600" title="Reopened {{ $run->revision }} {{ Str::plural('time', $run->revision) }}">Revision {{ $run->revision }}</span>
+                @endif
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold
                     {{ $run->status === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($run->status === 'approved' ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700') }}">
                     {{ strtoupper($run->status) }}
@@ -50,8 +56,19 @@
                         Mark as Paid
                     </button>
                 </form>
+                <button type="button" x-data @click="$dispatch('open-reopen')" class="px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-semibold">
+                    Reopen for correction
+                </button>
             @endif
             @endcan
+            @if(! $run->isLocked())
+                @can('prepare-payroll')
+                    <form method="POST" action="{{ route('payroll.destroy', $run) }}" onsubmit="return confirm('Delete this draft run and all its payslips?')">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="px-3 py-2 rounded-lg text-red-600 hover:bg-red-50 text-sm font-semibold">Delete draft</button>
+                    </form>
+                @endcan
+            @endif
 
             <form method="POST" action="{{ route('payroll.email-all', $run) }}">
                 @csrf
@@ -61,6 +78,64 @@
             </form>
         </div>
     </div>
+
+    @foreach(['reopen', 'delete', 'back_pay'] as $errorKey)
+        @error($errorKey)<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
+    @endforeach
+
+    @if($run->status === 'approved')
+        @can('approve-payroll')
+            <div x-data="{ open: {{ $errors->has('reason') ? 'true' : 'false' }} }" @open-reopen.window="open = true" x-show="open" x-cloak class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
+                <form method="POST" action="{{ route('payroll.reopen', $run) }}" class="space-y-3">
+                    @csrf
+                    <div class="text-sm text-amber-900">
+                        <strong>Reopen {{ $run->displayName() }}?</strong> The approved version is kept in the history. Leave days added by this run and loan repayments are reversed,
+                        and the payslips' verification codes stop working until you approve again. Payslips already sent to staff will be replaced.
+                    </div>
+                    <textarea name="reason" required minlength="5" rows="2" placeholder="Why it needs correcting (kept in the audit trail)" class="w-full rounded-lg border border-amber-300 px-3 py-2 text-sm">{{ old('reason') }}</textarea>
+                    @error('reason')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    <div class="flex gap-2">
+                        <button class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Reopen payroll</button>
+                        <button type="button" @click="open = false" class="px-4 py-2 rounded-lg text-sm text-amber-900">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        @endcan
+    @endif
+
+    @if($run->revisions->isNotEmpty())
+        <details class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+            <summary class="cursor-pointer font-semibold text-slate-700">History: reopened {{ $run->revisions->count() }} {{ Str::plural('time', $run->revisions->count()) }}</summary>
+            <ul class="mt-3 space-y-2 text-xs text-slate-600">
+                @foreach($run->revisions as $revision)
+                    <li>
+                        <strong>Revision {{ $revision->revision }}</strong> • {{ $revision->created_at->format('d M Y H:i') }} by {{ $revision->reopener?->name ?? '—' }}:
+                        “{{ $revision->reason }}” — net pay was K {{ number_format($revision->totals['total_net'] ?? 0, 2) }}, PAYE K {{ number_format($revision->totals['total_paye'] ?? 0, 2) }}
+                    </li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
+
+    @if(! $run->isLocked() && ! $run->isOffCycle())
+        @can('prepare-payroll')
+            <details class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm" x-data="{ itemId: '' }">
+                <summary class="cursor-pointer font-semibold text-slate-700">Back pay for a salary increase</summary>
+                <p class="mt-2 text-xs text-slate-500">Update the salary on the employee's contract first. ZamSmart compares the new basic with what each approved payslip since the effective month paid (allowing for unpaid days) and adds the difference as a taxable "Salary arrears" line.</p>
+                <form method="POST" :action="'{{ url('payroll-items') }}/' + itemId + '/back-pay'" class="mt-3 flex flex-col sm:flex-row gap-2">
+                    @csrf
+                    <select x-model="itemId" required class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Employee">
+                        <option value="">Employee…</option>
+                        @foreach($run->items as $runItem)
+                            <option value="{{ $runItem->id }}">{{ $runItem->employee->full_name }} ({{ $runItem->employee->staff_no }})</option>
+                        @endforeach
+                    </select>
+                    <input type="month" name="effective_period" required max="{{ \Carbon\Carbon::createFromFormat('Y-m', $run->period)->subMonthNoOverflow()->format('Y-m') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Increase effective from">
+                    <button :disabled="! itemId" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold disabled:opacity-50">Add back pay</button>
+                </form>
+            </details>
+        @endcan
+    @endif
 
     @if($approvalBlock && auth()->user()->can('approve-payroll'))
         <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 text-center sm:text-left">

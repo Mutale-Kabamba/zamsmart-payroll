@@ -59,6 +59,7 @@ class PayrollItem extends Model
             'taxable_pay' => 'float',
             'paye' => 'float',
             'napsa_employee' => 'float',
+            'napsa_insurable' => 'float',
             'napsa_employer' => 'float',
             'nhima_employee' => 'float',
             'nhima_employer' => 'float',

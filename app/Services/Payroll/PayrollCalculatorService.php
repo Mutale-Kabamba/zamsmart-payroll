@@ -158,7 +158,18 @@ class PayrollCalculatorService
             : max(0.0, ($workingDays - $unpaidLeaveDays) / $workingDays);
 
         $contractBasic = (float) $contract->basic_salary;
-        $effectiveBasic = round($contractBasic * $proRataFactor, 2);
+        // Off-cycle runs (bonus, arrears, final dues) pay only their own lines, never the monthly basic.
+        $excludeBasic = (bool) ($inputs['exclude_basic'] ?? false);
+        $effectiveBasic = $excludeBasic ? 0.0 : round($contractBasic * $proRataFactor, 2);
+
+        // Amounts already taxed in this month's earlier locked runs (off-cycle runs only).
+        $prior = [
+            'taxable_pay' => max(0.0, (float) ($inputs['prior']['taxable_pay'] ?? 0)),
+            'paye' => max(0.0, (float) ($inputs['prior']['paye'] ?? 0)),
+            'napsa_employee' => max(0.0, (float) ($inputs['prior']['napsa_employee'] ?? 0)),
+            'napsa_employer' => max(0.0, (float) ($inputs['prior']['napsa_employer'] ?? 0)),
+            'napsa_insurable' => max(0.0, (float) ($inputs['prior']['napsa_insurable'] ?? 0)),
+        ];
 
         $standardHours = max(1.0, (float) $rules->standard_monthly_hours);
         $hourlyRate = $contractBasic / $standardHours;
@@ -288,20 +299,22 @@ class PayrollCalculatorService
         $taxablePay = round($effectiveBasic + $overtimePay + $housing + $transport + $otherTaxable + $bonus, 2);
         $grossPay = round($taxablePay + $nonTaxable, 2);
 
-        // 1. ZRA Progressive PAYE on taxable emoluments
-        $paye = $this->calculatePaye($taxablePay, $rules->paye_bands ?? []);
+        // 1. ZRA Progressive PAYE on taxable emoluments. With earlier runs this month, PAYE is the tax on
+        //    the month's combined taxable pay less the PAYE those runs already deducted (cumulative).
+        $paye = round(max(0.0,
+            $this->calculatePaye($taxablePay + $prior['taxable_pay'], $rules->paye_bands ?? []) - $prior['paye']
+        ), 2);
 
-        // 2. NAPSA (5% employee + 5% employer, capped at statutory ceiling)
+        // 2. NAPSA (5% employee + 5% employer, capped at statutory ceiling for the month as a whole)
         $napsaBaseAmount = $rules->napsa_base === 'basic' ? $effectiveBasic : $grossPay;
-        $insurableEarnings = min($napsaBaseAmount, (float) $rules->napsa_insurable_ceiling);
-        $napsaEmployee = round(
-            min($insurableEarnings * (float) $rules->napsa_employee_rate, (float) $rules->napsa_max_employee_contribution),
-            2
-        );
-        $napsaEmployer = round(
-            min($insurableEarnings * (float) $rules->napsa_employer_rate, (float) $rules->napsa_max_employee_contribution),
-            2
-        );
+        $insurableEarnings = max(0.0, min($napsaBaseAmount, (float) $rules->napsa_insurable_ceiling - $prior['napsa_insurable']));
+        $napsaMax = (float) $rules->napsa_max_employee_contribution;
+        $napsaEmployee = round(max(0.0,
+            min($insurableEarnings * (float) $rules->napsa_employee_rate, $napsaMax - $prior['napsa_employee'])
+        ), 2);
+        $napsaEmployer = round(max(0.0,
+            min($insurableEarnings * (float) $rules->napsa_employer_rate, $napsaMax - $prior['napsa_employer'])
+        ), 2);
 
         // 3. NHIMA (1% employee + 1% employer on basic salary, no ceiling)
         $nhimaBaseAmount = $rules->nhima_base === 'gross' ? $grossPay : $effectiveBasic;
@@ -313,7 +326,7 @@ class PayrollCalculatorService
         $wcfcbEmployer = round($grossPay * (float) $company->wcfcb_rate, 2);
 
         // 5. Gratuity accrual (fixed-term contracts under Employment Code Act)
-        $gratuityAccrual = ($contract->contract_type === 'fixed_term' && (float) $contract->gratuity_rate > 0)
+        $gratuityAccrual = (! $excludeBasic && $contract->contract_type === 'fixed_term' && (float) $contract->gratuity_rate > 0)
             ? round($effectiveBasic * (float) $contract->gratuity_rate, 2)
             : 0.0;
 
@@ -376,6 +389,7 @@ class PayrollCalculatorService
             'sdl_employer' => $sdlEmployer,
             'wcfcb_employer' => $wcfcbEmployer,
             'gratuity_accrual' => $gratuityAccrual,
+            'napsa_insurable' => round($insurableEarnings, 2),
             'voluntary_deductions' => array_values($voluntaryDeductions),
             'voluntary_deductions_total' => $voluntaryTotal,
             'total_deductions' => $totalDeductions,

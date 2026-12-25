@@ -30,6 +30,7 @@ class AnomalyDetectionService
             ->where('id', '!=', $run->id)
             ->whereIn('status', ['approved', 'paid'])
             ->where('period', '<', $run->period)
+            ->where('sequence', 0) // compare month to month, not against bonus / arrears runs
             ->orderByDesc('period')
             ->with('items')
             ->first();
@@ -57,6 +58,11 @@ class AnomalyDetectionService
             $employee = $item->employee;
             $contract = $employee->activeContract;
 
+            // Off-cycle runs list everyone; a payslip with nothing on it is simply left out on approval.
+            if ($run->isOffCycle() && (float) $item->gross_pay == 0.0 && (float) $item->total_deductions == 0.0) {
+                continue;
+            }
+
             // 1. Blocker: Zero or negative net pay
             if ($item->net_pay <= 0) {
                 $this->recordFlag(
@@ -72,7 +78,7 @@ class AnomalyDetectionService
 
             // 2. Compliance: Statutory Minimum Wage check
             $minFloor = (float) ($minimumWages[$employee->job_category] ?? 0);
-            if ($contract && $minFloor > 0 && (float) $contract->basic_salary < $minFloor) {
+            if (! $run->isOffCycle() && $contract && $minFloor > 0 && (float) $contract->basic_salary < $minFloor) {
                 $this->recordFlag(
                     $run,
                     $item,
@@ -147,7 +153,7 @@ class AnomalyDetectionService
             }
 
             // 6. Smart Variance: >15% Net Pay jump/drop compared to prior approved run
-            $prevItem = $previousItemsByEmployee->get($employee->id);
+            $prevItem = $run->isOffCycle() ? null : $previousItemsByEmployee->get($employee->id);
             if ($prevItem && $prevItem->net_pay > 0) {
                 $diffPct = (($item->net_pay - $prevItem->net_pay) / $prevItem->net_pay) * 100;
                 if (abs($diffPct) >= 15.0) {
