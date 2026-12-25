@@ -32,6 +32,13 @@
 
     <section class="bg-white">
         <div class="max-w-4xl mx-auto px-6 lg:px-12 py-16">
+            @if($publication->hasCoverImage())
+                <figure class="mb-10 overflow-hidden border border-slate-200 bg-slate-100">
+                    <img src="{{ route('publications.cover', $publication) }}" alt="{{ $publication->title }}"
+                         class="w-full max-h-[460px] object-cover">
+                </figure>
+            @endif
+
             @if($publication->hasFile())
                 <div class="mb-12 flex flex-col sm:flex-row sm:items-center gap-5 border border-slate-200 border-l-4 border-l-accent bg-slate-50 p-6">
                     <span class="flex h-16 w-14 shrink-0 items-center justify-center bg-navy-900 text-sm font-bold text-white">{{ $publication->fileExtension() }}</span>
@@ -56,12 +63,20 @@
     @if($related->isNotEmpty())
         <section class="bg-slate-50 border-t border-slate-200">
             <div class="max-w-7xl mx-auto px-6 lg:px-12 py-16">
-                <h2 class="text-3xl font-bold text-navy-900">More <span class="font-light text-accent">publications.</span></h2>
-                <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    @foreach($related as $publication)
-                        @include('marketing.publications._card')
-                    @endforeach
-                </div>
+                <h2 class="text-3xl font-bold text-navy-900">More <span class="font-light text-accent">{{ $publication->isDocument() ? 'documents.' : 'news.' }}</span></h2>
+                @if($publication->isDocument())
+                    <div class="mt-8 border border-slate-200 divide-y divide-slate-200 bg-white">
+                        @foreach($related as $item)
+                            @include('marketing.publications._document-row', ['publication' => $item])
+                        @endforeach
+                    </div>
+                @else
+                    <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        @foreach($related as $item)
+                            @include('marketing.publications._card', ['publication' => $item])
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </section>
     @endif

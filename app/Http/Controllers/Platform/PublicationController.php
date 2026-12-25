@@ -56,6 +56,7 @@ class PublicationController extends Controller
         $publication->slug = Publication::uniqueSlug($data['title']);
         $publication->created_by = $request->user()->id;
         $this->attachFile($publication, $request->file('file'));
+        $this->attachCoverImage($publication, $request->file('cover_image'));
         $publication->save();
 
         ActivityLog::record('publications', "Created {$publication->typeLabel()} “{$publication->title}” ({$publication->statusLabel()})", route('platform.publications.edit', $publication));
@@ -79,6 +80,12 @@ class PublicationController extends Controller
             $this->deleteFile($publication);
         }
         $this->attachFile($publication, $request->file('file'));
+
+        if ($request->boolean('remove_cover_image') && ! $request->hasFile('cover_image')) {
+            $this->deleteCoverImage($publication);
+        }
+        $this->attachCoverImage($publication, $request->file('cover_image'));
+
         $publication->save();
 
         ActivityLog::record('publications', "Updated {$publication->typeLabel()} “{$publication->title}” ({$publication->statusLabel()})", route('platform.publications.edit', $publication));
@@ -89,6 +96,7 @@ class PublicationController extends Controller
     public function destroy(Publication $publication): RedirectResponse
     {
         $this->deleteFile($publication);
+        $this->deleteCoverImage($publication);
         $publication->delete();
 
         ActivityLog::record('publications', "Deleted {$publication->typeLabel()} “{$publication->title}”");
@@ -102,6 +110,14 @@ class PublicationController extends Controller
         abort_unless($publication->hasFile() && Storage::disk('local')->exists($publication->file_path), 404);
 
         return Storage::disk('local')->download($publication->file_path, $publication->original_filename);
+    }
+
+    /** Lets the Super Admin preview the cover image, including on drafts. */
+    public function cover(Publication $publication): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        abort_unless($publication->hasCoverImage() && Storage::disk('local')->exists($publication->cover_image_path), 404);
+
+        return response()->file(Storage::disk('local')->path($publication->cover_image_path));
     }
 
     private function validated(Request $request, ?Publication $publication = null): array
@@ -120,6 +136,7 @@ class PublicationController extends Controller
             'summary' => ['nullable', 'string', 'max:500'],
             'body' => [$isDocument ? 'nullable' : 'required', 'string', 'max:200000'],
             'file' => [$needsFile ? 'required' : 'nullable', 'file', 'mimes:'.implode(',', Publication::FILE_MIMES), 'max:20480'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'status' => ['required', Rule::in(['draft', 'publish'])],
             'published_at' => ['nullable', 'date'],
             'is_featured' => ['nullable', 'boolean'],
@@ -173,6 +190,31 @@ class PublicationController extends Controller
         }
 
         $publication->forceFill(['file_path' => null, 'original_filename' => null, 'mime_type' => null, 'file_size' => null]);
+    }
+
+    private function attachCoverImage(Publication $publication, ?UploadedFile $image): void
+    {
+        if (! $image) {
+            return;
+        }
+
+        $this->deleteCoverImage($publication);
+
+        $ext = strtolower($image->getClientOriginalExtension() ?: $image->guessExtension() ?: 'jpg');
+        $publication->cover_image_path = $image->storeAs(
+            'publications/covers/'.now()->format('Y'),
+            Str::slug(pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME) ?: 'cover').'-'.Str::random(8).'.'.$ext,
+            'local',
+        );
+    }
+
+    private function deleteCoverImage(Publication $publication): void
+    {
+        if ($publication->cover_image_path) {
+            Storage::disk('local')->delete($publication->cover_image_path);
+        }
+
+        $publication->forceFill(['cover_image_path' => null]);
     }
 
     private function statusWord(Publication $publication): string

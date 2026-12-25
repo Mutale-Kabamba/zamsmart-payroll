@@ -6,30 +6,55 @@ use App\Models\Publication;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Public Publications page: ZamSmart news and downloadable documents. Only published items are visible. */
+/** Public Publications page: ZamSmart news (default) and downloadable documents. Only published items are visible. */
 class PublicationController extends Controller
 {
     public function index(Request $request): View
     {
-        $type = in_array($request->query('type'), array_keys(Publication::TYPES), true) ? $request->query('type') : null;
+        $requestedType = $request->query('type');
+        $type = match (true) {
+            $requestedType === 'all' => 'all',
+            in_array($requestedType, array_keys(Publication::TYPES), true) => $requestedType,
+            default => Publication::TYPE_NEWS,
+        };
+
         $category = array_key_exists((string) $request->query('category'), Publication::CATEGORIES) ? $request->query('category') : null;
         $search = trim((string) $request->query('q'));
-        $filtered = $type || $category || $search !== '';
+        $isFiltered = $category || $search !== '';
 
-        $featured = $filtered ? null : Publication::published()->where('is_featured', true)->latest('published_at')->first();
+        // Only show the large featured banner on the default News tab (when not filtering)
+        $featured = (! $isFiltered && $type === Publication::TYPE_NEWS)
+            ? Publication::published()->where('type', Publication::TYPE_NEWS)->where('is_featured', true)->latest('published_at')->first()
+            : null;
 
-        $publications = Publication::published()
-            ->when($type, fn ($q) => $q->where('type', $type))
-            ->when($category, fn ($q) => $q->where('category', $category))
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+        $applyFilters = fn ($q) => $q
+            ->when($category, fn ($c) => $c->where('category', $category))
+            ->when($search !== '', fn ($s) => $s->where(fn ($w) => $w
                 ->where('title', 'like', "%{$search}%")
                 ->orWhere('summary', 'like', "%{$search}%")
-                ->orWhere('body', 'like', "%{$search}%")))
+                ->orWhere('body', 'like', "%{$search}%")));
+
+        if ($type === 'all') {
+            $news = $applyFilters(Publication::published()->where('type', Publication::TYPE_NEWS))
+                ->latest('published_at')
+                ->paginate(6, ['*'], 'news_page')
+                ->withQueryString();
+
+            $documents = $applyFilters(Publication::published()->where('type', Publication::TYPE_DOCUMENT))
+                ->latest('published_at')
+                ->paginate(10, ['*'], 'docs_page')
+                ->withQueryString();
+
+            return view('marketing.publications.index', compact('news', 'documents', 'featured', 'type', 'category', 'search'));
+        }
+
+        $publications = $applyFilters(Publication::published()->where('type', $type))
             ->when($featured, fn ($q) => $q->whereKeyNot($featured->id))
             ->latest('published_at')
-            ->paginate(9)
+            ->paginate($type === Publication::TYPE_DOCUMENT ? 15 : 9)
             ->withQueryString();
 
         return view('marketing.publications.index', compact('publications', 'featured', 'type', 'category', 'search'));
@@ -41,12 +66,20 @@ class PublicationController extends Controller
 
         $related = Publication::published()
             ->whereKeyNot($publication->id)
+            ->orderByRaw('type = ? desc', [$publication->type])
             ->orderByRaw('category = ? desc', [$publication->category])
             ->latest('published_at')
             ->limit(3)
             ->get();
 
         return view('marketing.publications.show', compact('publication', 'related'));
+    }
+
+    public function cover(Publication $publication): BinaryFileResponse
+    {
+        abort_unless($publication->isPublished() && $publication->hasCoverImage() && Storage::disk('local')->exists($publication->cover_image_path), 404);
+
+        return response()->file(Storage::disk('local')->path($publication->cover_image_path));
     }
 
     public function download(Publication $publication): StreamedResponse

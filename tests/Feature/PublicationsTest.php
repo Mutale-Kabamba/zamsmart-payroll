@@ -151,6 +151,46 @@ class PublicationsTest extends TestCase
         $this->get(route('home'))->assertSee(route('publications.index'));
     }
 
+    public function test_news_is_default_cover_image_serves_and_documents_use_minimal_list(): void
+    {
+        $this->actingAs($this->superAdmin);
+        $this->post(route('platform.publications.store'), $this->newsPayload([
+            'title' => 'News With Cover',
+            'cover_image' => UploadedFile::fake()->image('cover.jpg', 800, 450),
+        ]))->assertSessionHasNoErrors();
+
+        $this->post(route('platform.publications.store'), [
+            'type' => 'document',
+            'category' => 'guides',
+            'title' => 'Minimal Payroll Guide',
+            'status' => 'publish',
+            'file' => UploadedFile::fake()->create('guide.pdf', 120, 'application/pdf'),
+        ])->assertSessionHasNoErrors();
+
+        $news = Publication::where('title', 'News With Cover')->firstOrFail();
+        $this->assertTrue($news->hasCoverImage());
+        Storage::disk('local')->assertExists($news->cover_image_path);
+
+        $this->post(route('logout'));
+
+        // Default /publications shows News cards only (not Documents)
+        $this->get(route('publications.index'))
+            ->assertOk()
+            ->assertSee('News With Cover')
+            ->assertSee(route('publications.cover', $news), false)
+            ->assertDontSee('Minimal Payroll Guide');
+
+        // Cover image route serves the uploaded file publicly once published
+        $this->get(route('publications.cover', $news))->assertOk();
+
+        // Documents tab uses minimal downloadable list
+        $this->get(route('publications.index', ['type' => 'document']))
+            ->assertOk()
+            ->assertSee('Downloadable Library')
+            ->assertSee('Minimal Payroll Guide')
+            ->assertDontSee('News With Cover');
+    }
+
     public function test_dangerous_html_from_the_editor_is_removed_before_saving(): void
     {
         $this->actingAs($this->superAdmin)->post(route('platform.publications.store'), $this->newsPayload([

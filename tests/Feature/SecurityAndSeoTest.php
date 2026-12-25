@@ -23,6 +23,7 @@ class SecurityAndSeoTest extends TestCase
             ->assertSee('geo.region', false)
             ->assertSee('ZM-09', false)
             ->assertSee('application/ld+json', false)
+            ->assertSee('"@context":"https://schema.org"', false)
             ->assertSee('SoftwareApplication', false)
             ->assertSee('/llms.txt', false)
             ->assertSee('/sitemap.xml', false);

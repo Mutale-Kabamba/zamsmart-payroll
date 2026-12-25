@@ -47,6 +47,7 @@ Route::post('/contact', [ContactController::class, 'send'])->name('contact.send'
 // Publications: public News & Documents (published by the ZamSmart Super Admin)
 Route::get('/publications', [PublicationController::class, 'index'])->name('publications.index');
 Route::get('/publications/{publication}', [PublicationController::class, 'show'])->name('publications.show');
+Route::get('/publications/{publication}/cover', [PublicationController::class, 'cover'])->name('publications.cover');
 Route::get('/publications/{publication}/download', [PublicationController::class, 'download'])->name('publications.download')->middleware('throttle:30,1');
 
 // SEO, Sitemap & AI Discovery (LLMO)
@@ -155,6 +156,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
     Route::put('/publications/{publication}', [PlatformPublicationController::class, 'update'])->name('publications.update');
     Route::delete('/publications/{publication}', [PlatformPublicationController::class, 'destroy'])->name('publications.destroy');
     Route::get('/publications/{publication}/file', [PlatformPublicationController::class, 'file'])->name('publications.file');
+    Route::get('/publications/{publication}/cover', [PlatformPublicationController::class, 'cover'])->name('publications.cover');
 
     Route::get('/statutory-rules', [PlatformStatutoryRuleController::class, 'index'])->name('statutory-rules.index');
     Route::post('/statutory-rules/install-defaults', [PlatformStatutoryRuleController::class, 'installDefaults'])->name('statutory-rules.install-defaults');

@@ -96,6 +96,11 @@ class Publication extends Model
         return filled($this->file_path);
     }
 
+    public function hasCoverImage(): bool
+    {
+        return filled($this->cover_image_path);
+    }
+
     public function typeLabel(): string
     {
         return self::TYPES[$this->type] ?? ucfirst((string) $this->type);

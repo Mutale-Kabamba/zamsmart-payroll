@@ -98,5 +98,5 @@
 <link rel="alternate" type="text/plain" title="LLMs.txt" href="{{ url('/llms.txt') }}">
 
 {{-- Structured Data (JSON-LD) --}}
-<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! json_encode([chr(64).'context' => 'https://schema.org', chr(64).'graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @stack('schema')

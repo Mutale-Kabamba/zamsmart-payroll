@@ -67,6 +67,22 @@
                 </div>
             </section>
 
+            <section x-show="type === 'news'" x-cloak class="bg-white border border-slate-200 p-6">
+                <h2 class="text-lg font-semibold text-navy-900">Cover image (optional)</h2>
+                <p class="mt-1 text-xs text-slate-500">Shown at the top of the news card and article page. Recommended landscape 16:9 (JPG, PNG or WebP, max 5 MB).</p>
+                @if($publication->hasCoverImage())
+                    <div class="mt-3 overflow-hidden border border-slate-200 bg-slate-100 max-w-md">
+                        <img src="{{ route('platform.publications.cover', $publication) }}" alt="{{ $publication->title }}" class="aspect-[16/9] w-full object-cover">
+                    </div>
+                    <label class="mt-3 inline-flex items-center gap-2 text-sm text-slate-600">
+                        <input type="checkbox" name="remove_cover_image" value="1" class="border-slate-300"> Remove cover image
+                    </label>
+                    <p class="mt-3 text-sm text-slate-600">Upload a new image to replace it:</p>
+                @endif
+                <input type="file" name="cover_image" accept=".jpg,.jpeg,.png,.webp" class="mt-3 block w-full text-sm text-slate-600 file:mr-4 file:border-0 file:bg-accent file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-accent-light">
+                @error('cover_image')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
+            </section>
+
             <section class="bg-white border border-slate-200 p-6">
                 <h2 class="text-lg font-semibold text-navy-900">
                     <span x-text="type === 'document' ? 'Document file *' : 'Attachment (optional)'"></span>

@@ -244,7 +244,7 @@
 @if(isset($faqs) && $faqs->isNotEmpty())
 @push('schema')
 <script type="application/ld+json">{!! json_encode([
-    '@context' => 'https://schema.org',
+    chr(64).'context' => 'https://schema.org',
     '@type' => 'FAQPage',
     'mainEntity' => $faqs->map(fn ($faq) => [
         '@type' => 'Question',
