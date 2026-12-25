@@ -12,6 +12,11 @@ class MarketingController extends Controller
         return view('marketing.features');
     }
 
+    public function pricing(): View
+    {
+        return view('marketing.pricing');
+    }
+
     public function howItWorks(): View
     {
         return view('marketing.how-it-works');

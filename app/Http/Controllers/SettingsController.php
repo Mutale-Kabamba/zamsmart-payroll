@@ -143,13 +143,46 @@ class SettingsController extends Controller
             'code' => $code,
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
-            'is_required' => $request->boolean('is_required', true),
-            'has_expiry' => $request->boolean('has_expiry', false),
+            'is_required' => $request->boolean('is_required'),
+            'has_expiry' => $request->boolean('has_expiry'),
             'is_active' => true,
             'sort_order' => (DocumentRequirement::max('sort_order') ?? 100) + 10,
         ]);
 
         return back()->with('success', "Document requirement '{$data['name']}' added.");
+    }
+
+    public function updateDocumentRequirement(Request $request, DocumentRequirement $documentRequirement): RedirectResponse
+    {
+        if ($request->has('toggle_required')) {
+            $documentRequirement->update(['is_required' => ! $documentRequirement->is_required]);
+            $state = $documentRequirement->is_required ? 'marked Required' : 'marked Optional';
+
+            return back()->with('success', "Document requirement '{$documentRequirement->name}' {$state}.");
+        }
+
+        if ($request->has('toggle_expiry')) {
+            $documentRequirement->update(['has_expiry' => ! $documentRequirement->has_expiry]);
+            $state = $documentRequirement->has_expiry ? 'now tracks expiry dates' : 'no longer tracks expiry dates';
+
+            return back()->with('success', "Document requirement '{$documentRequirement->name}' {$state}.");
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:140'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'is_required' => ['nullable', 'boolean'],
+            'has_expiry' => ['nullable', 'boolean'],
+        ]);
+
+        $documentRequirement->update([
+            'name' => $data['name'],
+            'description' => $data['description'] ?? null,
+            'is_required' => $request->boolean('is_required'),
+            'has_expiry' => $request->boolean('has_expiry'),
+        ]);
+
+        return back()->with('success', "Document requirement '{$documentRequirement->name}' updated.");
     }
 
     public function toggleDocumentRequirement(DocumentRequirement $documentRequirement): RedirectResponse

@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'company.approved' => \App\Http\Middleware\EnsureCompanyApproved::class,
             'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,
             'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
+            'plan.feature' => \App\Http\Middleware\RequirePlanFeature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

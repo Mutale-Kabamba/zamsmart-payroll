@@ -108,6 +108,7 @@
                     'Platform' => [
                         ['Employers', 'platform.employers.index', 'platform.employers.*', 'employers', $badges['employers']],
                         ['Statutory Rules', 'platform.statutory-rules.index', 'platform.statutory-rules.*', 'rules'],
+                        ['Billing', 'platform.billing.index', 'platform.billing.*', 'rules'],
                     ],
                     'Website' => [
                         ['Pages', 'platform.pages.index', 'platform.pages.*', 'pages'],

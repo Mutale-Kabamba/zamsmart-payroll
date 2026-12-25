@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\PlanGateService;
+use App\Support\Tenant;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +25,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->defineEmployerAbilities();
+
+        Blade::if('planFeature', function (string $feature): bool {
+            $company = Tenant::company();
+
+            return ! $company || app(PlanGateService::class)->hasFeature($company, $feature);
+        });
     }
 
     /**
@@ -43,7 +52,9 @@ class AppServiceProvider extends ServiceProvider
             Gate::define($ability, $admin);
         }
 
-        // Optional module: only when the employer switched attendance on.
-        Gate::define('use-attendance', fn (User $user) => ! $user->isSuperAdmin() && (bool) $user->company?->attendance_enabled);
+        // Optional module: only when the employer switched attendance on AND their plan allows it (all free until 1 Apr 2027).
+        Gate::define('use-attendance', fn (User $user) => ! $user->isSuperAdmin()
+            && (bool) $user->company?->attendance_enabled
+            && app(PlanGateService::class)->hasFeature($user->company, 'attendance_and_shifts'));
     }
 }

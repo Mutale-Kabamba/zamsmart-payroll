@@ -2,6 +2,7 @@
     $links = [
         ['route' => 'home', 'label' => 'Home'],
         ['route' => 'features', 'label' => 'Features'],
+        ['route' => 'pricing', 'label' => 'Pricing'],
         ['route' => 'how-it-works', 'label' => 'How it Works'],
         ['route' => 'compliance', 'label' => 'Compliance'],
         ['route' => 'publications.index', 'label' => 'Publications', 'active' => 'publications.*'],

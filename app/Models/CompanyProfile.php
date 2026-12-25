@@ -83,6 +83,16 @@ class CompanyProfile extends Model
         return $this->belongsTo(User::class, 'verified_by');
     }
 
+    public function subscription(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CompanySubscription::class);
+    }
+
+    public function hasFeature(string $feature): bool
+    {
+        return app(\App\Services\PlanGateService::class)->hasFeature($this, $feature);
+    }
+
     /**
      * Gives a newly approved employer its default pay components and document checklist.
      */

@@ -377,7 +377,7 @@
                 <tr>
                     <th class="px-3 py-2">Document</th>
                     <th class="px-3 py-2">Instructions</th>
-                    <th class="px-3 py-2">Rules</th>
+                    <th class="px-3 py-2">Requirement (Click to Toggle)</th>
                     <th class="px-3 py-2 text-right">Status</th>
                 </tr>
             </thead>
@@ -387,14 +387,22 @@
                         <td class="px-3 py-2 font-semibold text-slate-900">{{ $req->name }}</td>
                         <td class="px-3 py-2 text-slate-600">{{ $req->description ?: '—' }}</td>
                         <td class="px-3 py-2 whitespace-nowrap space-x-1">
-                            @if($req->is_required)
-                                <span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 text-[10px] font-semibold">Required</span>
-                            @else
-                                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">Optional</span>
-                            @endif
-                            @if($req->has_expiry)
-                                <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">Has Expiry</span>
-                            @endif
+                            <form method="POST" action="{{ route('settings.document-requirements.update', $req) }}" class="inline">
+                                @csrf @method('PATCH')
+                                <button type="submit" name="toggle_required" value="1"
+                                        title="Click to switch between Required and Optional"
+                                        class="px-2 py-0.5 rounded text-[10px] font-semibold transition {{ $req->is_required ? 'bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200' }}">
+                                    {{ $req->is_required ? 'Required' : 'Optional' }}
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('settings.document-requirements.update', $req) }}" class="inline">
+                                @csrf @method('PATCH')
+                                <button type="submit" name="toggle_expiry" value="1"
+                                        title="Click to toggle expiry-date tracking"
+                                        class="px-2 py-0.5 rounded text-[10px] font-semibold transition {{ $req->has_expiry ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200' : 'bg-white text-slate-400 hover:text-slate-600 border border-slate-200' }}">
+                                    {{ $req->has_expiry ? 'Tracks Expiry' : 'No Expiry' }}
+                                </button>
+                            </form>
                         </td>
                         <td class="px-3 py-2 text-right">
                             <form method="POST" action="{{ route('settings.document-requirements.toggle', $req) }}" class="inline">

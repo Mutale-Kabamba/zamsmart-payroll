@@ -14,6 +14,7 @@ class SeoController extends Controller
         $staticRoutes = [
             ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'weekly'],
             ['loc' => route('features'), 'priority' => '0.9', 'changefreq' => 'monthly'],
+            ['loc' => route('pricing'), 'priority' => '0.9', 'changefreq' => 'monthly'],
             ['loc' => route('how-it-works'), 'priority' => '0.9', 'changefreq' => 'monthly'],
             ['loc' => route('compliance'), 'priority' => '0.9', 'changefreq' => 'monthly'],
             ['loc' => route('publications.index'), 'priority' => '0.8', 'changefreq' => 'weekly'],
@@ -71,6 +72,7 @@ class SeoController extends Controller
             '## Key Pages',
             '- [Home]('.route('home').'): Overview of ZamSmart Payroll for Zambian businesses.',
             '- [Features]('.route('features').'): Statutory calculation engine, interactive ZRA PAYE calculator, smart geofenced attendance & shifts, loans/advances, contractor WHT, USD contracts, verifiable payslips, offline-ready PWA self-service portal, bulk Excel imports, and payout/return exports.',
+            '- [Pricing]('.route('pricing').'): ZMW tiers — Starter (K250/mo, up to 12), Growth (K750/mo, up to 50), Enterprise (K1,650/mo, up to 150), Custom/Bureau; annual = 2 months free; no forced upgrades; all features free until 1 April 2027.',
             '- [How It Works]('.route('how-it-works').'): One-time setup, Draft → Review → Approve (with maker-checker & safe reopen) → Paid workflow, three employer/staff roles, multi-company switching, and FAQs.',
             '- [Compliance]('.route('compliance').'): Live Zambian statutory rates, Compliance Centre with filing reminders, ECA 2019 written contracts & e-signing, bank-change approval gates, and verifiable payslips.',
             '- [Verify Payslip]('.route('payslips.verify.form').'): Public authenticity check for QR/code-verified payslips issued by ZamSmart.',
