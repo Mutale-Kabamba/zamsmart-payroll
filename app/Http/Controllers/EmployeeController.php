@@ -91,6 +91,7 @@ class EmployeeController extends Controller
                 'hire_date' => $data['hire_date'],
                 'annual_leave_balance' => $data['annual_leave_balance'] ?? 0,
                 'status' => $data['status'],
+                'custom_fields' => $this->customFieldsInput($data),
             ]);
 
             $this->saveContract($employee, $data);
@@ -160,6 +161,7 @@ class EmployeeController extends Controller
                 ...$this->schedulePick($data),
                 'hire_date' => $data['hire_date'],
                 'status' => $data['status'],
+                'custom_fields' => $this->customFieldsInput($data),
             ])->save();
 
             if (isset($data['annual_leave_balance'])) {
@@ -336,6 +338,25 @@ class EmployeeController extends Controller
         return $user;
     }
 
+    /** @return array<string, string>|null */
+    private function customFieldsInput(array $data): ?array
+    {
+        $allowed = collect(\App\Support\EmployeeFieldSetup::customFields())->pluck('key')->all();
+        if (empty($allowed)) {
+            return null;
+        }
+
+        $out = [];
+        foreach ($allowed as $key) {
+            $val = trim((string) ($data['custom_fields'][$key] ?? ''));
+            if ($val !== '') {
+                $out[$key] = $val;
+            }
+        }
+
+        return $out ?: null;
+    }
+
     /** @return array{work_schedule_id: ?int, schedule_offset: int} */
     private function schedulePick(array $data): array
     {
@@ -400,6 +421,8 @@ class EmployeeController extends Controller
             'recurring_deductions.*.rate' => ['nullable', 'numeric', 'min:0'],
             'recurring_deductions.*.quantity' => ['nullable', 'numeric', 'min:0'],
             'recurring_deductions.*.consent_signed' => ['nullable', 'boolean'],
+            'custom_fields' => ['nullable', 'array'],
+            'custom_fields.*' => ['nullable', 'string', 'max:255'],
         ]);
 
         // Payment details must be usable for a payout file: Zambian mobile numbers that match the provider, sane bank accounts.

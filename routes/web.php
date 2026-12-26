@@ -364,11 +364,12 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/payroll/{payrollRun}/benefits/{benefitScheme}/remittance', [BenefitSchemeController::class, 'exportRemittance'])
             ->middleware('can:export-payroll')
             ->name('payroll.benefits.remittance');
-        Route::middleware('can:manage-settings')->prefix('settings/onboarding')->name('settings.onboarding.')->group(function () {
+        Route::middleware('can:manage-people')->prefix('settings/onboarding')->name('settings.onboarding.')->group(function () {
             Route::get('/', [EmployeeSetupController::class, 'index'])->name('index');
             Route::post('/preset', [EmployeeSetupController::class, 'applyPreset'])->name('preset');
             Route::patch('/fields', [EmployeeSetupController::class, 'updateFields'])->name('fields');
         });
+        Route::middleware('can:manage-people')->get('/settings/employee-setup', fn () => redirect()->route('settings.onboarding.index'))->name('settings.employee-setup');
         Route::middleware('can:manage-settings')->prefix('settings/billing')->name('settings.billing.')->group(function () {
             Route::get('/', [BillingController::class, 'index'])->name('index');
             Route::post('/invoices', [BillingController::class, 'createInvoice'])->name('invoices.store');
@@ -388,8 +389,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/settings/mail/preview/{template}', [EmailPreviewController::class, 'show'])->name('settings.mail.preview');
         Route::post('/settings/components', [SettingsController::class, 'storeComponent'])->name('settings.components.store');
         Route::patch('/settings/components/{payComponent}/toggle', [SettingsController::class, 'toggleComponent'])->name('settings.components.toggle');
-        Route::post('/settings/document-requirements', [SettingsController::class, 'storeDocumentRequirement'])->name('settings.document-requirements.store');
-        Route::patch('/settings/document-requirements/{documentRequirement}', [SettingsController::class, 'updateDocumentRequirement'])->name('settings.document-requirements.update');
-        Route::patch('/settings/document-requirements/{documentRequirement}/toggle', [SettingsController::class, 'toggleDocumentRequirement'])->name('settings.document-requirements.toggle');
+        Route::post('/settings/document-requirements', [SettingsController::class, 'storeDocumentRequirement'])->middleware('can:manage-people')->name('settings.document-requirements.store');
+        Route::patch('/settings/document-requirements/{documentRequirement}', [SettingsController::class, 'updateDocumentRequirement'])->middleware('can:manage-people')->name('settings.document-requirements.update');
+        Route::patch('/settings/document-requirements/{documentRequirement}/toggle', [SettingsController::class, 'toggleDocumentRequirement'])->middleware('can:manage-people')->name('settings.document-requirements.toggle');
     });
 });

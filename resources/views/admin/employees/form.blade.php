@@ -364,6 +364,28 @@
         </div>
     </div>
 
+    @php $employerCustomFields = \App\Support\EmployeeFieldSetup::customFields(); @endphp
+    @if(! empty($employerCustomFields))
+        <div class="bg-white rounded-xl border border-slate-200 p-6">
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <h2 class="text-base font-bold text-slate-900">Additional Organization Fields</h2>
+                <a href="{{ route('settings.onboarding.index', ['tab' => 'fields']) }}" class="text-xs font-semibold text-accent hover:underline">Manage fields →</a>
+            </div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach($employerCustomFields as $cf)
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $cf['label'] }}{{ $cf['required'] ? ' *' : '' }}</label>
+                        <input name="custom_fields[{{ $cf['key'] }}]"
+                               value="{{ old('custom_fields.'.$cf['key'], $employee->custom_fields[$cf['key']] ?? '') }}"
+                               @if($cf['required']) required @endif
+                               placeholder="{{ $cf['example'] ?? '' }}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <div class="flex justify-center sm:justify-end gap-3">
         <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700">Cancel</a>
         <button type="submit" class="px-6 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Save Employee</button>

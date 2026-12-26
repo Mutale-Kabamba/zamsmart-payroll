@@ -109,4 +109,25 @@ class EmployeeFieldSetupTest extends TestCase
         $this->assertArrayHasKey('custom:station_code', $fields);
         $this->assertArrayNotHasKey('housing_allowance', $fields);
     }
+
+    public function test_hr_role_can_access_all_three_data_and_template_tabs_and_sidebar_link(): void
+    {
+        $hr = User::factory()->create([
+            'company_profile_id' => $this->company->id,
+            'role' => 'hr',
+            'email_verified_at' => now(),
+            'must_change_password' => false,
+        ]);
+
+        $this->actingAs($hr)
+            ->get(route('settings.employee-setup'))
+            ->assertRedirect(route('settings.onboarding.index'));
+
+        foreach (['fields', 'template', 'documents'] as $tab) {
+            $this->actingAs($hr)
+                ->get(route('settings.onboarding.index', ['tab' => $tab]))
+                ->assertOk()
+                ->assertSee('Data &amp; Templates', false);
+        }
+    }
 }

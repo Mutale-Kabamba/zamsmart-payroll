@@ -19,21 +19,27 @@ use Illuminate\View\View;
  */
 class EmployeeSetupController extends Controller
 {
-    public function index(): View
+    public function index(\Illuminate\Http\Request $request): View
     {
         $company = Tenant::company();
         abort_unless($company, 403);
 
         DocumentRequirement::ensureDefaultsSeeded();
 
+        $tab = $request->query('tab', 'fields');
+        if (! in_array($tab, ['fields', 'template', 'documents'], true)) {
+            $tab = 'fields';
+        }
+
         return view('admin.settings.onboarding', [
             'company' => $company,
+            'tab' => $tab,
             'groups' => EmployeeFieldSetup::GROUPS,
             'allFields' => EmployeeFieldSetup::allFields($company),
             'customFields' => EmployeeFieldSetup::customFields($company),
             'templateFields' => EmployeeFieldSetup::templateFields($company),
             'presets' => EmployeeFieldSetup::presets(),
-            'documentRequirements' => DocumentRequirement::orderBy('sort_order')->orderBy('name')->get(),
+            'documentRequirements' => DocumentRequirement::withCount('employeeDocuments')->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
 
