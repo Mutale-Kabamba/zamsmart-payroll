@@ -189,6 +189,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
     Route::post('/statutory-rules/install-defaults', [PlatformStatutoryRuleController::class, 'installDefaults'])->name('statutory-rules.install-defaults');
     Route::post('/statutory-rules/{statutoryRuleVersion}', [PlatformStatutoryRuleController::class, 'update'])->name('statutory-rules.update');
 
+    Route::get('/email', [\App\Http\Controllers\Platform\EmailDeliveryController::class, 'index'])->name('email.index');
+    Route::post('/email/test', [\App\Http\Controllers\Platform\EmailDeliveryController::class, 'sendTest'])->name('email.test')->middleware('throttle:10,1');
+    Route::get('/email/preview/{template}', [EmailPreviewController::class, 'show'])->name('email.preview');
+
     Route::prefix('billing')->name('billing.')->group(function () {
         Route::get('/', [PlatformBillingController::class, 'index'])->name('index');
         Route::post('/invoices/{invoice}/approve', [PlatformBillingController::class, 'approveInvoice'])->name('invoices.approve');
@@ -386,7 +390,6 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/settings/statutory', [SettingsController::class, 'statutory'])->name('settings.statutory');
         Route::get('/settings/components', [SettingsController::class, 'components'])->name('settings.components.index');
         Route::get('/settings/document-requirements', [SettingsController::class, 'documentRequirements'])->name('settings.document-requirements.index');
-        Route::get('/settings/email', [SettingsController::class, 'email'])->middleware('can:manage-settings')->name('settings.email');
         Route::middleware('can:manage-settings')->prefix('settings/benefits')->name('settings.benefits.')->group(function () {
             Route::get('/', [BenefitSchemeController::class, 'index'])->name('index');
             Route::post('/', [BenefitSchemeController::class, 'store'])->name('store');
@@ -422,8 +425,6 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/{member}/resend', [TeamController::class, 'resendInvite'])->middleware('throttle:6,1')->name('resend');
         });
         Route::post('/settings/company', [SettingsController::class, 'updateCompany'])->middleware('can:manage-settings')->name('settings.company.update');
-        Route::post('/settings/mail/test', [SettingsController::class, 'sendTestMail'])->middleware('can:manage-settings')->name('settings.mail.test');
-        Route::get('/settings/mail/preview/{template}', [EmailPreviewController::class, 'show'])->name('settings.mail.preview');
         Route::post('/settings/components', [SettingsController::class, 'storeComponent'])->name('settings.components.store');
         Route::patch('/settings/components/{payComponent}/toggle', [SettingsController::class, 'toggleComponent'])->name('settings.components.toggle');
         Route::post('/settings/document-requirements', [SettingsController::class, 'storeDocumentRequirement'])->middleware('can:manage-people')->name('settings.document-requirements.store');

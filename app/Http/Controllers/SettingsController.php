@@ -54,28 +54,6 @@ class SettingsController extends Controller
         return view('admin.settings.document-requirements', compact('documentRequirements'));
     }
 
-    public function email(MailTestService $mail): View
-    {
-        $mailStatus = $mail->status();
-
-        return view('admin.settings.email', compact('mailStatus'));
-    }
-
-    public function sendTestMail(Request $request, MailTestService $mail): RedirectResponse
-    {
-        $data = $request->validate([
-            'test_email' => ['required', 'email', 'max:150'],
-        ]);
-
-        if ($error = $mail->send($data['test_email'])) {
-            return back()->withInput()->withErrors(['test_email' => 'Test email failed: '.$error]);
-        }
-
-        $note = config('mail.default') === 'log' ? ' (written to the log only — MAIL_MAILER is set to log)' : '';
-
-        return back()->with('success', "Test email sent to {$data['test_email']}{$note}.");
-    }
-
     public function updateCompany(Request $request): RedirectResponse
     {
         $data = $request->validate([

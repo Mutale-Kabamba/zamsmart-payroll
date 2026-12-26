@@ -84,14 +84,22 @@ class SettingsNavigationTest extends TestCase
             route('settings.statutory'),
             route('settings.components.index'),
             route('settings.document-requirements.index'),
-            route('settings.email'),
         ] as $url) {
             $this->get($url)->assertOk();
         }
+
+        // Employers must never access platform-level Email Delivery configuration
+        $this->get('/settings/email')->assertNotFound();
+        $this->get(route('platform.email.index'))->assertForbidden();
     }
 
-    public function test_super_admin_statutory_rules_tabs_render_cleanly(): void
+    public function test_super_admin_email_delivery_and_statutory_rules_render_cleanly(): void
     {
+        $this->actingAs($this->superAdmin)
+            ->get(route('platform.email.index'))
+            ->assertOk()
+            ->assertSee('Mail Server Status', false);
+
         $this->actingAs($this->superAdmin)
             ->get(route('platform.statutory-rules.index'))
             ->assertOk()
