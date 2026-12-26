@@ -431,5 +431,6 @@
         @include('partials.portal-tabbar')
     @endif
     @include('partials.pwa')
+    @include('partials._password-toggle')
 </body>
 </html>

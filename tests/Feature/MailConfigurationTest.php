@@ -14,11 +14,12 @@ class MailConfigurationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function admin(): User
+    /** Platform email delivery lives in the Super Admin console (employers set their own sender in Settings → Email sender). */
+    private function superAdmin(): User
     {
         $this->seed(DatabaseSeeder::class);
 
-        return User::where('email', 'admin@zamsmart.co.zm')->firstOrFail();
+        return User::where('email', 'superadmin@zamsmart.co.zm')->firstOrFail();
     }
 
     public function test_settings_page_shows_gmail_status_without_exposing_password(): void
@@ -31,8 +32,8 @@ class MailConfigurationTest extends TestCase
             'mail.mailers.smtp.password' => 'abcd efgh ijkl mnop',
         ]);
 
-        $this->actingAs($this->admin())
-            ->get(route('settings.index'))
+        $this->actingAs($this->superAdmin())
+            ->get(route('platform.email.index'))
             ->assertOk()
             ->assertSee('Gmail (SMTP)')
             ->assertSee('smtp.gmail.com:587')
@@ -56,12 +57,12 @@ class MailConfigurationTest extends TestCase
         $this->assertFalse($status['is_configured']);
     }
 
-    public function test_admin_can_send_a_test_email(): void
+    public function test_super_admin_can_send_a_test_email(): void
     {
         Event::fake([MessageSent::class]);
 
-        $this->actingAs($this->admin())
-            ->post(route('settings.mail.test'), ['test_email' => 'hr@example.com'])
+        $this->actingAs($this->superAdmin())
+            ->post(route('platform.email.test'), ['test_email' => 'hr@example.com'])
             ->assertRedirect()
             ->assertSessionHas('success');
 

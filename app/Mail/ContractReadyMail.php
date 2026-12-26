@@ -4,13 +4,12 @@ namespace App\Mail;
 
 use App\Models\ContractDocument;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /** Tells an employee their written contract is in the portal waiting for them to read and sign. */
-class ContractReadyMail extends Mailable
+class ContractReadyMail extends CompanyMailable
 {
     use Queueable, SerializesModels;
 

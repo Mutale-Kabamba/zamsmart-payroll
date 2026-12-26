@@ -5,14 +5,12 @@ namespace App\Mail;
 use App\Models\CompanyProfile;
 use App\Models\PayrollItem;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class PayslipMail extends Mailable
+class PayslipMail extends CompanyMailable
 {
     use Queueable, SerializesModels;
 
@@ -20,13 +18,14 @@ class PayslipMail extends Mailable
         public readonly PayrollItem $item,
         public readonly CompanyProfile $company,
         public readonly string $pdfRelativePath,
-    ) {}
+    ) {
+        $this->senderCompanyId = $company->id;
+    }
 
     public function envelope(): Envelope
     {
         return new Envelope(
             subject: "Payslip for {$this->item->payrollRun->period} — {$this->company->name}",
-            replyTo: $this->company->email ? [new Address($this->company->email, $this->company->name)] : [],
         );
     }
 

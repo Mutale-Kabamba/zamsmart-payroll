@@ -91,6 +91,12 @@ Route::get('/dpa', [MarketingController::class, 'dpa'])->name('legal.dpa');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+
+// Forgot / Reset password flow
+Route::get('/forgot-password', [\App\Http\Controllers\PasswordResetController::class, 'showLinkRequestForm'])->name('password.request');
+Route::post('/forgot-password', [\App\Http\Controllers\PasswordResetController::class, 'sendResetLinkEmail'])->name('password.email')->middleware('throttle:6,1');
+Route::get('/reset-password/{token}', [\App\Http\Controllers\PasswordResetController::class, 'showResetForm'])->name('password.reset');
+Route::post('/reset-password', [\App\Http\Controllers\PasswordResetController::class, 'reset'])->name('password.update')->middleware('throttle:10,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Employer sign-up (verified by the ZamSmart Super Admin before use)
@@ -192,6 +198,14 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
     Route::get('/email', [\App\Http\Controllers\Platform\EmailDeliveryController::class, 'index'])->name('email.index');
     Route::post('/email/test', [\App\Http\Controllers\Platform\EmailDeliveryController::class, 'sendTest'])->name('email.test')->middleware('throttle:10,1');
     Route::get('/email/preview/{template}', [EmailPreviewController::class, 'show'])->name('email.preview');
+
+    // Employer email senders (branded name / reply-to / own SMTP): Super Admin only for now.
+    Route::prefix('email-senders')->name('email-senders.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Platform\EmailSenderController::class, 'index'])->name('index');
+        Route::post('/{company}', [\App\Http\Controllers\Platform\EmailSenderController::class, 'update'])->name('update');
+        Route::post('/{company}/test', [\App\Http\Controllers\Platform\EmailSenderController::class, 'test'])->middleware('throttle:5,1')->name('test');
+        Route::post('/{company}/reset', [\App\Http\Controllers\Platform\EmailSenderController::class, 'reset'])->name('reset');
+    });
 
     Route::prefix('erp-connectors')->name('erp.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Platform\ErpConnectorController::class, 'index'])->name('index');

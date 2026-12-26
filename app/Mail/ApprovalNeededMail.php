@@ -5,13 +5,12 @@ namespace App\Mail;
 use App\Models\ApprovalRequest;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /** Tells an approver that something is waiting for them in the approval chain. */
-class ApprovalNeededMail extends Mailable
+class ApprovalNeededMail extends CompanyMailable
 {
     use Queueable, SerializesModels;
 

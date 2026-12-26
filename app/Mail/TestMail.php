@@ -15,7 +15,14 @@ class TestMail extends Mailable
 
     public function __construct(
         public readonly ?CompanyProfile $company = null,
-    ) {}
+        /** Set when testing an employer's own mail server: [address, name] and a label for the mailer row. */
+        public readonly ?array $sentFrom = null,
+        public readonly ?string $mailerLabel = null,
+    ) {
+        if ($sentFrom) {
+            $this->from($sentFrom['address'], $sentFrom['name']);
+        }
+    }
 
     public function envelope(): Envelope
     {
@@ -28,9 +35,9 @@ class TestMail extends Mailable
             view: 'emails.test',
             text: 'emails.text.test',
             with: [
-                'mailer' => (string) config('mail.default'),
-                'fromAddress' => (string) config('mail.from.address'),
-                'fromName' => (string) config('mail.from.name'),
+                'mailer' => $this->mailerLabel ?? (string) config('mail.default'),
+                'fromAddress' => $this->sentFrom['address'] ?? (string) config('mail.from.address'),
+                'fromName' => $this->sentFrom['name'] ?? (string) config('mail.from.name'),
                 'sentAt' => now(),
             ],
         );

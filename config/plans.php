@@ -193,7 +193,8 @@ return [
             ['label' => 'Queued email PDF payslips & 14-day signed WhatsApp links', 'status' => 'Live', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
             ['label' => 'Offline-ready Employee Portal PWA (Home, Payslips, Leave, Docs, Requests)', 'status' => 'Live', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
             ['label' => 'Public QR / code payslip authenticity verification (/verify)', 'status' => 'Live', 'tiers' => ['—', 'Yes', 'Yes', 'Yes']],
-            ['label' => 'Custom branded email sender (per-company SMTP / From)', 'status' => 'Planned', 'tiers' => ['—', '—', 'Yes', 'Yes']],
+            ['label' => 'Branded email sender name & reply-to address', 'status' => 'Planned', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
+            ['label' => 'Own mail server & From address (SMTP, auto-fallback)', 'status' => 'Planned', 'tiers' => ['—', '—', 'Yes', 'Yes']],
         ],
         'Smart Controls, Approvals & Security' => [
             ['label' => 'Smart Anomaly Engine (net pay, min wage, ECA s.68, dup bank)', 'status' => 'Live', 'tiers' => ['Basic (3)', 'All rules', 'All rules', 'All + custom']],
@@ -236,5 +237,6 @@ return [
         'team_roles' => ['title' => 'Team Roles & Access Management', 'min_plan' => 'Growth'],
         'qr_verify_payslips' => ['title' => 'QR Payslip Verification', 'min_plan' => 'Growth'],
         'advanced_exports' => ['title' => 'Advanced Excel Reports (.xlsx)', 'min_plan' => 'Growth'],
+        'custom_email_sender' => ['title' => 'Own email server & sender address', 'min_plan' => 'Enterprise'],
     ],
 ];

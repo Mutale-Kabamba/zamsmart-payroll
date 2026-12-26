@@ -568,7 +568,7 @@ class ApprovalService
 
         foreach ($to as $user) {
             try {
-                Mail::to($user->email)->send(new ApprovalNeededMail($request, $user, $this->summary($request), $this->inboxUrlFor($user)));
+                Mail::to($user->email)->send((new ApprovalNeededMail($request, $user, $this->summary($request), $this->inboxUrlFor($user)))->fromCompany($request->company_profile_id));
             } catch (Throwable $e) {
                 Log::warning('Approval request email failed', ['request' => $request->id, 'to' => $user->id, 'error' => $e->getMessage()]);
             }
@@ -585,7 +585,7 @@ class ApprovalService
                 continue;
             }
             try {
-                Mail::to($user->email)->send(new ApprovalDecidedMail($request, $user, $this->summary($request), $approved, $note));
+                Mail::to($user->email)->send((new ApprovalDecidedMail($request, $user, $this->summary($request), $approved, $note))->fromCompany($request->company_profile_id));
             } catch (Throwable $e) {
                 Log::warning('Approval decision email failed', ['request' => $request->id, 'to' => $user->id, 'error' => $e->getMessage()]);
             }

@@ -72,5 +72,6 @@
         caches.keys().then((keys) => keys.filter((k) => k.startsWith('zs-private')).forEach((k) => caches.delete(k)));
     }
 </script>
+@include('partials._password-toggle')
 </body>
 </html>

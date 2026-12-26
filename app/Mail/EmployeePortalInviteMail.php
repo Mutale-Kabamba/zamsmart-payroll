@@ -5,7 +5,6 @@ namespace App\Mail;
 use App\Models\CompanyProfile;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -14,7 +13,7 @@ use Illuminate\Mail\Mailables\Envelope;
  * temporary password (must be changed at first sign-in) and, when verification
  * is on, the link to confirm the email address.
  */
-class EmployeePortalInviteMail extends Mailable
+class EmployeePortalInviteMail extends CompanyMailable
 {
     use Queueable;
 
@@ -26,6 +25,7 @@ class EmployeePortalInviteMail extends Mailable
         public readonly string $temporaryPassword,
         public readonly ?string $verifyUrl,
     ) {
+        $this->senderCompanyId = $employer->id;
         $this->expiry = $verifyUrl ? VerifyEmailMail::expiryLabel((int) config('auth.verification.expire', 60)) : null;
     }
 

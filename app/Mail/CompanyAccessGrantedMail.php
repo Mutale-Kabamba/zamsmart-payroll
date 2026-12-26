@@ -4,13 +4,12 @@ namespace App\Mail;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /** Tells an existing ZamSmart user they can now work in another employer's workspace. */
-class CompanyAccessGrantedMail extends Mailable
+class CompanyAccessGrantedMail extends CompanyMailable
 {
     use Queueable, SerializesModels;
 

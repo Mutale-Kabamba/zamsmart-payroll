@@ -35,7 +35,10 @@
                 class="w-full border border-slate-300 px-4 py-2.5 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15">
         </div>
         <div>
-            <label for="password" class="block text-sm font-semibold text-navy-900 mb-1.5">Password</label>
+            <div class="flex items-center justify-between mb-1.5">
+                <label for="password" class="block text-sm font-semibold text-navy-900">Password</label>
+                <a href="{{ route('password.request') }}" class="text-xs font-semibold text-accent hover:text-navy-900 transition">Forgot password?</a>
+            </div>
             <input id="password" name="password" type="password" required autocomplete="current-password"
                 class="w-full border border-slate-300 px-4 py-2.5 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15">
         </div>

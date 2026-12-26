@@ -72,6 +72,11 @@ class CompanyProfile extends Model
     }
 
     /** The employer's HR administrators (account owners). */
+    public function mailSetting(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CompanyMailSetting::class)->withoutGlobalScopes();
+    }
+
     public function admins(): HasMany
     {
         return $this->users()->where('role', User::ROLE_ADMIN);

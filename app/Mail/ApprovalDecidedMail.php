@@ -5,13 +5,12 @@ namespace App\Mail;
 use App\Models\ApprovalRequest;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /** Tells the person who asked (or the employee it is about) the final approval decision. */
-class ApprovalDecidedMail extends Mailable
+class ApprovalDecidedMail extends CompanyMailable
 {
     use Queueable, SerializesModels;
 

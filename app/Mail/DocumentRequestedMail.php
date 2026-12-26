@@ -6,14 +6,12 @@ use App\Models\CompanyProfile;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 
-class DocumentRequestedMail extends Mailable
+class DocumentRequestedMail extends CompanyMailable
 {
     use Queueable, SerializesModels;
 
@@ -24,7 +22,9 @@ class DocumentRequestedMail extends Mailable
         public readonly Employee $employee,
         public readonly Collection $documents,
         public readonly CompanyProfile $company,
-    ) {}
+    ) {
+        $this->senderCompanyId = $company->id;
+    }
 
     public function envelope(): Envelope
     {
@@ -35,7 +35,6 @@ class DocumentRequestedMail extends Mailable
 
         return new Envelope(
             subject: $subject,
-            replyTo: $this->company->email ? [new Address($this->company->email, $this->company->name)] : [],
         );
     }
 

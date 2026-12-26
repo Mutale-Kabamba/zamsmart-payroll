@@ -155,7 +155,7 @@ class ContractDocumentService
         $this->renderPdf($doc);
 
         if ($employee->user?->email) {
-            Mail::to($employee->user->email)->queue(new ContractReadyMail($doc->fresh(), Tenant::company()->name));
+            Mail::to($employee->user->email)->queue((new ContractReadyMail($doc->fresh(), Tenant::company()->name))->fromCompany($doc->company_profile_id));
         }
         ActivityLog::record('people', "Sent a written contract to {$employee->full_name} for signature", route('contracts.edit', $doc));
     }

@@ -3,13 +3,12 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /** Daily nudge to an employer's admins and HR about statutory returns due soon or overdue. */
-class FilingReminderMail extends Mailable
+class FilingReminderMail extends CompanyMailable
 {
     use Queueable, SerializesModels;
 

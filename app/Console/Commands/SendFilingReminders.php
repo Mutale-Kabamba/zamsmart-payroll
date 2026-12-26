@@ -38,7 +38,7 @@ class SendFilingReminders extends Command
                     ->pluck('email');
 
                 foreach ($recipients as $email) {
-                    Mail::to($email)->queue(new FilingReminderMail($company->name, $items));
+                    Mail::to($email)->queue((new FilingReminderMail($company->name, $items))->fromCompany($company->id));
                     $sent++;
                 }
             });

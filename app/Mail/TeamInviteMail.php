@@ -4,13 +4,12 @@ namespace App\Mail;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /** Invites a colleague to an employer's ZamSmart workspace as Admin or HR / Accountant. */
-class TeamInviteMail extends Mailable
+class TeamInviteMail extends CompanyMailable
 {
     use Queueable, SerializesModels;
 
