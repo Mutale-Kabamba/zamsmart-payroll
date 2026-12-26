@@ -151,11 +151,19 @@ class PayrollRunService
         return $item;
     }
 
-    /** Contract lines plus this month's loan / advance instalments and benefit (health, pension) deductions. */
+    /** Contract lines plus seasonal adjustments, this month's loan / advance instalments, and benefit deductions. */
     private function standingLines(Employee $employee, EmployeeContract $contract, string $period): array
     {
+        $seasonal = \App\Models\ScheduledPayAdjustment::query()
+            ->where('employee_id', $employee->id)
+            ->activeForPeriod($period)
+            ->get()
+            ->map(fn ($s) => $s->toPayrollLine())
+            ->all();
+
         return [
             ...$this->calculator->buildDefaultLines($contract),
+            ...$seasonal,
             ...$this->loans->payrollLines($employee, $period),
             ...app(\App\Services\BenefitSchemeService::class)->payrollLines($employee, $contract, $period),
         ];

@@ -287,6 +287,18 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
 
         Route::get('/payroll', [PayrollRunController::class, 'index'])->name('payroll.index');
         Route::post('/payroll', [PayrollRunController::class, 'store'])->name('payroll.store');
+        Route::prefix('payroll/adjustments')->name('payroll.adjustments.')->group(function () {
+            Route::middleware('can:prepare-payroll')->group(function () {
+                Route::get('/', [\App\Http\Controllers\PayAdjustmentWizardController::class, 'index'])->name('index');
+                Route::post('/preview', [\App\Http\Controllers\PayAdjustmentWizardController::class, 'preview'])->name('preview');
+                Route::post('/', [\App\Http\Controllers\PayAdjustmentWizardController::class, 'store'])->name('store');
+            });
+            Route::middleware('can:approve-payroll')->group(function () {
+                Route::post('/{batch}/approve', [\App\Http\Controllers\PayAdjustmentWizardController::class, 'approve'])->name('approve');
+                Route::post('/{batch}/reject', [\App\Http\Controllers\PayAdjustmentWizardController::class, 'reject'])->name('reject');
+                Route::post('/{batch}/revert', [\App\Http\Controllers\PayAdjustmentWizardController::class, 'revert'])->name('revert');
+            });
+        });
         Route::get('/payroll/{payrollRun}', [PayrollRunController::class, 'show'])->name('payroll.show');
         Route::post('/payroll-items/{payrollItem}/preview', [PayrollRunController::class, 'previewItem'])->name('payroll.items.preview');
         Route::patch('/payroll-items/{payrollItem}', [PayrollRunController::class, 'updateItem'])->name('payroll.items.update');
