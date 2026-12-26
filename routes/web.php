@@ -250,6 +250,11 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/{token}/commit', [EmployeeImportController::class, 'commit'])->name('commit');
             Route::delete('/{token}', [EmployeeImportController::class, 'destroy'])->name('destroy');
         });
+        Route::middleware('can:manage-settings')->group(function () {
+            Route::delete('/employees/clear-all', [EmployeeController::class, 'clearAll'])->name('employees.clear-all');
+            Route::patch('/employees/{employee}/archive', [EmployeeController::class, 'archive'])->name('employees.archive');
+            Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+        });
         Route::resource('employees', EmployeeController::class)->except(['show', 'destroy']);
         Route::post('/employees/{employee}/resend-login', [EmployeeController::class, 'resendLogin'])->name('employees.resend-login')->middleware('throttle:6,1');
         Route::get('/employees/{employee}/documents', [EmployeeDocumentController::class, 'employeeIndex'])->name('employees.documents.index');

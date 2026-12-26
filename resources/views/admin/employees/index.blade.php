@@ -7,12 +7,41 @@
         <h1 class="text-2xl font-bold text-slate-900">Employees & Contracts</h1>
         <p class="text-sm text-slate-500">Manage staff profiles, statutory IDs (TPIN, NAPSA, NHIMA), and active salary contracts.</p>
     </div>
-    <div class="flex flex-wrap justify-center sm:justify-end gap-2">
+    <div class="flex flex-wrap justify-center sm:justify-end gap-2" x-data="{ clearOpen: false }">
         <a href="{{ route('settings.onboarding.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">Data &amp; Templates</a>
         <a href="{{ route('employees.import.create') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">↑ Import from Excel</a>
         <a href="{{ route('employees.create') }}" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">+ Add Employee</a>
+        @can('manage-settings')
+            @if($employees->isNotEmpty())
+                <button type="button" @click="clearOpen = true" class="px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold">Clear All</button>
+            @endif
+        @endcan
+
+        <div x-show="clearOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" aria-modal="true" role="dialog">
+            <div @click="clearOpen = false" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"></div>
+            <div class="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 text-left">
+                <h2 class="text-lg font-bold text-slate-900">Clear All Employees?</h2>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                    This permanently deletes all employees who have <strong>no approved/paid payroll history</strong>. Anyone who already appears in a locked payroll run will be safely <strong>archived</strong> instead to keep statutory records intact.
+                </p>
+                <form method="POST" action="{{ route('employees.clear-all') }}" class="mt-4 space-y-3">
+                    @csrf @method('DELETE')
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Type <strong>CLEAR</strong> to confirm</label>
+                        <input name="confirm_clear" required pattern="CLEAR" placeholder="CLEAR" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" @click="clearOpen = false" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">Cancel</button>
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Confirm Clear All</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
+
+@error('employees')<div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ $message }}</div>@enderror
+@error('confirm_clear')<div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ $message }}</div>@enderror
 
 @php $pendingBankChanges = \App\Models\BankDetailChange::where('status', 'pending')->count(); @endphp
 @if($pendingBankChanges)
@@ -38,9 +67,14 @@
         </thead>
         <tbody class="divide-y divide-slate-100">
             @foreach($employees as $emp)
-                <tr class="hover:bg-slate-50/70">
+                <tr class="hover:bg-slate-50/70 {{ $emp->status !== 'active' ? 'opacity-60 bg-slate-50/40' : '' }}">
                     <td class="px-4 py-3">
-                        <div class="font-semibold text-slate-900">{{ $emp->full_name }}</div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-semibold text-slate-900">{{ $emp->full_name }}</span>
+                            @if($emp->status !== 'active')
+                                <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold uppercase">{{ $emp->status === 'inactive' ? 'Archived' : ucfirst($emp->status) }}</span>
+                            @endif
+                        </div>
                         <div class="text-xs text-slate-500">{{ $emp->staff_no }} • {{ $emp->email ?: 'No email' }}</div>
                     </td>
                     <td class="px-4 py-3">
@@ -83,10 +117,22 @@
                             @endif
                         @endif
                     </td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-2.5 text-xs">
                         <a href="{{ route('employees.documents.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Documents</a>
                         <a href="{{ route('employees.contracts.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Contracts</a>
-                        <a href="{{ route('employees.edit', $emp) }}" class="text-teal-700 font-medium hover:underline">Edit</a>
+                        <a href="{{ route('employees.edit', $emp) }}" class="text-teal-700 font-semibold hover:underline">Edit</a>
+                        @can('manage-settings')
+                            <form method="POST" action="{{ route('employees.archive', $emp) }}" class="inline">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="font-medium {{ $emp->status === 'active' ? 'text-amber-700 hover:underline' : 'text-emerald-700 hover:underline' }}">
+                                    {{ $emp->status === 'active' ? 'Archive' : 'Restore' }}
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('employees.destroy', $emp) }}" class="inline" onsubmit="return confirm('Permanently delete {{ e($emp->full_name) }}? This cannot be undone.')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="font-medium text-rose-600 hover:underline">Delete</button>
+                            </form>
+                        @endcan
                     </td>
                 </tr>
             @endforeach

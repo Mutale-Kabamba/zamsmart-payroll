@@ -188,6 +188,94 @@ class EmployeeController extends Controller
         return redirect()->route('employees.index')->with('success', $message);
     }
 
+    /** Archive (inactive) or restore (active) an employee while preserving all history. */
+    public function archive(Employee $employee): RedirectResponse
+    {
+        $archiving = $employee->status === 'active';
+        $employee->update([
+            'status' => $archiving ? 'inactive' : 'active',
+        ]);
+
+        \App\Models\ActivityLog::record(
+            'people',
+            ($archiving ? 'Archived' : 'Restored')." employee {$employee->full_name} ({$employee->staff_no})",
+            route('employees.index'),
+        );
+
+        return back()->with('success', $archiving
+            ? "{$employee->full_name} archived. They won't appear in new payroll runs, and their history is kept."
+            : "{$employee->full_name} restored to Active.");
+    }
+
+    /** Permanently delete an employee (blocked if they appear in an approved/paid payroll run). */
+    public function destroy(Employee $employee): RedirectResponse
+    {
+        $hasLockedPayroll = $employee->payrollItems()
+            ->whereHas('payrollRun', fn ($q) => $q->whereIn('status', ['approved', 'paid']))
+            ->exists();
+
+        if ($hasLockedPayroll) {
+            return back()->withErrors([
+                'employees' => "{$employee->full_name} appears in an approved/paid payroll run and cannot be deleted. Archive them instead to preserve statutory records.",
+            ]);
+        }
+
+        $name = $employee->full_name;
+        DB::transaction(function () use ($employee) {
+            $employee->payrollItems()->delete();
+            $employee->documents()->delete();
+            $employee->contracts()->delete();
+            $employee->delete();
+        });
+
+        \App\Models\ActivityLog::record('people', "Deleted employee {$name}", route('employees.index'));
+
+        return back()->with('success', "{$name} deleted permanently.");
+    }
+
+    /** Admin-only bulk clear: deletes all employees with no approved/paid payroll history (requires typing CLEAR). */
+    public function clearAll(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'confirm_clear' => ['required', 'in:CLEAR'],
+        ], [
+            'confirm_clear.in' => 'Type CLEAR in capital letters to confirm.',
+        ]);
+
+        $deleted = 0;
+        $kept = 0;
+
+        DB::transaction(function () use (&$deleted, &$kept) {
+            foreach (Employee::query()->get() as $employee) {
+                $hasLocked = $employee->payrollItems()
+                    ->whereHas('payrollRun', fn ($q) => $q->whereIn('status', ['approved', 'paid']))
+                    ->exists();
+
+                if ($hasLocked) {
+                    $employee->update(['status' => 'inactive']);
+                    $kept++;
+
+                    continue;
+                }
+
+                $employee->payrollItems()->delete();
+                $employee->documents()->delete();
+                $employee->contracts()->delete();
+                $employee->delete();
+                $deleted++;
+            }
+        });
+
+        \App\Models\ActivityLog::record('people', "Cleared {$deleted} employees ({$kept} archived because they had approved payroll history)", route('employees.index'));
+
+        $msg = "Cleared {$deleted} ".($deleted === 1 ? 'employee' : 'employees').'.';
+        if ($kept > 0) {
+            $msg .= " {$kept} ".($kept === 1 ? 'employee was' : 'employees were').' archived instead of deleted because they appear in approved/paid payroll runs.';
+        }
+
+        return redirect()->route('employees.index')->with('success', $msg);
+    }
+
     private function saveContract(Employee $employee, array $data): void
     {
         $basicSalary = (float) $data['basic_salary'];
