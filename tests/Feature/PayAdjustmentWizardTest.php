@@ -238,4 +238,27 @@ class PayAdjustmentWizardTest extends TestCase
             ->post(route('payroll.adjustments.approve', $batch))
             ->assertForbidden();
     }
+
+    public function test_admin_immediate_apply_updates_employee_list_basic_pay(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('payroll.adjustments.store'), [
+                'title' => 'Immediate Increment',
+                'scope' => 'contract',
+                'target_type' => 'selected',
+                'target_employee_ids' => [$this->emp1->id],
+                'basic_enabled' => '1',
+                'basic_mode' => 'increase_fixed',
+                'basic_value' => 750,
+                'apply_immediately' => '1',
+            ])
+            ->assertRedirect(route('payroll.adjustments.index'));
+
+        $this->assertEquals(5750.00, (float) $this->emp1->fresh()->activeContract->basic_salary);
+
+        $this->actingAs($this->admin)
+            ->get(route('employees.index'))
+            ->assertOk()
+            ->assertSee('5,750.00', false);
+    }
 }

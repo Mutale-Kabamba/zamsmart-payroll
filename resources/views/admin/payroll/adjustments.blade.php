@@ -192,6 +192,9 @@
             </div>
 
             <div x-show="targetType !== 'all'" class="space-y-3">
+                <template x-for="id in selectedIds" :key="'hid-' + id">
+                    <input type="hidden" name="target_employee_ids[]" :value="id">
+                </template>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                     <input type="text" x-model="search" placeholder="Search by name or staff no..." class="rounded-lg border border-slate-300 px-3 py-2">
                     <select x-model="filterDept" class="rounded-lg border border-slate-300 px-3 py-2">
@@ -210,7 +213,7 @@
                 <div class="max-h-72 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs">
                     <template x-for="emp in filteredEmployees" :key="emp.id">
                         <label class="flex items-center gap-3 px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                            <input type="checkbox" name="target_employee_ids[]" :value="emp.id"
+                            <input type="checkbox" :value="emp.id"
                                    :checked="selectedIds.includes(emp.id)"
                                    @change="toggleEmp(emp.id)"
                                    class="rounded border-slate-300">
@@ -329,8 +332,8 @@
 
                     @can('approve-payroll')
                         <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
-                            <input type="checkbox" name="apply_immediately" value="1" class="rounded border-slate-300">
-                            Approve &amp; apply immediately (Admin shortcut)
+                            <input type="checkbox" name="apply_immediately" value="1" checked x-model="applyImmediately" class="rounded border-slate-300">
+                            Approve &amp; apply immediately (updates employee contracts and draft payroll runs right away)
                         </label>
                     @endcan
                 </div>
@@ -343,7 +346,11 @@
             <div class="ml-auto flex gap-2">
                 <button type="button" x-show="step < 4" @click="goStep(step + 1)" class="px-5 py-2 rounded-lg bg-navy-900 hover:bg-navy-700 text-white text-xs font-semibold">Next →</button>
                 <button type="submit" x-show="step === 4" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
-                    Submit Adjustment Batch
+                    @can('approve-payroll')
+                        <span x-text="applyImmediately ? 'Approve & Apply Now' : 'Submit for Approval'">Approve &amp; Apply Now</span>
+                    @else
+                        Submit for Admin Approval
+                    @endcan
                 </button>
             </div>
         </div>
@@ -441,6 +448,7 @@ function payWizard(cfg) {
         payrollRunId: '',
         startPeriod: '{{ now()->format('Y-m') }}',
         endPeriod: '{{ now()->addMonths(2)->format('Y-m') }}',
+        applyImmediately: true,
         employees: cfg.employees,
         components: cfg.components,
         loadingPreview: false,
