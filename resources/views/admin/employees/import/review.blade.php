@@ -24,11 +24,40 @@
         <h1 class="text-2xl font-bold text-slate-900">Check your import</h1>
         <p class="text-sm text-slate-500">{{ $draft['filename'] }} • {{ $total }} {{ Str::plural('row', $total) }}</p>
     </div>
-    <form method="POST" action="{{ route('employees.import.destroy', $token) }}" class="self-center sm:self-auto">
-        @csrf @method('DELETE')
-        <button class="px-3 py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-red-600">Cancel import</button>
-    </form>
+    <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+        @if($report['invalid'] > 0)
+            <a href="{{ route('employees.import.errors-csv', $token) }}" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                ↓ Download Rows to Fix (.csv)
+            </a>
+        @endif
+        <form method="POST" action="{{ route('employees.import.destroy', $token) }}">
+            @csrf @method('DELETE')
+            <button class="px-3 py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-red-600">Cancel import</button>
+        </form>
+    </div>
 </div>
+
+{{-- Smart Fixer Bar --}}
+@if($total > 0)
+    <div class="mb-6 rounded-xl border {{ $report['invalid'] > 0 ? 'border-sky-200 bg-sky-50' : 'border-emerald-200 bg-emerald-50/70' }} p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider {{ $report['invalid'] > 0 ? 'text-accent' : 'text-emerald-700' }}">Smart Fixer</p>
+            <p class="text-sm text-slate-800 mt-0.5">
+                @if($report['invalid'] > 0)
+                    Run <strong>Auto-Fix All</strong> to clean NRCs, TPINs, salaries, emails, names, contract types, and duplicate Staff Nos in one click — or edit any row inline below.
+                @else
+                    All rows look clean! You can still run <strong>Auto-Fix All</strong> to polish capitalization, spaces, or email typos, or edit any row inline.
+                @endif
+            </p>
+        </div>
+        <form method="POST" action="{{ route('employees.import.auto-fix', $token) }}" class="shrink-0">
+            @csrf
+            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold">
+                ✨ Auto-Fix All
+            </button>
+        </form>
+    </div>
+@endif
 
 {{-- Summary --}}
 <div class="grid gap-3 sm:grid-cols-3 mb-6">
@@ -83,13 +112,13 @@
     </form>
 </details>
 
-{{-- Rows --}}
-<div x-data="{ onlyProblems: {{ $withProblems->isNotEmpty() ? 'true' : 'false' }} }" class="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+{{-- Rows with Smart Inline Editor --}}
+<div x-data="{ onlyProblems: {{ $withProblems->isNotEmpty() ? 'true' : 'false' }}, editing: null }" class="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
     <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <h2 class="font-bold text-slate-900">Rows</h2>
         @if($withProblems->isNotEmpty())
             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600">
-                <input type="checkbox" x-model="onlyProblems"> Show only rows that need fixing
+                <input type="checkbox" x-model="onlyProblems"> Show only rows that need fixing ({{ $withProblems->count() }})
             </label>
         @endif
     </div>
@@ -100,13 +129,14 @@
                     <th class="px-4 py-2">Line</th>
                     @foreach($previewCols as $col)<th class="px-4 py-2 whitespace-nowrap">{{ $fields[$col]['label'] ?? ucfirst(str_replace('_', ' ', $col)) }}</th>@endforeach
                     <th class="px-4 py-2">Status</th>
+                    <th class="px-4 py-2 text-right">Action</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                @foreach($rows as $row)
-                    @php($bad = $row['errors'] !== [])
+                @foreach($rows as $idx => $row)
+                    @php $bad = $row['errors'] !== []; @endphp
                     <tr x-show="!onlyProblems || {{ $bad ? 'true' : 'false' }}" class="{{ $bad ? 'bg-red-50/50' : '' }} align-top">
-                        <td class="px-4 py-2 text-slate-400">{{ $row['line'] }}</td>
+                        <td class="px-4 py-2 text-slate-400 tabular-nums">{{ $row['line'] }}</td>
                         @foreach($previewCols as $col)
                             <td class="px-4 py-2 whitespace-nowrap">
                                 @if($col === 'basic_salary')
@@ -118,7 +148,7 @@
                                 @endif
                             </td>
                         @endforeach
-                        <td class="px-4 py-2 min-w-64">
+                        <td class="px-4 py-2 min-w-56">
                             @if($bad)
                                 <ul class="text-xs text-red-700 space-y-0.5">@foreach($row['errors'] as $e)<li>• {{ $e }}</li>@endforeach</ul>
                             @else
@@ -127,6 +157,43 @@
                             @if($row['warnings'])
                                 <ul class="mt-1 text-xs text-amber-700 space-y-0.5">@foreach($row['warnings'] as $w)<li>• {{ $w }}</li>@endforeach</ul>
                             @endif
+                        </td>
+                        <td class="px-4 py-2 text-right whitespace-nowrap">
+                            <button type="button" @click="editing = (editing === {{ $idx }} ? null : {{ $idx }})"
+                                    class="px-2.5 py-1 rounded-lg border text-xs font-semibold {{ $bad ? 'border-red-300 bg-white text-red-700 hover:bg-red-50' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">
+                                {{ $bad ? 'Fix / Edit' : 'Edit' }}
+                            </button>
+                        </td>
+                    </tr>
+                    <tr x-show="editing === {{ $idx }}" x-cloak class="bg-slate-50">
+                        <td colspan="{{ count($previewCols) + 3 }}" class="p-4 border-t border-slate-200">
+                            <form method="POST" action="{{ route('employees.import.rows.update', [$token, $idx]) }}" class="space-y-3">
+                                @csrf @method('PATCH')
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                                    @foreach($draft['headers'] as $cIdx => $header)
+                                        @php $mappedKey = $draft['mapping'][$cIdx] ?? null; @endphp
+                                        <label class="block">
+                                            <span class="block font-semibold text-slate-700 mb-1 truncate">
+                                                {{ $header ?: 'Column '.($cIdx + 1) }}
+                                                @if($mappedKey && isset($fields[$mappedKey]) && ! empty($fields[$mappedKey]['required'])) <span class="text-red-600">*</span>@endif
+                                            </span>
+                                            <input type="text" name="values[{{ $cIdx }}]"
+                                                   value="{{ $draft['rows'][$idx][$cIdx] ?? '' }}"
+                                                   class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                                    <button type="submit" form="remove-row-{{ $idx }}" class="text-xs font-semibold text-rose-600 hover:underline">Remove this row</button>
+                                    <div class="flex gap-2">
+                                        <button type="button" @click="editing = null" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-600">Cancel</button>
+                                        <button type="submit" class="px-4 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold">Save &amp; Re-check</button>
+                                    </div>
+                                </div>
+                            </form>
+                            <form id="remove-row-{{ $idx }}" method="POST" action="{{ route('employees.import.rows.destroy', [$token, $idx]) }}" class="hidden">
+                                @csrf @method('DELETE')
+                            </form>
                         </td>
                     </tr>
                 @endforeach
@@ -140,9 +207,9 @@
     @csrf
     <div class="text-sm text-slate-600 text-center md:text-left">
         @if($report['valid'] === 0)
-            <strong class="text-slate-900">Nothing to import yet.</strong> Fix the file and upload it again, or adjust the column matching.
+            <strong class="text-slate-900">Nothing to import yet.</strong> Click <strong>Auto-Fix All</strong> or <strong>Fix / Edit</strong> on the rows above.
         @elseif($report['invalid'])
-            <strong class="text-slate-900">{{ $report['valid'] }} rows are ready.</strong> {{ $report['invalid'] }} {{ Str::plural('row', $report['invalid']) }} with problems will be skipped — you can import them later.
+            <strong class="text-slate-900">{{ $report['valid'] }} rows are ready.</strong> {{ $report['invalid'] }} {{ Str::plural('row', $report['invalid']) }} with problems will be skipped — you can fix them above or download them as CSV.
         @else
             <strong class="text-slate-900">All {{ $report['valid'] }} rows are ready.</strong> Each employee gets an active contract and your required-document checklist.
         @endif

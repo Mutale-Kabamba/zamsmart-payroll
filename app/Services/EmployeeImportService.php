@@ -206,6 +206,255 @@ class EmployeeImportService
     }
 
     /**
+     * Automatically fixes common formatting issues across every row in the draft JSON.
+     *
+     * @return array{fixed_rows: int, counts: array<string, int>}
+     */
+    public function autoFixDraft(string $token): array
+    {
+        $draft = $this->draft($token) ?? throw new RuntimeException('This import has expired. Upload the file again.');
+        $mapping = $draft['mapping'];
+        $rows = $draft['rows'];
+
+        $colFor = [];
+        foreach ($mapping as $idx => $field) {
+            if ($field) {
+                $colFor[$field] = $idx;
+            }
+        }
+
+        $counts = [
+            'nrc' => 0,
+            'tpin' => 0,
+            'salary' => 0,
+            'email' => 0,
+            'names' => 0,
+            'contract_type' => 0,
+            'staff_no' => 0,
+        ];
+        $fixedRows = 0;
+
+        $existingStaff = Employee::query()->pluck('staff_no')->map(fn ($v) => strtoupper((string) $v))->flip()->all();
+        $usedStaff = $existingStaff;
+
+        // Track next numeric suffix for auto-assigning duplicate Staff Nos.
+        $nextNum = 1;
+        $prefix = \App\Support\Tenant::company()?->staff_no_prefix ?: 'EMP-';
+        foreach (array_keys($existingStaff) as $code) {
+            if (preg_match('/(\d+)$/', $code, $m)) {
+                $nextNum = max($nextNum, ((int) $m[1]) + 1);
+            }
+        }
+
+        $emailTypos = [
+            '@gamil.com' => '@gmail.com',
+            '@gmial.com' => '@gmail.com',
+            '@gmal.com' => '@gmail.com',
+            '@gmail.co' => '@gmail.com',
+            '@yaho.com' => '@yahoo.com',
+            '@yahooo.com' => '@yahoo.com',
+            '@hotnail.com' => '@hotmail.com',
+            '@outlok.com' => '@outlook.com',
+        ];
+
+        foreach ($rows as $rIdx => $row) {
+            $changed = false;
+
+            // Trim all cells
+            foreach ($row as $cIdx => $val) {
+                $trimmed = trim(preg_replace('/\s+/', ' ', (string) $val));
+                if ($trimmed !== (string) $val) {
+                    $row[$cIdx] = $trimmed;
+                    $changed = true;
+                }
+            }
+
+            // Fix NRC format (e.g. 123456101, 123456-10-1, 123456 10 1 -> 123456/10/1)
+            if (isset($colFor['nrc_number'])) {
+                $c = $colFor['nrc_number'];
+                $orig = trim((string) ($row[$c] ?? ''));
+                if ($orig !== '') {
+                    $digits = preg_replace('/\D+/', '', $orig);
+                    if (strlen($digits) === 9) {
+                        $formatted = substr($digits, 0, 6).'/'.substr($digits, 6, 2).'/'.substr($digits, 8, 1);
+                        if ($formatted !== $orig) {
+                            $row[$c] = $formatted;
+                            $counts['nrc']++;
+                            $changed = true;
+                        }
+                    }
+                }
+            }
+
+            // Fix TPIN (strip spaces/dashes/letters -> 10 digits)
+            if (isset($colFor['tpin'])) {
+                $c = $colFor['tpin'];
+                $orig = trim((string) ($row[$c] ?? ''));
+                if ($orig !== '') {
+                    $digits = preg_replace('/\D+/', '', $orig);
+                    if (strlen($digits) === 10 && $digits !== $orig) {
+                        $row[$c] = $digits;
+                        $counts['tpin']++;
+                        $changed = true;
+                    }
+                }
+            }
+
+            // Fix salary & allowance currency text (e.g. "K 12,500/mo" -> "12500.00")
+            foreach (['basic_salary', 'housing_allowance', 'transport_allowance'] as $moneyField) {
+                if (! isset($colFor[$moneyField])) {
+                    continue;
+                }
+                $c = $colFor[$moneyField];
+                $orig = trim((string) ($row[$c] ?? ''));
+                if ($orig === '') {
+                    continue;
+                }
+                $cleaned = preg_replace('/(\/mo|\/month|per\s*month|zmw|kwacha|k|,|\s)/i', '', $orig);
+                if (is_numeric($cleaned)) {
+                    $formatted = number_format((float) $cleaned, 2, '.', '');
+                    if ($orig !== $formatted && ! is_numeric($orig)) {
+                        $row[$c] = $formatted;
+                        $counts['salary']++;
+                        $changed = true;
+                    }
+                }
+            }
+
+            // Fix email casing & common domain typos
+            if (isset($colFor['email'])) {
+                $c = $colFor['email'];
+                $orig = trim((string) ($row[$c] ?? ''));
+                if ($orig !== '') {
+                    $fixed = str_replace(' ', '', strtolower($orig));
+                    foreach ($emailTypos as $bad => $good) {
+                        if (str_ends_with($fixed, $bad)) {
+                            $fixed = substr($fixed, 0, -strlen($bad)).$good;
+                        }
+                    }
+                    if ($fixed !== $orig) {
+                        $row[$c] = $fixed;
+                        $counts['email']++;
+                        $changed = true;
+                    }
+                }
+            }
+
+            // Fix ALL-CAPS / lowercase names
+            foreach (['first_name', 'last_name', 'full_name'] as $nameField) {
+                if (! isset($colFor[$nameField])) {
+                    continue;
+                }
+                $c = $colFor[$nameField];
+                $orig = trim((string) ($row[$c] ?? ''));
+                if ($orig !== '' && ($orig === strtoupper($orig) || $orig === strtolower($orig))) {
+                    $fixed = Str::title(strtolower($orig));
+                    if ($fixed !== $orig) {
+                        $row[$c] = $fixed;
+                        $counts['names']++;
+                        $changed = true;
+                    }
+                }
+            }
+
+            // Normalize contract type aliases
+            if (isset($colFor['contract_type'])) {
+                $c = $colFor['contract_type'];
+                $orig = strtolower(trim((string) ($row[$c] ?? '')));
+                $mapped = match (true) {
+                    $orig === '' => '',
+                    str_contains($orig, 'perm') => 'permanent',
+                    (bool) preg_match('/fixed|ftc|term|contract/', $orig) => 'fixed_term',
+                    (bool) preg_match('/casual|temp/', $orig) => 'casual',
+                    default => $row[$c],
+                };
+                if ($mapped !== '' && $mapped !== $row[$c]) {
+                    $row[$c] = $mapped;
+                    $counts['contract_type']++;
+                    $changed = true;
+                }
+            }
+
+            // Auto-assign next free Staff No on duplicates
+            if (isset($colFor['staff_no'])) {
+                $c = $colFor['staff_no'];
+                $val = strtoupper(trim((string) ($row[$c] ?? '')));
+                if ($val !== '') {
+                    if (isset($usedStaff[$val])) {
+                        do {
+                            $candidate = $prefix.str_pad((string) $nextNum, 3, '0', STR_PAD_LEFT);
+                            $nextNum++;
+                        } while (isset($usedStaff[strtoupper($candidate)]));
+                        $row[$c] = $candidate;
+                        $usedStaff[strtoupper($candidate)] = true;
+                        $counts['staff_no']++;
+                        $changed = true;
+                    } else {
+                        $usedStaff[$val] = true;
+                    }
+                }
+            }
+
+            if ($changed) {
+                $rows[$rIdx] = $row;
+                $fixedRows++;
+            }
+        }
+
+        $draft['rows'] = $rows;
+        $this->saveDraft($token, $draft);
+
+        return ['fixed_rows' => $fixedRows, 'counts' => $counts];
+    }
+
+    /** Updates one row in the draft JSON by 0-based row index. */
+    public function updateRow(string $token, int $rowIndex, array $values): void
+    {
+        $draft = $this->draft($token) ?? throw new RuntimeException('This import has expired. Upload the file again.');
+        if (! isset($draft['rows'][$rowIndex])) {
+            throw new RuntimeException('Row not found in this import draft.');
+        }
+
+        foreach (array_keys($draft['headers']) as $colIdx) {
+            if (array_key_exists($colIdx, $values)) {
+                $draft['rows'][$rowIndex][$colIdx] = trim((string) $values[$colIdx]);
+            }
+        }
+
+        $this->saveDraft($token, $draft);
+    }
+
+    /** Removes a row from the draft JSON by 0-based row index. */
+    public function removeRow(string $token, int $rowIndex): void
+    {
+        $draft = $this->draft($token) ?? throw new RuntimeException('This import has expired. Upload the file again.');
+        if (! isset($draft['rows'][$rowIndex])) {
+            throw new RuntimeException('Row not found in this import draft.');
+        }
+
+        array_splice($draft['rows'], $rowIndex, 1);
+        $this->saveDraft($token, $draft);
+    }
+
+    /** Streams a CSV containing only rows that still have errors, with an Issues column appended. */
+    public function exportErrorsCsv(string $token): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $draft = $this->draft($token) ?? throw new RuntimeException('This import has expired. Upload the file again.');
+        $report = $this->validate($draft);
+
+        return response()->streamDownload(function () use ($draft, $report) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [...$draft['headers'], 'Issues to Fix']);
+            foreach ($report['rows'] as $i => $row) {
+                if ($row['errors'] !== []) {
+                    fputcsv($out, [...($draft['rows'][$i] ?? []), implode(' | ', $row['errors'])]);
+                }
+            }
+            fclose($out);
+        }, 'ZamSmart_Import_Rows_To_Fix.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
      * Applies the mapping and checks every row against the employer's existing staff.
      *
      * @param  array<string, mixed>  $draft

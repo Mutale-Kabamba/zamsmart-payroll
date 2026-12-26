@@ -243,6 +243,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/', [EmployeeImportController::class, 'store'])->middleware('throttle:20,1')->name('store');
             Route::get('/{token}', [EmployeeImportController::class, 'review'])->name('review');
             Route::post('/{token}/mapping', [EmployeeImportController::class, 'mapping'])->name('mapping');
+            Route::post('/{token}/auto-fix', [EmployeeImportController::class, 'autoFix'])->name('auto-fix');
+            Route::patch('/{token}/rows/{index}', [EmployeeImportController::class, 'updateRow'])->whereNumber('index')->name('rows.update');
+            Route::delete('/{token}/rows/{index}', [EmployeeImportController::class, 'removeRow'])->whereNumber('index')->name('rows.destroy');
+            Route::get('/{token}/errors-csv', [EmployeeImportController::class, 'errorsCsv'])->name('errors-csv');
             Route::post('/{token}/commit', [EmployeeImportController::class, 'commit'])->name('commit');
             Route::delete('/{token}', [EmployeeImportController::class, 'destroy'])->name('destroy');
         });

@@ -95,4 +95,53 @@ class EmployeeImportController extends Controller
 
         return redirect()->route('employees.index')->with('success', 'Import cancelled. Nothing was saved.');
     }
+
+    public function autoFix(string $token): RedirectResponse
+    {
+        try {
+            $result = $this->imports->autoFixDraft($token);
+        } catch (RuntimeException $e) {
+            return redirect()->route('employees.import.create')->withErrors(['file' => $e->getMessage()]);
+        }
+
+        $parts = [];
+        foreach (['nrc' => 'NRC', 'tpin' => 'TPIN', 'salary' => 'salary/allowance', 'email' => 'email', 'names' => 'name', 'contract_type' => 'contract type', 'staff_no' => 'Staff No'] as $k => $label) {
+            if (($result['counts'][$k] ?? 0) > 0) {
+                $parts[] = "{$result['counts'][$k]} {$label}";
+            }
+        }
+
+        $message = $result['fixed_rows'] > 0
+            ? "Smart Fixer updated {$result['fixed_rows']} ".($result['fixed_rows'] === 1 ? 'row' : 'rows').($parts ? ' ('.implode(', ', $parts).').' : '.')
+            : 'No safe automatic formatting fixes were needed.';
+
+        return redirect()->route('employees.import.review', $token)->with('success', $message);
+    }
+
+    public function updateRow(Request $request, string $token, int $index): RedirectResponse
+    {
+        try {
+            $this->imports->updateRow($token, $index, (array) $request->input('values', []));
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['import' => $e->getMessage()]);
+        }
+
+        return redirect()->route('employees.import.review', $token)->with('success', 'Row updated and re-checked.');
+    }
+
+    public function removeRow(string $token, int $index): RedirectResponse
+    {
+        try {
+            $this->imports->removeRow($token, $index);
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['import' => $e->getMessage()]);
+        }
+
+        return redirect()->route('employees.import.review', $token)->with('success', 'Row removed from this import.');
+    }
+
+    public function errorsCsv(string $token): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return $this->imports->exportErrorsCsv($token);
+    }
 }
