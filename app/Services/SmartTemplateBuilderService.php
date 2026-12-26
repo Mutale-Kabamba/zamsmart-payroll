@@ -30,16 +30,52 @@ class SmartTemplateBuilderService
      */
     public function analyzeFile(UploadedFile $file): array
     {
-        $rows = Spreadsheet::read($file, 5);
-        if (empty($rows) || empty(array_filter(array_map('trim', array_map('strval', $rows[0]))))) {
+        // Stream only the top rows so large Excel/CSV files (even 50,000+ rows) scan instantaneously.
+        $rows = Spreadsheet::readHead($file, 15);
+        if (empty($rows)) {
             throw new RuntimeException('The uploaded file does not contain a readable header row.');
         }
 
-        $headers = array_values(array_filter(
-            array_map(fn ($h) => trim(rtrim(trim((string) $h), '*')), $rows[0]),
-            fn ($h) => $h !== '',
-        ));
-        $sampleRow = $rows[1] ?? [];
+        // Auto-detect the real header row (skips report title/banner rows with fewer filled cells).
+        $scanLimit = min(5, count($rows));
+        $headerIdx = 0;
+        $bestFilled = 0;
+        for ($i = 0; $i < $scanLimit; $i++) {
+            $filled = count(array_filter($rows[$i], fn ($v) => trim((string) $v) !== ''));
+            if ($filled > $bestFilled) {
+                $bestFilled = $filled;
+                $headerIdx = $i;
+            }
+        }
+
+        $rawHeaders = $rows[$headerIdx] ?? [];
+        $headers = [];
+        $colIndexes = [];
+        foreach ($rawHeaders as $colIdx => $cell) {
+            $clean = trim(rtrim(trim((string) $cell), '*'));
+            if ($clean !== '') {
+                $headers[] = $clean;
+                $colIndexes[] = $colIdx;
+            }
+        }
+
+        if (empty($headers)) {
+            throw new RuntimeException('The uploaded file does not contain a readable header row.');
+        }
+
+        // Build a representative sample row by picking the first non-empty value per column from data rows.
+        $dataRows = array_slice($rows, $headerIdx + 1);
+        $sampleRow = [];
+        foreach ($colIndexes as $pos => $origIdx) {
+            $sampleRow[$pos] = '';
+            foreach ($dataRows as $dRow) {
+                $val = trim((string) ($dRow[$origIdx] ?? ''));
+                if ($val !== '') {
+                    $sampleRow[$pos] = $val;
+                    break;
+                }
+            }
+        }
 
         return $this->analyzeHeaders($headers, $sampleRow, $file->getClientOriginalName());
     }

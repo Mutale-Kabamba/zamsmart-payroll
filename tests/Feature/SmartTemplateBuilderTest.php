@@ -125,4 +125,24 @@ class SmartTemplateBuilderTest extends TestCase
 
         $this->assertNull($this->company->fresh()->template_locked_at);
     }
+
+    public function test_analyze_large_csv_with_title_banner_row_succeeds_without_row_limit_error(): void
+    {
+        $lines = ['Ministry of Education - Staff List 2026'];
+        $lines[] = 'First Name,Last Name,TS Number,TPIN,NRC,Teaching Subject';
+        for ($i = 1; $i <= 250; $i++) {
+            $subject = $i === 2 ? 'Chemistry' : '';
+            $lines[] = "Teacher{$i},Banda,TS-{$i},1000000{$i},111{$i}/10/1,{$subject}";
+        }
+
+        $file = UploadedFile::fake()->createWithContent('large_teachers.csv', implode("\n", $lines));
+
+        $this->actingAs($this->admin)
+            ->post(route('settings.onboarding.analyze-template'), ['template_file' => $file])
+            ->assertOk()
+            ->assertSee('Teaching Subject')
+            ->assertSee('Basic salary')
+            ->assertSee('Add NAPSA SSN')
+            ->assertSee('Add NHIMA No');
+    }
 }

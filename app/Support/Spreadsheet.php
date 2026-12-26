@@ -45,6 +45,43 @@ class Spreadsheet
         return $rows;
     }
 
+    /**
+     * Streams only the first $maxRows non-empty rows (for fast header/template scanning on large files).
+     * Never throws on large files — stops reading immediately once the limit is reached.
+     *
+     * @return array<int, array<int, string>>
+     */
+    public static function readHead(UploadedFile $file, int $maxRows = 10): array
+    {
+        $reader = match (strtolower($file->getClientOriginalExtension())) {
+            'xlsx' => new XlsxReader,
+            'csv', 'txt' => new CsvReader,
+            default => throw new RuntimeException('Upload an Excel (.xlsx) or CSV file.'),
+        };
+
+        $rows = [];
+        $reader->open($file->getRealPath());
+        try {
+            foreach ($reader->getSheetIterator() as $sheet) {
+                foreach ($sheet->getRowIterator() as $row) {
+                    $values = array_map(fn ($value) => self::cellToString($value), $row->toArray());
+                    if (implode('', $values) === '') {
+                        continue;
+                    }
+                    $rows[] = $values;
+                    if (count($rows) >= $maxRows) {
+                        break 2;
+                    }
+                }
+                break; // first sheet only
+            }
+        } finally {
+            $reader->close();
+        }
+
+        return $rows;
+    }
+
     /** Excel numbers like 1001234567.0 become "1001234567"; dates become YYYY-MM-DD. */
     public static function cellToString(mixed $value): string
     {
