@@ -397,13 +397,15 @@ class AttendanceService
                     ];
                 }
 
+                $leaveDays = $this->runs->unpaidLeaveDaysFor($item->employee_id, $periodStart, $periodEnd);
                 $this->runs->updateItem($item, [
                     'working_days_in_month' => $item->working_days_in_month,
-                    'unpaid_leave_days' => min(31, $this->runs->unpaidLeaveDaysFor($item->employee_id, $periodStart, $periodEnd) + $summary['absent_days']),
+                    'unpaid_leave_days' => min(31, $leaveDays + $summary['absent_days']),
                     'overtime_normal_hours' => min(200, $summary['ot_normal']),
                     'overtime_holiday_hours' => min(200, $summary['ot_holiday']),
                     'lines' => $lines,
                 ]);
+                $item->forceFill(['leave_unpaid_days' => $leaveDays])->save();
                 $updated++;
             });
         });

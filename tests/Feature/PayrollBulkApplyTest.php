@@ -98,10 +98,12 @@ class PayrollBulkApplyTest extends TestCase
             'is_active' => true,
         ]);
 
-        return PayrollItem::create([
-            'company_profile_id' => $this->company->id,
+        // The draft run picks up the new hire by itself; set the payslip to known figures.
+        return PayrollItem::updateOrCreate([
             'payroll_run_id' => $this->run->id,
             'employee_id' => $emp->id,
+        ], [
+            'company_profile_id' => $this->company->id,
             'basic_salary' => $basic,
             'working_days_in_month' => 22,
             'gross_pay' => $basic,

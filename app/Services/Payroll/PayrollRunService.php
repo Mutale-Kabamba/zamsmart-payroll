@@ -6,6 +6,7 @@ use App\Services\LoanService;
 use App\Support\Tenant;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
+use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\PayComponent;
 use App\Models\PayrollItem;
@@ -102,45 +103,7 @@ class PayrollRunService
                     continue;
                 }
 
-                // Auto-pull approved unpaid leave days falling in this payroll month
-                // (only the working days inside this month, so leave spanning two months is split correctly)
-                $unpaidLeaveDays = $this->unpaidLeaveDaysFor($employee->id, $periodStart, $periodEnd);
-                // Day rate for unpaid days: the month's working days on their schedule (paid holidays included).
-                $schedule = $employee->schedule();
-                $workingDays = $schedule ? max(1.0, $schedule->workingDaysBetween($periodStart, $periodEnd, (int) $employee->schedule_offset, countHolidays: true)) : 22.0;
-
-                // Contract lines plus this month's loan / salary advance instalments and optional health/pension enrollments.
-                $defaultLines = [
-                    ...$this->calculator->buildDefaultLines($contract),
-                    ...$this->loans->payrollLines($employee, $period),
-                    ...app(\App\Services\BenefitSchemeService::class)->payrollLines($employee, $contract, $period),
-                ];
-
-                $calculated = $this->calculator->calculate(
-                    $contract,
-                    $rules,
-                    $company,
-                    [
-                        'working_days_in_month' => $workingDays,
-                        'unpaid_leave_days' => $unpaidLeaveDays,
-                        'lines' => $defaultLines,
-                    ]
-                );
-
-                $computedLines = $calculated['computed_lines'] ?? [];
-                unset($calculated['computed_lines']);
-
-                $payrollItem = PayrollItem::create(array_merge($calculated, [
-                    'payroll_run_id' => $run->id,
-                    'employee_id' => $employee->id,
-                    'currency' => $currency,
-                ]));
-
-                if (! empty($computedLines)) {
-                    $payrollItem->lines()->createMany($computedLines);
-                }
-
-                app(\App\Services\BenefitSchemeService::class)->syncItemSnapshot($payrollItem, $employee, $period);
+                $this->createRegularItem($run, $employee, $rules, $company);
             }
 
             $this->refreshTotals($run);
@@ -148,6 +111,169 @@ class PayrollRunService
 
             return $run->fresh(['items.employee', 'items.lines', 'anomalyFlags']);
         });
+    }
+
+    /**
+     * A regular payslip for one employee, from their contract, this month's loan instalments,
+     * benefit enrolments and approved unpaid leave.
+     */
+    private function createRegularItem(PayrollRun $run, Employee $employee, StatutoryRuleVersion $rules, $company): PayrollItem
+    {
+        [$periodStart, $periodEnd] = $this->periodBounds($run);
+        $contract = $employee->activeContract->forRun($run);
+
+        // Approved unpaid leave days in this month only (leave spanning two months is split).
+        $unpaidLeaveDays = $this->unpaidLeaveDaysFor($employee->id, $periodStart, $periodEnd);
+
+        $calculated = $this->calculator->calculate($contract, $rules, $company, [
+            'working_days_in_month' => $this->workingDaysFor($employee, $periodStart, $periodEnd),
+            'unpaid_leave_days' => $unpaidLeaveDays,
+            'lines' => $this->standingLines($employee, $contract, $run->period),
+        ]);
+
+        $computedLines = $calculated['computed_lines'] ?? [];
+        unset($calculated['computed_lines']);
+
+        $item = PayrollItem::create(array_merge($calculated, [
+            'payroll_run_id' => $run->id,
+            'employee_id' => $employee->id,
+            'currency' => $employee->activeContract->currency ?? 'ZMW',
+            'leave_unpaid_days' => $unpaidLeaveDays,
+        ]));
+
+        if (! empty($computedLines)) {
+            $item->lines()->createMany($computedLines);
+        }
+
+        app(\App\Services\BenefitSchemeService::class)->syncItemSnapshot($item, $employee, $run->period);
+
+        return $item;
+    }
+
+    /** Contract lines plus this month's loan / advance instalments and benefit (health, pension) deductions. */
+    private function standingLines(Employee $employee, EmployeeContract $contract, string $period): array
+    {
+        return [
+            ...$this->calculator->buildDefaultLines($contract),
+            ...$this->loans->payrollLines($employee, $period),
+            ...app(\App\Services\BenefitSchemeService::class)->payrollLines($employee, $contract, $period),
+        ];
+    }
+
+    /** Day rate base for unpaid days: the month's working days on their schedule (paid holidays included). */
+    private function workingDaysFor(Employee $employee, \Carbon\CarbonInterface $periodStart, \Carbon\CarbonInterface $periodEnd): float
+    {
+        $schedule = $employee->schedule();
+
+        return $schedule ? max(1.0, $schedule->workingDaysBetween($periodStart, $periodEnd, (int) $employee->schedule_offset, countHolidays: true)) : 22.0;
+    }
+
+    /** @return array{0: Carbon, 1: Carbon} */
+    private function periodBounds(PayrollRun $run): array
+    {
+        $start = Carbon::createFromFormat('Y-m', $run->period)->startOfMonth();
+
+        return [$start, $start->copy()->endOfMonth()];
+    }
+
+    /**
+     * Bring one employee's payslip in a draft regular run up to date with their current details:
+     * contract pay and allowances, approved unpaid leave, loan instalments and benefit deductions.
+     * What HR typed on the payslip (overtime, one-off lines, extra unpaid days, working days) is kept.
+     * Adds the payslip for a new active employee and removes it for one who was archived.
+     *
+     * @return string|null 'added', 'updated', 'removed', or null when nothing changed
+     */
+    public function syncEmployee(PayrollRun $run, Employee $employee): ?string
+    {
+        if ($run->isLocked() || $run->isOffCycle()) {
+            return null;
+        }
+
+        $employee->load('activeContract', 'workSchedule');
+        $item = $run->items()->where('employee_id', $employee->id)->with('lines')->first();
+        $rules = $run->statutoryRuleVersion;
+        $company = $run->company;
+
+        if ($employee->status !== 'active' || ! $employee->activeContract) {
+            if (! $item) {
+                return null;
+            }
+            $item->delete();
+            $this->refreshTotals($run);
+            $this->anomalyDetector->scan($run);
+
+            return 'removed';
+        }
+
+        if (! $item) {
+            if ($employee->activeContract->isForeign() && ! $run->exchange_rate) {
+                return null; // a USD contract needs the run's exchange rate first
+            }
+            $this->createRegularItem($run, $employee, $rules, $company);
+            $this->refreshTotals($run);
+            $this->anomalyDetector->scan($run);
+
+            return 'added';
+        }
+
+        [$periodStart, $periodEnd] = $this->periodBounds($run);
+        $contract = $employee->activeContract->forRun($run);
+
+        // Keep what was entered on the payslip; rebuild what comes from the employee's records.
+        $kept = $item->lines
+            ->reject(fn ($l) => $l->source === 'contract'
+                || $l->save_to_contract // already on the contract, so it comes back with the contract lines
+                || EmployeeLoan::idFromLineCode($l->code) !== null
+                || str_starts_with((string) $l->code, 'BENEFIT_'))
+            ->map(fn ($l) => $l->only([
+                'pay_component_id', 'category', 'code', 'name', 'calculation_type', 'rate', 'quantity',
+                'is_taxable', 'is_pro_rata', 'consent_signed', 'source', 'save_to_contract', 'notes',
+            ]))->values()->all();
+
+        // Unpaid days = approved unpaid leave now + any extra days HR added by hand (or from attendance).
+        $leaveNow = $this->unpaidLeaveDaysFor($employee->id, $periodStart, $periodEnd);
+        $leaveBefore = $item->leave_unpaid_days !== null ? (float) $item->leave_unpaid_days : (float) $item->unpaid_leave_days;
+        $extraDays = max(0.0, (float) $item->unpaid_leave_days - $leaveBefore);
+
+        $inputs = [
+            'working_days_in_month' => (float) $item->working_days_in_month,
+            'unpaid_leave_days' => min(31, $leaveNow + $extraDays),
+            'overtime_normal_hours' => (float) $item->overtime_normal_hours,
+            'overtime_holiday_hours' => (float) $item->overtime_holiday_hours,
+            'lines' => [...$this->standingLines($employee, $contract, $run->period), ...$kept],
+        ];
+
+        $preview = $this->calculator->calculate($contract, $rules, $company, [...$inputs, ...$this->offCycleInputs($run, $employee->id)]);
+        if (! $this->differs($item, $preview)) {
+            if ($item->leave_unpaid_days === null || (float) $item->leave_unpaid_days !== $leaveNow) {
+                $item->forceFill(['leave_unpaid_days' => $leaveNow])->saveQuietly();
+            }
+
+            return null;
+        }
+
+        $this->updateItem($item, $inputs, markEdited: false);
+        $item->forceFill(['leave_unpaid_days' => $leaveNow])->save();
+        app(\App\Services\BenefitSchemeService::class)->syncItemSnapshot($item->fresh(), $employee, $run->period);
+
+        return 'updated';
+    }
+
+    /** Whether a fresh calculation gives a different payslip from the saved one. */
+    private function differs(PayrollItem $item, array $calculated): bool
+    {
+        foreach (['basic_salary', 'unpaid_leave_days', 'gross_pay', 'taxable_pay', 'paye', 'napsa_employee', 'nhima_employee', 'total_deductions', 'net_pay', 'gratuity_accrual'] as $field) {
+            if (array_key_exists($field, $calculated) && round((float) $calculated[$field], 2) !== round((float) $item->{$field}, 2)) {
+                return true;
+            }
+        }
+
+        $signature = fn ($lines) => collect($lines)
+            ->map(fn ($l) => ($l['code'] ?? '').'|'.($l['category'] ?? '').'|'.number_format((float) ($l['amount'] ?? 0), 2, '.', '').'|'.($l['name'] ?? ''))
+            ->sort()->values()->all();
+
+        return $signature($calculated['computed_lines'] ?? []) !== $signature($item->lines->map(fn ($l) => $l->toArray()));
     }
 
     /**
@@ -258,15 +384,16 @@ class PayrollRunService
                 : \App\Support\LeaveCalendar::workingDays($leave->start_date->max($periodStart), $leave->end_date->min($periodEnd), false, $schedule, $offset));
     }
 
-    public function updateItem(PayrollItem $item, array $inputs): PayrollItem
+    public function updateItem(PayrollItem $item, array $inputs, bool $markEdited = true): PayrollItem
     {
         $run = $item->payrollRun;
         if ($run->isLocked()) {
             throw new RuntimeException('Cannot edit a finalized payroll run.');
         }
 
-        return DB::transaction(function () use ($item, $run, $inputs) {
-            if (auth()->id()) {
+        return DB::transaction(function () use ($item, $run, $inputs, $markEdited) {
+            // An automatic refresh is not an edit: it must not make someone a preparer of the run.
+            if ($markEdited && auth()->id()) {
                 $run->forceFill(['last_edited_by' => auth()->id(), 'last_edited_at' => now()])->save();
             }
 
@@ -322,6 +449,13 @@ class PayrollRunService
             $item->lines()->delete();
             if (! empty($computedLines)) {
                 $item->lines()->createMany($computedLines);
+            }
+
+            // This payslip already shows what was saved, so the contract change must not rebuild it
+            // (other draft runs still pick the new contract lines up).
+            if (collect($computedLines)->contains(fn ($l) => ! empty($l['save_to_contract']))) {
+                app(DraftRunSync::class)->skip($run->id, $employee->id);
+                app(DraftRunSync::class)->touch($employee->id);
             }
 
             // Optionally sync flagged lines back to the employee's active recurring contract (in its own currency)

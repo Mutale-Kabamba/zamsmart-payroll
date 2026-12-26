@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\Payroll\DraftRunSync;
 use App\Services\PlanGateService;
 use App\Support\Tenant;
 use Illuminate\Support\Facades\Blade;
@@ -16,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One per request, so several changes to the same person refresh their draft payslips once.
+        $this->app->scoped(DraftRunSync::class);
     }
 
     /**
@@ -25,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->defineEmployerAbilities();
+
+        // Draft payroll runs follow changes to employees, contracts, leave, loans and benefits.
+        DraftRunSync::listen();
 
         Blade::if('planFeature', function (string $feature): bool {
             $company = Tenant::company();
