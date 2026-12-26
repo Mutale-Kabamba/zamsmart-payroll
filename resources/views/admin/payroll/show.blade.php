@@ -127,9 +127,17 @@
         @endcan
     @endif
 
-    @if($approvalBlock && auth()->user()->can('approve-payroll'))
+    @if($approval && ($approval->isPending() || $run->isLocked()))
+        <div class="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Approval</div>
+            @include('partials.approval-tracker', ['approval' => $approval])
+        </div>
+    @endif
+
+    @if($approvalBlock)
+        @php $blockedStep = $approval?->currentStep() ?? ($approvalPreview['steps'][0] ?? null); @endphp
         <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 text-center sm:text-left">
-            <strong>Waiting for a second admin.</strong> {{ $approvalBlock }}
+            <strong>Waiting for a second {{ ($blockedStep['approver'] ?? 'admin') === 'admin' ? 'admin' : 'approver' }}.</strong> {{ $approvalBlock }}
         </div>
     @endif
 

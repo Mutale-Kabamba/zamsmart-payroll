@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AccountStatusController;
+use App\Http\Controllers\ApprovalInboxController;
+use App\Http\Controllers\ApprovalSettingsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\ContactController;
@@ -202,6 +204,9 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     Route::get('/payslips/{payrollItem}/download', [PayrollRunController::class, 'downloadPayslip'])->name('payslips.download');
     Route::get('/documents/{employeeDocument}/download', [EmployeeDocumentController::class, 'download'])->name('documents.download');
 
+    // Approve or reject any item in an approval chain (staff and line managers; the chain decides who may act).
+    Route::post('/approvals/{approvalRequest}/decide', [ApprovalInboxController::class, 'decide'])->middleware('throttle:60,1')->name('approvals.decide');
+
     // Employee Self-Service Portal
     Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/', [EmployeePortalController::class, 'index'])->name('index');
@@ -209,6 +214,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/leave', [EmployeePortalController::class, 'leave'])->name('leave');
         Route::get('/documents', [EmployeePortalController::class, 'documents'])->name('documents');
         Route::get('/requests', [EmployeePortalController::class, 'requests'])->name('requests');
+        Route::get('/approvals', [ApprovalInboxController::class, 'portal'])->name('approvals');
         Route::post('/leave', [EmployeePortalController::class, 'storeLeave'])->middleware('throttle:20,1')->name('leave.store');
         Route::post('/leave/{leaveRequest}/cancel', [EmployeePortalController::class, 'cancelLeave'])->name('leave.cancel');
         Route::get('/contracts/{contract}/pdf', [EmployeePortalController::class, 'contractPdf'])->name('contracts.pdf');
@@ -233,6 +239,14 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     // HR / Admin routes
     Route::middleware('admin')->group(function () {
         Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
+        Route::get('/approvals', [ApprovalInboxController::class, 'index'])->name('approvals.index');
+        Route::prefix('settings/approvals')->name('settings.approvals.')->group(function () {
+            Route::get('/', [ApprovalSettingsController::class, 'index'])->middleware('can:manage-people')->name('index');
+            Route::middleware('can:manage-settings')->group(function () {
+                Route::post('/presets', [ApprovalSettingsController::class, 'applyPreset'])->name('presets.store');
+                Route::put('/{type}', [ApprovalSettingsController::class, 'update'])->name('update');
+            });
+        });
         Route::middleware('plan.feature:multi_company_switcher')->group(function () {
             Route::get('/companies', [CompanySwitchController::class, 'index'])->name('companies.index');
             Route::post('/companies/{company}/switch', [CompanySwitchController::class, 'switch'])->middleware('throttle:30,1')->name('companies.switch');
@@ -272,8 +286,11 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/payroll/{payrollRun}', [PayrollRunController::class, 'show'])->name('payroll.show');
         Route::post('/payroll-items/{payrollItem}/preview', [PayrollRunController::class, 'previewItem'])->name('payroll.items.preview');
         Route::patch('/payroll-items/{payrollItem}', [PayrollRunController::class, 'updateItem'])->name('payroll.items.update');
+        Route::post('/payroll-items/{payrollItem}/bulk-apply', [PayrollRunController::class, 'bulkApplyItem'])->name('payroll.items.bulk-apply');
         Route::post('/anomalies/{anomalyFlag}/resolve', [PayrollRunController::class, 'resolveAnomaly'])->name('anomalies.resolve');
-        Route::post('/payroll/{payrollRun}/approve', [PayrollRunController::class, 'approve'])->middleware('can:approve-payroll')->name('payroll.approve');
+        Route::post('/payroll/{payrollRun}/approve', [PayrollRunController::class, 'approve'])->name('payroll.approve');
+        Route::post('/payroll/{payrollRun}/submit', [PayrollRunController::class, 'submit'])->middleware('can:prepare-payroll')->name('payroll.submit');
+        Route::post('/payroll/{payrollRun}/withdraw', [PayrollRunController::class, 'withdraw'])->middleware('can:prepare-payroll')->name('payroll.withdraw');
         Route::post('/payroll/{payrollRun}/reopen', [PayrollRunController::class, 'reopen'])->middleware('can:approve-payroll')->name('payroll.reopen');
         Route::delete('/payroll/{payrollRun}', [PayrollRunController::class, 'destroy'])->middleware('can:prepare-payroll')->name('payroll.destroy');
         Route::post('/payroll-items/{payrollItem}/back-pay', [PayrollRunController::class, 'backPay'])->middleware('can:prepare-payroll')->name('payroll.items.back-pay');
@@ -347,20 +364,20 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/', [ContractorController::class, 'store'])->name('store');
             Route::put('/{contractor}', [ContractorController::class, 'update'])->name('update');
             Route::post('/payments', [ContractorController::class, 'storePayment'])->name('payments.store');
-            Route::post('/payments/{payment}/decide', [ContractorController::class, 'decide'])->middleware('can:approve-payroll')->name('payments.decide');
+            Route::post('/payments/{payment}/decide', [ContractorController::class, 'decide'])->name('payments.decide');
             Route::delete('/payments/{payment}', [ContractorController::class, 'destroyPayment'])->name('payments.destroy');
             Route::get('/export/{type}', [ContractorController::class, 'export'])->middleware('can:export-payroll')->name('export');
         });
         Route::middleware(['can:manage-people', 'plan.feature:maker_checker'])->prefix('bank-changes')->name('bank-changes.')->group(function () {
             Route::get('/', [BankChangeController::class, 'index'])->name('index');
-            Route::post('/{change}/approve', [BankChangeController::class, 'approve'])->middleware('can:approve-bank-changes')->name('approve');
-            Route::post('/{change}/reject', [BankChangeController::class, 'reject'])->middleware('can:approve-bank-changes')->name('reject');
+            Route::post('/{change}/approve', [BankChangeController::class, 'approve'])->name('approve');
+            Route::post('/{change}/reject', [BankChangeController::class, 'reject'])->name('reject');
         });
         Route::middleware(['can:manage-people', 'plan.feature:loans_and_advances'])->prefix('loans')->name('loans.')->group(function () {
             Route::get('/', [LoanController::class, 'index'])->name('index');
             Route::post('/', [LoanController::class, 'store'])->name('store');
-            Route::post('/{loan}/approve', [LoanController::class, 'approve'])->middleware('can:approve-loans')->name('approve');
-            Route::post('/{loan}/reject', [LoanController::class, 'reject'])->middleware('can:approve-loans')->name('reject');
+            Route::post('/{loan}/approve', [LoanController::class, 'approve'])->name('approve');
+            Route::post('/{loan}/reject', [LoanController::class, 'reject'])->name('reject');
             Route::post('/{loan}/payoff', [LoanController::class, 'payoff'])->name('payoff');
             Route::post('/{loan}/cancel', [LoanController::class, 'cancel'])->name('cancel');
         });

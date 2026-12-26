@@ -521,7 +521,8 @@ class PayrollRunService
             : null;
     }
 
-    public function approveRun(PayrollRun $run, User $approver): PayrollRun
+    /** $viaChain: the employer's approval chain already checked who may approve. */
+    public function approveRun(PayrollRun $run, User $approver, bool $viaChain = false): PayrollRun
     {
         if ($run->isLocked()) {
             throw new RuntimeException('Payroll run is already approved.');
@@ -536,7 +537,7 @@ class PayrollRunService
             throw new RuntimeException("Cannot approve payroll: {$unresolvedBlockers} unresolved blocker alert(s) must be resolved first.");
         }
 
-        if ($reason = $this->selfApprovalBlockReason($run, $approver)) {
+        if (! $viaChain && ($reason = $this->selfApprovalBlockReason($run, $approver))) {
             throw new RuntimeException($reason);
         }
 

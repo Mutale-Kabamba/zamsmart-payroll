@@ -26,6 +26,7 @@ class ActivityLog extends Model
         'people' => 'People',
         'loans' => 'Loans',
         'banking' => 'Bank changes',
+        'approvals' => 'Approvals',
     ];
 
     public function user(): BelongsTo

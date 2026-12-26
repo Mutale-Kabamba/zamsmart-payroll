@@ -14,6 +14,8 @@ use RuntimeException;
 /** Loans & salary advances for employer staff. Admins approve; HR records and prepares. */
 class LoanController extends Controller
 {
+    use Concerns\DecidesApprovals;
+
     public function __construct(private readonly LoanService $loans) {}
 
     public function index(Request $request): View
@@ -62,14 +64,15 @@ class LoanController extends Controller
 
     public function approve(Request $request, EmployeeLoan $loan): RedirectResponse
     {
-        return $this->attempt(fn () => $this->loans->approve($loan, $request->user(), $request->input('note')), 'Approved. Deductions start in '.$loan->start_period.'.');
+        return $this->decideApproval($loan, 'approve', $request->input('note'), 'loan',
+            fn (bool $approved) => $approved ? 'Approved. Deductions start in '.$loan->start_period.'.' : null);
     }
 
     public function reject(Request $request, EmployeeLoan $loan): RedirectResponse
     {
         $data = $request->validate(['note' => ['required', 'string', 'max:500']]);
 
-        return $this->attempt(fn () => $this->loans->reject($loan, $request->user(), $data['note']), 'Request declined.');
+        return $this->decideApproval($loan, 'reject', $data['note'], 'loan', fn () => 'Request declined.');
     }
 
     public function payoff(Request $request, EmployeeLoan $loan): RedirectResponse

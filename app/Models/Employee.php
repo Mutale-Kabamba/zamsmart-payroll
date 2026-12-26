@@ -46,6 +46,29 @@ class Employee extends Model
         return $this->belongsTo(WorkSchedule::class);
     }
 
+    /** Their line manager (approves their requests when the employer's approval chain says so). */
+    public function reportsTo(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'reports_to_employee_id');
+    }
+
+    public function directReports(): HasMany
+    {
+        return $this->hasMany(Employee::class, 'reports_to_employee_id');
+    }
+
+    /** True when choosing $manager as this employee's line manager would make a loop (or is themselves). */
+    public function wouldLoopWith(?Employee $manager): bool
+    {
+        for ($seen = 0, $m = $manager; $m && $seen < 50; $seen++, $m = $m->reportsTo) {
+            if ($m->id === $this->id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Their own work schedule, else the company default; null when the employer has not set one up. */
     public function schedule(): ?WorkSchedule
     {

@@ -60,14 +60,18 @@
 
                     <div class="flex flex-wrap items-center justify-center md:justify-end gap-2 text-xs font-semibold">
                         @if($loan->status === 'pending')
-                            @can('approve-loans')
+                            @php $chain = app(\App\Services\ApprovalService::class)->pendingFor($loan); @endphp
+                            @if($chain && app(\App\Services\ApprovalService::class)->canAct(auth()->user(), $chain))
                                 <form method="POST" action="{{ route('loans.approve', $loan) }}">@csrf
-                                    <button class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white">Approve</button>
+                                    <button class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white">{{ $chain->current_step < $chain->stepCount() ? 'Approve & send on' : 'Approve' }}</button>
                                 </form>
                                 <button type="button" @click="open = 'reject'" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Decline</button>
                             @else
-                                <span class="text-amber-700">An admin approves this</span>
-                            @endcan
+                                @include('partials.approval-waiting', ['chain' => $chain])
+                            @endif
+                            @if($chain && $chain->stepCount() > 1)
+                                <div class="w-full">@include('partials.approval-tracker', ['approval' => $chain->load('actions.user'), 'class' => 'justify-center md:justify-end'])</div>
+                            @endif
                         @endif
                         @if($loan->status === 'active')
                             <button type="button" @click="open = 'payoff'" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Record payment</button>
@@ -162,7 +166,7 @@
                 <span>The employee has signed written consent for these salary deductions (Employment Code Act s.68).</span>
             </label>
             <button class="w-full px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
-                @can('approve-loans') Save &amp; approve @else Submit for approval @endcan
+                Submit
             </button>
         </form>
     </div>

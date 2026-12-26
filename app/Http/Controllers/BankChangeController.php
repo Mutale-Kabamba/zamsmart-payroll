@@ -11,6 +11,8 @@ use RuntimeException;
 
 class BankChangeController extends Controller
 {
+    use Concerns\DecidesApprovals;
+
     public function __construct(private readonly BankDetailChangeService $changes) {}
 
     public function index(): View
@@ -23,14 +25,15 @@ class BankChangeController extends Controller
 
     public function approve(Request $request, BankDetailChange $change): RedirectResponse
     {
-        return $this->attempt(fn () => $this->changes->approve($change, $request->user(), $request->input('note')), "Approved. {$change->employee->first_name} will be paid to the new details.");
+        return $this->decideApproval($change, 'approve', $request->input('note'), 'bank_change',
+            fn (bool $approved) => $approved ? "Approved. {$change->employee->first_name} will be paid to the new details." : null);
     }
 
     public function reject(Request $request, BankDetailChange $change): RedirectResponse
     {
         $data = $request->validate(['note' => ['required', 'string', 'max:500']]);
 
-        return $this->attempt(fn () => $this->changes->reject($change, $request->user(), $data['note']), 'Declined. The current payment details stay in place.');
+        return $this->decideApproval($change, 'reject', $data['note'], 'bank_change', fn () => 'Declined. The current payment details stay in place.');
     }
 
     private function attempt(callable $action, string $success): RedirectResponse

@@ -180,7 +180,7 @@
                     <label class="inline-flex items-start gap-2 text-xs font-semibold text-slate-700">
                         <input type="checkbox" name="require_dual_approval" value="1" class="mt-0.5" @checked($company->require_dual_approval)>
                         <span>Dual approval (maker-checker)
-                            <span class="block font-normal text-slate-500">When you have more than one admin, the person who prepared or last changed a payroll cannot approve it.</span>
+                            <span class="block font-normal text-slate-500">When you have more than one admin, the person who prepared or last changed a payroll cannot approve it. Used until you set up your own <a href="{{ route('settings.approvals.index') }}" class="font-semibold text-[#05214f] underline">approval chains</a>.</span>
                         </span>
                     </label>
                 </div>
@@ -218,6 +218,7 @@
             <div><dt class="text-xs text-slate-500">NHIMA employer no.</dt><dd class="font-semibold">{{ $company->nhima_employer_no ?: '—' }}</dd></div>
             <div><dt class="text-xs text-slate-500">Pay day</dt><dd class="font-semibold">{{ $company->pay_day }}</dd></div>
             <div><dt class="text-xs text-slate-500">Dual approval</dt><dd class="font-semibold">{{ $company->require_dual_approval ? 'On' : 'Off' }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Approvals</dt><dd class="font-semibold"><a href="{{ route('settings.approvals.index') }}" class="text-[#05214f] underline">See how requests are approved</a></dd></div>
         </dl>
         <p class="mt-4 text-xs text-slate-500">Company details are managed by your admins.</p>
     </div>

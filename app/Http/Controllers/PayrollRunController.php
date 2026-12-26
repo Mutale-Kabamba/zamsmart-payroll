@@ -29,10 +29,16 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
+use App\Services\ApprovalService;
+use Illuminate\Auth\Access\AuthorizationException;
+use RuntimeException;
 
 class PayrollRunController extends Controller
 {
+    use Concerns\DecidesApprovals;
+
     public function __construct(
         private readonly PayrollRunService $runService,
         private readonly PayrollCalculatorService $calculatorService,
@@ -166,6 +172,7 @@ class PayrollRunController extends Controller
                 'default_lines' => $defaultLines,
                 'preview_url' => route('payroll.items.preview', $item),
                 'update_url' => route('payroll.items.update', $item),
+                'bulk_apply_url' => route('payroll.items.bulk-apply', $item),
             ];
         }
 
@@ -183,7 +190,7 @@ class PayrollRunController extends Controller
 
         return view('admin.payroll.show', [
             'run' => $payrollRun,
-            'approvalBlock' => $payrollRun->isLocked() ? null : $this->runService->selfApprovalBlockReason($payrollRun, Auth::user()),
+            ...$this->approvalState($payrollRun),
             'emailProgress' => $this->emailProgress($payrollRun),
             'insights' => app(\App\Services\Payroll\PayrollInsightsService::class)->forRun($payrollRun),
             'payouts' => $payrollRun->isLocked() ? app(\App\Services\Payroll\PaymentFileService::class)->check($payrollRun, $payrollRun->company->payout_bank_layout) : null,
@@ -223,6 +230,142 @@ class PayrollRunController extends Controller
 
             return back()->withErrors(['item' => $e->getMessage()]);
         }
+    }
+
+    /** Apply edited basic pay, allowances, and/or deductions to all or selected employees in the same draft run. */
+    public function bulkApplyItem(Request $request, PayrollItem $payrollItem): JsonResponse
+    {
+        $run = $payrollItem->payrollRun;
+        if ($run->isLocked()) {
+            return response()->json(['message' => 'This payroll run is locked and cannot be edited.'], 422);
+        }
+
+        $data = $this->validateItemPayload($request);
+        $extra = $request->validate([
+            'scope' => ['required', Rule::in(['all', 'selected'])],
+            'target_item_ids' => ['nullable', 'array'],
+            'target_item_ids.*' => ['integer'],
+            'save_to_contract' => ['nullable', 'boolean'],
+            'apply_basic' => ['nullable', 'boolean'],
+            'basic_salary' => ['nullable', 'numeric', 'min:0'],
+            'apply_earnings' => ['nullable', 'boolean'],
+            'apply_deductions' => ['nullable', 'boolean'],
+        ]);
+
+        $saveToContract = $request->boolean('save_to_contract');
+        $applyBasic = $request->boolean('apply_basic') && isset($extra['basic_salary']) && $extra['basic_salary'] !== '';
+        $applyEarnings = $request->boolean('apply_earnings');
+        $applyDeductions = $request->boolean('apply_deductions');
+
+        if (! $applyBasic && ! $applyEarnings && ! $applyDeductions) {
+            return response()->json(['message' => 'Tick at least one item to apply (Basic pay, Allowances, or Deductions).'], 422);
+        }
+
+        $query = PayrollItem::with(['employee.activeContract', 'lines'])->where('payroll_run_id', $run->id);
+        if ($extra['scope'] === 'selected') {
+            $ids = array_values(array_unique(array_map('intval', $extra['target_item_ids'] ?? [])));
+            if (empty($ids)) {
+                return response()->json(['message' => 'Select at least one employee to apply these changes to.'], 422);
+            }
+            $query->whereIn('id', $ids);
+        }
+
+        $targets = $query->get();
+        $sourceLines = collect($data['lines'] ?? []);
+        $linesToMerge = $sourceLines->filter(function (array $l) use ($applyEarnings, $applyDeductions) {
+            return ($l['category'] === 'earning' && $applyEarnings)
+                || ($l['category'] === 'deduction' && $applyDeductions);
+        })->map(function (array $l) use ($saveToContract) {
+            $l['source'] = $saveToContract ? 'contract' : 'one_off';
+            $l['save_to_contract'] = $saveToContract;
+
+            return $l;
+        })->values();
+
+        $updatedCount = 0;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($targets, $applyBasic, $extra, $saveToContract, $linesToMerge, &$updatedCount) {
+            foreach ($targets as $target) {
+                $contract = $target->employee?->activeContract;
+                if ($applyBasic && $contract) {
+                    if ($saveToContract) {
+                        $contract->update(['basic_salary' => (float) $extra['basic_salary']]);
+                        $target->employee->unsetRelation('activeContract');
+                    } else {
+                        // Once-off basic pay override for this draft run only: update item basic directly before recalc.
+                        $target->basic_salary = (float) $extra['basic_salary'];
+                        $target->save();
+                    }
+                }
+
+                // Merge chosen lines by code/name so unrelated loans/unique items on target employees are preserved.
+                $existing = $target->lines->map(fn ($l) => [
+                    'pay_component_id' => $l->pay_component_id,
+                    'category' => $l->category,
+                    'code' => $l->code,
+                    'name' => $l->name,
+                    'calculation_type' => $l->calculation_type,
+                    'rate' => (float) $l->rate,
+                    'quantity' => (float) $l->quantity,
+                    'is_taxable' => (bool) $l->is_taxable,
+                    'is_pro_rata' => (bool) $l->is_pro_rata,
+                    'consent_signed' => (bool) $l->consent_signed,
+                    'source' => in_array($l->source, ['contract', 'one_off'], true) ? $l->source : 'one_off',
+                    'save_to_contract' => false,
+                    'notes' => $l->notes,
+                ])->values()->all();
+
+                $merged = $existing;
+                foreach ($linesToMerge as $incoming) {
+                    $keyMatch = function (array $row) use ($incoming) {
+                        if ($row['category'] !== $incoming['category']) {
+                            return false;
+                        }
+                        if (! empty($incoming['code']) && ! empty($row['code'])) {
+                            return strtoupper((string) $row['code']) === strtoupper((string) $incoming['code']);
+                        }
+
+                        return strcasecmp(trim((string) $row['name']), trim((string) $incoming['name'])) === 0;
+                    };
+
+                    $found = false;
+                    foreach ($merged as $i => $row) {
+                        if ($keyMatch($row)) {
+                            $merged[$i] = $incoming;
+                            $found = true;
+                            break;
+                        }
+                    }
+                    if (! $found) {
+                        $merged[] = $incoming;
+                    }
+                }
+
+                $this->runService->updateItem($target, [
+                    'working_days_in_month' => (float) $target->working_days_in_month,
+                    'unpaid_leave_days' => (float) $target->unpaid_leave_days,
+                    'overtime_normal_hours' => (float) $target->overtime_normal_hours,
+                    'overtime_holiday_hours' => (float) $target->overtime_holiday_hours,
+                    'lines' => $merged,
+                ]);
+
+                // If once-off basic pay was requested without saving to contract, preserve the override on the draft item.
+                if ($applyBasic && ! $saveToContract) {
+                    $target->refresh();
+                    $target->update(['basic_salary' => (float) $extra['basic_salary']]);
+                }
+
+                $updatedCount++;
+            }
+        });
+
+        $modeLabel = $saveToContract ? 'saved to contracts' : 'applied as once-off for this run';
+        \App\Models\ActivityLog::record('payroll', "Bulk-applied payroll changes to {$updatedCount} employees ({$modeLabel}) in {$run->displayName()}", route('payroll.show', $run));
+
+        return response()->json([
+            'message' => "Applied changes to {$updatedCount} ".($updatedCount === 1 ? 'employee' : 'employees')." ({$modeLabel}).",
+            'updated' => $updatedCount,
+        ]);
     }
 
     /**
@@ -278,19 +421,129 @@ class PayrollRunController extends Controller
         return back()->with('success', 'Anomaly resolved and logged in audit trail.');
     }
 
+    /**
+     * Approve the run's current approval step. If the run hasn't been submitted yet, it is
+     * submitted now and every step this person may approve is approved straight away (with the
+     * default chain, an admin approves in one click as before).
+     */
     public function approve(PayrollRun $payrollRun): RedirectResponse
     {
+        $approvals = app(ApprovalService::class);
+
         try {
-            $this->runService->approveRun($payrollRun, Auth::user());
+            if (! $approvals->pendingFor($payrollRun, create: false)) {
+                // Only someone who could approve the first step may use Approve; others submit instead.
+                $preview = $approvals->preview($payrollRun, Auth::user());
+                abort_unless($preview['candidate'], 403, 'Use "Submit for approval": you are not an approver for this payroll.');
+                if ($preview['reason']) {
+                    return back()->withErrors(['approve' => $preview['reason']]);
+                }
 
-            // Pre-generate PDFs for all items on approval
-            foreach ($payrollRun->items as $item) {
-                $this->pdfService->generate($item, true);
+                $this->ensureApprovable($payrollRun);
+                $request = $approvals->start($payrollRun, Auth::user(), autoApprove: true);
+                $message = $request->isPending()
+                    ? 'Submitted for approval. Waiting for '.$approvals->approverLabel($request, $request->current_step).'.'
+                    : null;
+            } else {
+                $message = $approvals->decide($payrollRun, Auth::user(), 'approve');
             }
-
-            return back()->with('success', "Payroll {$payrollRun->period} approved, locked, and PDF payslips generated.");
+        } catch (AuthorizationException $e) {
+            abort(403, $e->getMessage());
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (Throwable $e) {
             return back()->withErrors(['approve' => $e->getMessage()]);
+        }
+
+        if ($payrollRun->fresh()->isLocked()) {
+            return back()->with('success', "Payroll {$payrollRun->period} approved, locked, and PDF payslips generated.");
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /** Send a draft run into the approval chain without approving any step. */
+    public function submit(PayrollRun $payrollRun): RedirectResponse
+    {
+        $approvals = app(ApprovalService::class);
+
+        if ($approvals->pendingFor($payrollRun, create: false)) {
+            return back()->withErrors(['approve' => 'This payroll is already waiting for approval.']);
+        }
+
+        try {
+            $this->ensureApprovable($payrollRun);
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['approve' => $e->getMessage()]);
+        }
+
+        $request = $approvals->start($payrollRun, Auth::user());
+        ActivityLog::record('payroll', "Submitted payroll {$payrollRun->displayName()} for approval", route('payroll.show', $payrollRun));
+
+        return back()->with('success', 'Submitted for approval. Waiting for '.$approvals->approverLabel($request, $request->current_step).'.');
+    }
+
+    /** Take a submitted run back to make changes; its approvals start again when resubmitted. */
+    public function withdraw(PayrollRun $payrollRun): RedirectResponse
+    {
+        $approvals = app(ApprovalService::class);
+        $request = $approvals->pendingFor($payrollRun, create: false);
+
+        if (! $request) {
+            return back()->withErrors(['approve' => 'This payroll is not waiting for approval.']);
+        }
+
+        $approvals->withdraw($request, Auth::user(), 'Taken back to make changes.');
+        ActivityLog::record('payroll', "Withdrew payroll {$payrollRun->displayName()} from approval", route('payroll.show', $payrollRun));
+
+        return back()->with('success', 'Taken back from approval. Make your changes, then submit it again.');
+    }
+
+    /**
+     * What the payroll page shows about approval: the chain in progress (and whether this person can
+     * act on it), or, before submission, whether they could approve it straight away.
+     *
+     * @return array{approval: ?\App\Models\ApprovalRequest, approvalCanAct: bool, approvalBlock: ?string, approvalPreview: ?array}
+     */
+    private function approvalState(PayrollRun $run): array
+    {
+        $approvals = app(ApprovalService::class);
+        $user = Auth::user();
+
+        if ($run->isLocked()) {
+            return ['approval' => $approvals->latestFor($run), 'approvalCanAct' => false, 'approvalBlock' => null, 'approvalPreview' => null];
+        }
+
+        if ($request = $approvals->pendingFor($run, create: false)) {
+            $request->load('actions.user');
+
+            return [
+                'approval' => $request,
+                'approvalCanAct' => $approvals->canAct($user, $request),
+                'approvalBlock' => $approvals->isCandidate($user, $request) ? $approvals->whyCannotAct($user, $request) : null,
+                'approvalPreview' => null,
+            ];
+        }
+
+        $preview = $approvals->preview($run, $user);
+
+        return [
+            'approval' => null,
+            'approvalCanAct' => false,
+            'approvalBlock' => $preview['candidate'] ? $preview['reason'] : null,
+            'approvalPreview' => $preview,
+        ];
+    }
+
+    private function ensureApprovable(PayrollRun $run): void
+    {
+        if ($run->isLocked()) {
+            throw new RuntimeException('This payroll run is already approved.');
+        }
+
+        $blockers = $run->anomalyFlags()->where('severity', 'blocker')->whereNull('resolved_at')->count();
+        if ($blockers > 0) {
+            throw new RuntimeException("Resolve the {$blockers} blocker alert(s) before submitting this payroll for approval.");
         }
     }
 
@@ -372,6 +625,7 @@ class PayrollRunController extends Controller
         }
 
         $payrollRun->update(['status' => 'paid']);
+        ActivityLog::record('payroll', "Marked payroll {$payrollRun->displayName()} as paid", route('payroll.show', $payrollRun));
 
         return back()->with('success', "Payroll {$payrollRun->period} marked as PAID.");
     }

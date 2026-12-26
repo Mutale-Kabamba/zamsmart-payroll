@@ -4,7 +4,7 @@
 @section('content')
 <div class="mb-6 text-center sm:text-left">
     <h1 class="text-2xl font-bold text-slate-900">Payment detail changes</h1>
-    <p class="text-sm text-slate-500">New bank or mobile-money details only reach payroll after an admin who did not ask for the change approves it.</p>
+    <p class="text-sm text-slate-500">New bank or mobile-money details only reach payroll once they are approved, never by the person who asked for the change. <a href="{{ route('settings.approvals.index') }}" class="text-teal-700 hover:underline">Who approves</a></p>
 </div>
 
 @error('bank_change')<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
@@ -36,18 +36,18 @@
                     @endif
                 </div>
                 <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2 text-xs font-semibold">
-                    @can('approve-bank-changes')
-                        @if($change->requested_by === auth()->id())
-                            <span class="text-amber-700">Another admin must approve your request</span>
-                        @else
-                            <form method="POST" action="{{ route('bank-changes.approve', $change) }}">@csrf
-                                <button class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white">Approve</button>
-                            </form>
-                            <button type="button" @click="declining = ! declining" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Decline</button>
-                        @endif
+                    @php $chain = app(\App\Services\ApprovalService::class)->pendingFor($change); @endphp
+                    @if($chain && app(\App\Services\ApprovalService::class)->canAct(auth()->user(), $chain))
+                        <form method="POST" action="{{ route('bank-changes.approve', $change) }}">@csrf
+                            <button class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white">{{ $chain->current_step < $chain->stepCount() ? 'Approve & send on' : 'Approve' }}</button>
+                        </form>
+                        <button type="button" @click="declining = ! declining" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Decline</button>
                     @else
-                        <span class="text-amber-700">An admin approves this</span>
-                    @endcan
+                        @include('partials.approval-waiting', ['chain' => $chain])
+                    @endif
+                    @if($chain && $chain->stepCount() > 1)
+                        <div class="w-full">@include('partials.approval-tracker', ['approval' => $chain->load('actions.user'), 'class' => 'justify-center lg:justify-end'])</div>
+                    @endif
                 </div>
             </div>
             <div x-show="declining" x-cloak class="border-t border-slate-100 p-4">

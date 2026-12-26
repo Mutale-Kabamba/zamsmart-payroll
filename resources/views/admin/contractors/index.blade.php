@@ -59,14 +59,19 @@
                                 <td class="px-4 py-2.5 text-right tabular-nums font-semibold">{{ number_format($payment->net, 2) }}</td>
                                 <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ ['pending' => 'bg-amber-100 text-amber-800', 'approved' => 'bg-teal-100 text-teal-700', 'paid' => 'bg-emerald-100 text-emerald-700', 'rejected' => 'bg-rose-100 text-rose-700'][$payment->status] }}">{{ \App\Models\ContractorPayment::STATUSES[$payment->status] }}</span></td>
                                 <td class="px-4 py-2.5 text-right whitespace-nowrap text-xs font-semibold">
-                                    @can('approve-payroll')
-                                        @if($payment->status === 'pending')
-                                            <form method="POST" action="{{ route('contractors.payments.decide', $payment) }}" class="inline">@csrf<input type="hidden" name="action" value="approve"><button class="text-teal-700 hover:underline">Approve</button></form>
+                                    @if($payment->status === 'pending')
+                                        @php $chain = app(\App\Services\ApprovalService::class)->pendingFor($payment); @endphp
+                                        @if($chain && app(\App\Services\ApprovalService::class)->canAct(auth()->user(), $chain))
+                                            <form method="POST" action="{{ route('contractors.payments.decide', $payment) }}" class="inline">@csrf<input type="hidden" name="action" value="approve"><button class="text-teal-700 hover:underline">{{ $chain->current_step < $chain->stepCount() ? 'Approve & send on' : 'Approve' }}</button></form>
                                             <form method="POST" action="{{ route('contractors.payments.decide', $payment) }}" class="inline ml-2">@csrf<input type="hidden" name="action" value="reject"><button class="text-slate-500 hover:underline">Decline</button></form>
-                                        @elseif($payment->status === 'approved')
-                                            <form method="POST" action="{{ route('contractors.payments.decide', $payment) }}" class="inline">@csrf<input type="hidden" name="action" value="paid"><button class="text-emerald-700 hover:underline">Mark paid</button></form>
+                                        @else
+                                            @include('partials.approval-waiting', ['chain' => $chain])
                                         @endif
-                                    @endcan
+                                    @elseif($payment->status === 'approved')
+                                        @can('approve-payroll')
+                                            <form method="POST" action="{{ route('contractors.payments.decide', $payment) }}" class="inline">@csrf<input type="hidden" name="action" value="paid"><button class="text-emerald-700 hover:underline">Mark paid</button></form>
+                                        @endcan
+                                    @endif
                                     @unless($payment->isLocked())
                                         <form method="POST" action="{{ route('contractors.payments.destroy', $payment) }}" class="inline ml-2" onsubmit="return confirm('Delete this payment?')">@csrf @method('DELETE')<button class="text-red-600 hover:underline">Delete</button></form>
                                     @endunless

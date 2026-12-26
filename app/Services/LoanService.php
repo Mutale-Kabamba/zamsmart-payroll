@@ -48,12 +48,11 @@ class LoanService
             'requested_by' => $by->id,
         ]);
 
-        // Admins approve their own requests straight away; HR and employee requests wait for an admin.
-        if ($by->can('approve-loans')) {
-            $this->approve($loan, $by);
-        } else {
-            ActivityLog::record('loans', "Requested {$loan->typeLabel()} of K".number_format($principal, 2)." for {$loan->employee->full_name}", route('loans.index'));
-        }
+        ActivityLog::record('loans', "Requested {$loan->typeLabel()} of K".number_format($principal, 2)." for {$loan->employee->full_name}", route('loans.index'));
+
+        // The employer's approval chain decides who approves. Staff approve the steps they may
+        // approve straight away (by default an admin's own request is approved at once, as before).
+        app(ApprovalService::class)->start($loan, $by, autoApprove: $by->isEmployerStaff());
 
         return $loan->fresh();
     }

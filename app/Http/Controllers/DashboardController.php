@@ -57,9 +57,13 @@ class DashboardController extends Controller
             }
         };
 
-        $add(\App\Models\LeaveRequest::where('status', 'pending')->count(), 'leave request to decide', 'leave requests to decide', route('leave.index', ['status' => 'pending']));
-        $add(\App\Models\EmployeeLoan::where('status', 'pending')->count(), 'loan or advance to approve', 'loans or advances to approve', route('loans.index'));
-        $add(\App\Models\BankDetailChange::where('status', 'pending')->count(), 'payment details change to approve', 'payment details changes to approve', route('bank-changes.index'));
+        // Only what is waiting for THIS person in the employer's approval chains.
+        $mine = rescue(fn () => app(\App\Services\ApprovalService::class)->waitingOn(auth()->user())->countBy('type'), collect(), false);
+        $add((int) $mine->get('leave', 0), 'leave request to decide', 'leave requests to decide', route('leave.index', ['status' => 'pending']));
+        $add((int) $mine->get('loan', 0), 'loan or advance to approve', 'loans or advances to approve', route('loans.index'));
+        $add((int) $mine->get('bank_change', 0), 'payment details change to approve', 'payment details changes to approve', route('bank-changes.index'));
+        $add((int) $mine->get('payroll_run', 0), 'payroll run to approve', 'payroll runs to approve', route('approvals.index'));
+        $add((int) $mine->get('contractor_payment', 0), 'contractor payment to approve', 'contractor payments to approve', route('approvals.index'));
 
         $contracts = \App\Models\ContractDocument::query();
         $add((clone $contracts)->where('status', 'declined')->where('updated_at', '>=', now()->subDays(30))->count(),

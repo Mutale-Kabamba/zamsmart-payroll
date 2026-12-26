@@ -41,21 +41,21 @@ class ContractorService
             'created_by' => $by->id,
         ]);
 
-        if ($by->can('approve-payroll') && $this->selfApprovalBlockReason($payment, $by) === null) {
-            $this->approve($payment, $by);
-        } else {
-            ActivityLog::record('payroll', "Recorded contractor payment K".number_format($gross, 2)." to {$contractor->name}", route('contractors.index'));
-        }
+        ActivityLog::record('payroll', "Recorded contractor payment K".number_format($gross, 2)." to {$contractor->name}", route('contractors.index'));
+
+        // The employer's approval chain decides who approves; steps the recorder may approve are approved now.
+        app(ApprovalService::class)->start($payment, $by, autoApprove: true);
 
         return $payment->fresh();
     }
 
-    public function approve(ContractorPayment $payment, User $by): void
+    /** $viaChain: the approval chain already checked who may approve. */
+    public function approve(ContractorPayment $payment, User $by, bool $viaChain = false): void
     {
         if ($payment->status !== 'pending') {
             throw new RuntimeException('This payment has already been dealt with.');
         }
-        if ($reason = $this->selfApprovalBlockReason($payment, $by)) {
+        if (! $viaChain && ($reason = $this->selfApprovalBlockReason($payment, $by))) {
             throw new RuntimeException($reason);
         }
 

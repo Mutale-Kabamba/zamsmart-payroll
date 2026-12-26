@@ -176,6 +176,18 @@
                         <input type="number" name="schedule_start_day" min="1" max="{{ \App\Models\WorkSchedule::MAX_CYCLE }}" value="{{ old('schedule_start_day', ($employee->schedule_offset ?? 0) + 1) }}" class="w-16 rounded border border-slate-300 px-1.5 py-1"> of the rotation</label>
                 </div>
             @endif
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Reports to <span class="font-normal text-slate-400">(line manager)</span></label>
+                <select name="reports_to_employee_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">— No line manager —</option>
+                    @foreach($managers as $manager)
+                        <option value="{{ $manager->id }}" @selected((string) old('reports_to_employee_id', $employee->reports_to_employee_id) === (string) $manager->id)>
+                            {{ $manager->full_name }}{{ $manager->job_title ? ' · '.$manager->job_title : '' }}{{ $manager->user_id ? '' : ' (no login)' }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('reports_to_employee_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            </div>
             @php $pendingBank = $employee->exists ? \App\Models\BankDetailChange::where('employee_id', $employee->id)->where('status', 'pending')->latest()->first() : null; @endphp
             @if($pendingBank)
                 <div class="md:col-span-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">

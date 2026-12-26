@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ContractorController extends Controller
 {
+    use Concerns\DecidesApprovals;
+
     public function __construct(private readonly ContractorService $service) {}
 
     public function index(Request $request): View
@@ -70,12 +72,14 @@ class ContractorController extends Controller
     {
         $action = $request->validate(['action' => ['required', 'in:approve,reject,paid']])['action'];
 
+        if ($action !== 'paid') {
+            return $this->decideApproval($payment, $action, $request->input('note'), 'payment', fn () => 'Payment updated.');
+        }
+
+        abort_unless($request->user()->can('approve-payroll'), 403);
+
         try {
-            match ($action) {
-                'approve' => $this->service->approve($payment, $request->user()),
-                'reject' => $this->service->reject($payment, $request->user()),
-                'paid' => $this->service->markPaid($payment),
-            };
+            $this->service->markPaid($payment);
         } catch (RuntimeException $e) {
             return back()->withErrors(['payment' => $e->getMessage()]);
         }

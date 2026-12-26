@@ -94,10 +94,9 @@ class LeaveService
             'status' => 'pending',
         ]);
 
-        // Staff recording leave for someone can approve it in the same step.
-        if ($by->isEmployerStaff() && ($data['approve'] ?? false)) {
-            $this->approve($request, $by);
-        }
+        // The employer's approval chain decides who approves. Staff recording leave with "approve now"
+        // approve the steps they may approve; anything further waits for the next approver.
+        app(ApprovalService::class)->start($request, $by, autoApprove: $by->isEmployerStaff() && ($data['approve'] ?? false));
 
         return $request->fresh();
     }

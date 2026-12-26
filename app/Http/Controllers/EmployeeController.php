@@ -42,6 +42,7 @@ class EmployeeController extends Controller
             'contract' => new EmployeeContract(['contract_type' => 'permanent', 'gratuity_rate' => 0]),
             'payComponents' => PayComponent::active()->get(),
             'schedules' => \App\Models\WorkSchedule::where('is_active', true)->orderBy('name')->get(),
+            'managers' => $this->managerOptions(isset($employee) && $employee->exists ? $employee : null),
         ]);
     }
 
@@ -83,6 +84,7 @@ class EmployeeController extends Controller
                 'department' => $data['department'] ?? null,
                 'job_category' => $data['job_category'],
                 ...$this->schedulePick($data),
+                'reports_to_employee_id' => $data['reports_to_employee_id'] ?? null,
                 'bank_name' => $data['bank_name'] ?? null,
                 'bank_branch' => $data['bank_branch'] ?? null,
                 'bank_sort_code' => $data['bank_sort_code'] ?? null,
@@ -125,6 +127,7 @@ class EmployeeController extends Controller
             'contract' => $employee->activeContract ?? new EmployeeContract(['contract_type' => 'permanent']),
             'payComponents' => PayComponent::active()->get(),
             'schedules' => \App\Models\WorkSchedule::where('is_active', true)->orderBy('name')->get(),
+            'managers' => $this->managerOptions(isset($employee) && $employee->exists ? $employee : null),
         ]);
     }
 
@@ -159,6 +162,7 @@ class EmployeeController extends Controller
                 'department' => $data['department'] ?? null,
                 'job_category' => $data['job_category'],
                 ...$this->schedulePick($data),
+                'reports_to_employee_id' => $this->managerPick($data, $employee),
                 'hire_date' => $data['hire_date'],
                 'status' => $data['status'],
                 'custom_fields' => $this->customFieldsInput($data),
@@ -445,6 +449,24 @@ class EmployeeController extends Controller
         return $out ?: null;
     }
 
+    /** Active employees who can be picked as a line manager (not the employee themselves). */
+    private function managerOptions(?Employee $employee)
+    {
+        return Employee::query()->where('status', 'active')->when($employee, fn ($q) => $q->whereKeyNot($employee->id))
+            ->orderBy('first_name')->orderBy('last_name')->get(['id', 'first_name', 'last_name', 'job_title', 'user_id']);
+    }
+
+    /** The chosen line manager, refusing a reporting loop (A → B → A). */
+    private function managerPick(array $data, Employee $employee): ?int
+    {
+        $manager = ($data['reports_to_employee_id'] ?? null) ? Employee::find($data['reports_to_employee_id']) : null;
+        if ($manager && $employee->wouldLoopWith($manager)) {
+            throw ValidationException::withMessages(['reports_to_employee_id' => "{$employee->first_name} can't report to {$manager->full_name}: that would make a loop."]);
+        }
+
+        return $manager?->id;
+    }
+
     /** @return array{work_schedule_id: ?int, schedule_offset: int} */
     private function schedulePick(array $data): array
     {
@@ -471,6 +493,7 @@ class EmployeeController extends Controller
             'job_category' => ['required', 'in:domestic,general,shop,skilled,management'],
             'work_schedule_id' => ['nullable', 'integer', Rule::exists('work_schedules', 'id')->where('company_profile_id', Tenant::id())],
             'schedule_start_day' => ['nullable', 'integer', 'min:1', 'max:'.\App\Models\WorkSchedule::MAX_CYCLE],
+            'reports_to_employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')->where('company_profile_id', Tenant::id())],
             'bank_name' => ['nullable', 'string', 'max:100'],
             'bank_branch' => ['nullable', 'string', 'max:100'],
             'bank_sort_code' => ['nullable', 'string', 'max:20', 'regex:/^[0-9 \-]*$/'],

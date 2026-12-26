@@ -69,7 +69,10 @@
                                     @if($req->review_note)<div class="text-[11px] text-slate-500 mt-1">{{ $req->review_note }}</div>@endif
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    @if($req->status === 'pending')
+                                    @php $chain = $req->status === 'pending' ? app(\App\Services\ApprovalService::class)->pendingFor($req) : null; @endphp
+                                    @if($req->status === 'pending' && ! ($chain && app(\App\Services\ApprovalService::class)->canAct(auth()->user(), $chain)))
+                                        <div class="text-xs">@include('partials.approval-waiting', ['chain' => $chain])</div>
+                                    @elseif($req->status === 'pending')
                                         <form method="POST" action="{{ route('leave.decide', $req) }}" class="inline">@csrf
                                             <input type="hidden" name="status" value="approved">
                                             <button type="submit" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Approve</button>

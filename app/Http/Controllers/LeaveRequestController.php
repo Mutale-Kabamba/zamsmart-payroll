@@ -17,6 +17,8 @@ use RuntimeException;
 
 class LeaveRequestController extends Controller
 {
+    use Concerns\DecidesApprovals;
+
     public function __construct(private readonly LeaveService $leave) {}
 
     public function index(Request $request): View
@@ -79,15 +81,8 @@ class LeaveRequestController extends Controller
             'review_note' => ['nullable', 'string', 'max:400'],
         ]);
 
-        try {
-            $data['status'] === 'approved'
-                ? $this->leave->approve($leaveRequest, $request->user(), $data['review_note'] ?? null)
-                : $this->leave->reject($leaveRequest, $request->user(), $data['review_note'] ?? null);
-        } catch (RuntimeException $e) {
-            return back()->withErrors(['leave' => $e->getMessage()]);
-        }
-
-        return back()->with('success', "Leave request {$data['status']}.");
+        return $this->decideApproval($leaveRequest, $data['status'] === 'approved' ? 'approve' : 'reject', $data['review_note'] ?? null, 'leave',
+            fn (bool $approved) => $approved ? 'Leave request approved.' : 'Leave request rejected.');
     }
 
     public function cancel(Request $request, LeaveRequest $leaveRequest): RedirectResponse
