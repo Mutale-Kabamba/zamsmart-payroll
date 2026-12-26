@@ -55,5 +55,6 @@
             </tr>
         </tbody>
     </table>
+    @include('pdf._brand-footer', ['company' => $company ?? null])
 </body>
 </html>

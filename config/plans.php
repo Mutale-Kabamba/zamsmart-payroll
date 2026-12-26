@@ -238,5 +238,6 @@ return [
         'qr_verify_payslips' => ['title' => 'QR Payslip Verification', 'min_plan' => 'Growth'],
         'advanced_exports' => ['title' => 'Advanced Excel Reports (.xlsx)', 'min_plan' => 'Growth'],
         'custom_email_sender' => ['title' => 'Own email server & sender address', 'min_plan' => 'Enterprise'],
+        'custom_branding' => ['title' => 'Custom Branding (Colors, 8 Email Templates & PDF Footer)', 'min_plan' => 'Enterprise'],
     ],
 ];

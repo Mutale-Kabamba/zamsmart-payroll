@@ -40,6 +40,7 @@ class CompanyProfile extends Model
             'custom_employee_fields' => 'array',
             'onboarding_completed_at' => 'datetime',
             'template_locked_at' => 'datetime',
+            'brand_hide_zamsmart_footer' => 'boolean',
             'pay_day' => 'integer',
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',

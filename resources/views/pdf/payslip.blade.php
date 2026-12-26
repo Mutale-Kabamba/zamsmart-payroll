@@ -221,5 +221,6 @@
     <div class="footer">
         Generated in compliance with the Employment Code Act No. 3 of 2019 (Laws of Zambia). Rule Set: {{ $run->statutoryRuleVersion->name }}.
     </div>
+    @include('pdf._brand-footer', ['company' => $company ?? null])
 </body>
 </html>

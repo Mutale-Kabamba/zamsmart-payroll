@@ -1,0 +1,113 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CompanyProfile;
+use App\Models\CompanySubscription;
+use App\Models\User;
+use App\Support\CompanyBrand;
+use App\Support\Tenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CustomBrandingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeCompanyWithPlan(string $planSlug): array
+    {
+        $company = CompanyProfile::create([
+            'name' => ucfirst($planSlug).' Corp',
+            'status' => CompanyProfile::STATUS_APPROVED,
+            'pay_day' => 28,
+            'wcfcb_rate' => 0.015,
+            'sdl_applicable' => true,
+        ]);
+
+        CompanySubscription::create([
+            'company_profile_id' => $company->id,
+            'plan_slug' => $planSlug,
+            'billing_cycle' => 'monthly',
+            'status' => 'active',
+        ]);
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => $planSlug.'@brand.test',
+            'password' => bcrypt('password'),
+            'role' => User::ROLE_ADMIN,
+            'company_profile_id' => $company->id,
+        ]);
+        $admin->forceFill(['email_verified_at' => now()])->save();
+
+        return [$company->fresh('subscription'), $admin];
+    }
+
+    public function test_growth_plan_is_locked_to_zamsmart_branding_and_footer_strip(): void
+    {
+        [$company, $admin] = $this->makeCompanyWithPlan('growth');
+        Tenant::set($company);
+
+        $this->assertFalse(CompanyBrand::isAllowed($company));
+        $brand = CompanyBrand::for($company);
+        $this->assertTrue($brand['show_zamsmart_footer']);
+        $this->assertEquals('Payroll made easy, compliant & smart.', $brand['slogan']);
+        $this->assertEquals('#05214f', $brand['primary']);
+
+        // Cannot save custom branding on Growth plan
+        $this->actingAs($admin)
+            ->post(route('settings.branding.update'), [
+                'brand_primary_color' => '#112233',
+                'brand_accent_color' => '#ff6600',
+                'brand_email_template' => 'bold_banner',
+            ])
+            ->assertSessionHasErrors('branding');
+
+        // PDF footer shows ZamSmart dark-blue strip + slogan
+        $footerHtml = view('pdf._brand-footer', ['company' => $company])->render();
+        $this->assertStringContainsString('#05214f', $footerHtml);
+        $this->assertStringContainsString('Payroll made easy, compliant &amp; smart.', $footerHtml);
+    }
+
+    public function test_enterprise_plan_can_customize_colors_email_template_and_footer(): void
+    {
+        [$company, $admin] = $this->makeCompanyWithPlan('enterprise');
+        Tenant::set($company);
+
+        $this->assertTrue(CompanyBrand::isAllowed($company));
+
+        $this->actingAs($admin)
+            ->get(route('settings.branding.index'))
+            ->assertOk()
+            ->assertSee('Email Template Style', false);
+
+        $this->actingAs($admin)
+            ->post(route('settings.branding.update'), [
+                'brand_primary_color' => '#1e293b',
+                'brand_accent_color' => '#10b981',
+                'brand_email_template' => 'bold_banner',
+                'brand_footer_text' => 'Confidential — Enterprise Corp',
+                'brand_hide_zamsmart_footer' => '1',
+            ])
+            ->assertRedirect();
+
+        $company = $company->fresh('subscription');
+        $brand = CompanyBrand::for($company);
+        $this->assertEquals('#1e293b', $brand['primary']);
+        $this->assertEquals('#10b981', $brand['accent']);
+        $this->assertEquals('bold_banner', $brand['email_template']);
+        $this->assertFalse($brand['show_zamsmart_footer']);
+
+        // Custom PDF footer replaces ZamSmart strip
+        $footerHtml = view('pdf._brand-footer', ['company' => $company])->render();
+        $this->assertStringContainsString('Confidential — Enterprise Corp', $footerHtml);
+        $this->assertStringNotContainsString('Payroll made easy, compliant &amp; smart.', $footerHtml);
+
+        // All 8 email templates preview cleanly
+        foreach (array_keys(CompanyBrand::EMAIL_TEMPLATES) as $tpl) {
+            $this->actingAs($admin)
+                ->get(route('settings.branding.email-preview', $tpl))
+                ->assertOk();
+        }
+    }
+}

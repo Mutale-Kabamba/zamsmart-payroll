@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Support\CompanyBrand;
+use App\Support\Tenant;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class BrandingController extends Controller
+{
+    public function index(): View
+    {
+        $company = Tenant::company();
+        $brand = CompanyBrand::for($company);
+        $templates = CompanyBrand::EMAIL_TEMPLATES;
+        $zamLogo = CompanyBrand::zamLogoDataUri();
+
+        return view('admin.settings.branding', compact('company', 'brand', 'templates', 'zamLogo'));
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $company = Tenant::company();
+
+        if (! CompanyBrand::isAllowed($company)) {
+            return back()->withErrors(['branding' => 'Custom Branding is available only on Enterprise and Custom / Bureau plans.']);
+        }
+
+        $data = $request->validate([
+            'brand_primary_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'brand_accent_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'brand_email_template' => ['required', Rule::in(array_keys(CompanyBrand::EMAIL_TEMPLATES))],
+            'brand_footer_text' => ['nullable', 'string', 'max:255'],
+            'brand_hide_zamsmart_footer' => ['nullable', 'boolean'],
+            'brand_logo' => ['nullable', 'image', 'max:2048'],
+            'remove_logo' => ['nullable', 'boolean'],
+        ]);
+
+        $logoPath = $company->brand_logo_path;
+        if ($request->boolean('remove_logo') && $logoPath) {
+            Storage::disk()->delete($logoPath);
+            $logoPath = null;
+        }
+        if ($request->hasFile('brand_logo')) {
+            if ($logoPath) {
+                Storage::disk()->delete($logoPath);
+            }
+            $logoPath = $request->file('brand_logo')->store($company->storagePath('branding'));
+        }
+
+        $company->update([
+            'brand_primary_color' => strtolower($data['brand_primary_color']),
+            'brand_accent_color' => strtolower($data['brand_accent_color']),
+            'brand_email_template' => $data['brand_email_template'],
+            'brand_footer_text' => $data['brand_footer_text'] ?? null,
+            'brand_hide_zamsmart_footer' => $request->boolean('brand_hide_zamsmart_footer'),
+            'brand_logo_path' => $logoPath,
+        ]);
+
+        ActivityLog::record('settings', 'Updated custom company branding', route('settings.branding.index'));
+
+        return back()->with('success', 'Custom branding saved across your workspace, PDFs, and email templates.');
+    }
+
+    public function previewEmail(Request $request, string $template): Response
+    {
+        abort_unless(array_key_exists($template, CompanyBrand::EMAIL_TEMPLATES), 404);
+
+        $company = Tenant::company();
+        $brand = CompanyBrand::for($company);
+        if ($brand['allowed']) {
+            if ($request->filled('primary')) {
+                $brand['primary'] = CompanyBrand::safeHex($request->query('primary'), $brand['primary']);
+            }
+            if ($request->filled('accent')) {
+                $brand['accent'] = CompanyBrand::safeHex($request->query('accent'), $brand['accent']);
+            }
+        }
+
+        $html = view('emails.layouts.branded', [
+            'company' => $company,
+            'brand' => $brand,
+            'template' => $template,
+            'heading' => 'Your December 2026 Payslip is Ready',
+        ])->render();
+
+        return response($html, 200, ['Content-Type' => 'text/html']);
+    }
+
+    public function logo(): Response
+    {
+        $company = Tenant::company();
+        abort_unless($company && $company->brand_logo_path && Storage::disk()->exists($company->brand_logo_path), 404);
+
+        return response(Storage::disk()->get($company->brand_logo_path), 200, [
+            'Content-Type' => Storage::disk()->mimeType($company->brand_logo_path) ?: 'image/png',
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
+}

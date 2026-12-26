@@ -17,14 +17,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    @php
+        $__layoutBrand = \App\Support\CompanyBrand::for(auth()->user()?->company);
+    @endphp
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: { sans: ['"Titillium Web"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
                     colors: {
-                        navy: { DEFAULT: '#05214f', 700: '#0a3d8f', 800: '#082f70', 900: '#05214f', 950: '#031634' },
-                        accent: { DEFAULT: '#4aa8ff', light: '#7cc0ff' },
+                        navy: { DEFAULT: '{{ $__layoutBrand['primary'] }}', 700: '{{ $__layoutBrand['primary'] }}', 800: '{{ $__layoutBrand['primary'] }}', 900: '{{ $__layoutBrand['primary'] }}', 950: '{{ $__layoutBrand['primary'] }}' },
+                        accent: { DEFAULT: '{{ $__layoutBrand['accent'] }}', light: '{{ $__layoutBrand['accent'] }}' },
                         teal: {
                             50: '#eff7ff',
                             100: '#dbeeff',
@@ -171,6 +174,7 @@
                     ['route' => 'settings.working-hours.index', 'pattern' => 'settings.working-hours.*', 'label' => 'Working Hours & Shifts'],
                     ['route' => 'settings.approvals.index', 'pattern' => 'settings.approvals.*', 'label' => 'Approval Chains'],
                     ...($user->can('manage-team') ? [['route' => 'settings.team.index', 'pattern' => 'settings.team.*', 'label' => 'Team & Access']] : []),
+                    ...($user->can('manage-settings') ? [['route' => 'settings.branding.index', 'pattern' => 'settings.branding.*', 'label' => 'Branding']] : []),
                     ...($user->can('manage-settings') ? [['route' => 'settings.billing.index', 'pattern' => 'settings.billing.*', 'label' => 'Plan & Billing']] : []),
                 ],
             ],

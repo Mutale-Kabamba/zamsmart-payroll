@@ -138,5 +138,6 @@
         <td><div class="sig-line"><strong>Approved by:</strong> {{ $run->approver ? $run->approver->name.' ('.$run->approved_at?->format('d M Y').')' : '_________________________' }}</div></td>
     </tr>
 </table>
+@include('pdf._brand-footer', ['company' => $company ?? null])
 </body>
 </html>

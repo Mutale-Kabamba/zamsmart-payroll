@@ -426,6 +426,12 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/settings/statutory', [SettingsController::class, 'statutory'])->name('settings.statutory');
         Route::get('/settings/components', [SettingsController::class, 'components'])->name('settings.components.index');
         Route::get('/settings/document-requirements', [SettingsController::class, 'documentRequirements'])->name('settings.document-requirements.index');
+        Route::middleware('can:manage-settings')->prefix('settings/branding')->name('settings.branding.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\BrandingController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\BrandingController::class, 'update'])->name('update');
+            Route::get('/logo', [\App\Http\Controllers\BrandingController::class, 'logo'])->name('logo');
+            Route::get('/email-preview/{template}', [\App\Http\Controllers\BrandingController::class, 'previewEmail'])->name('email-preview');
+        });
         Route::middleware('can:manage-settings')->prefix('settings/benefits')->name('settings.benefits.')->group(function () {
             Route::get('/', [BenefitSchemeController::class, 'index'])->name('index');
             Route::post('/', [BenefitSchemeController::class, 'store'])->name('store');
