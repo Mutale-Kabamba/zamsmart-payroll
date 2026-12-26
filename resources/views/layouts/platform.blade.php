@@ -108,11 +108,12 @@
                     [
                         'label' => 'Platform',
                         'icon' => 'employers',
-                        'patterns' => ['platform.employers.*', 'platform.billing.*', 'platform.email.*', 'platform.activity'],
+                        'patterns' => ['platform.employers.*', 'platform.billing.*', 'platform.email.*', 'platform.erp.*', 'platform.activity'],
                         'items' => [
                             ['Employers', 'platform.employers.index', 'platform.employers.*', $badges['employers']],
                             ['Billing & Invoices', 'platform.billing.index', 'platform.billing.*', 0],
                             ['Email & Delivery', 'platform.email.index', 'platform.email.*', 0],
+                            ['ERP Connectors', 'platform.erp.index', 'platform.erp.*', 0],
                             ['Activity Log', 'platform.activity', 'platform.activity', 0],
                         ],
                     ],

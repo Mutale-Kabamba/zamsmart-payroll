@@ -193,6 +193,16 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
     Route::post('/email/test', [\App\Http\Controllers\Platform\EmailDeliveryController::class, 'sendTest'])->name('email.test')->middleware('throttle:10,1');
     Route::get('/email/preview/{template}', [EmailPreviewController::class, 'show'])->name('email.preview');
 
+    Route::prefix('erp-connectors')->name('erp.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Platform\ErpConnectorController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\Platform\ErpConnectorController::class, 'store'])->name('store');
+        Route::patch('/{erpConnector}/mappings', [\App\Http\Controllers\Platform\ErpConnectorController::class, 'updateMappings'])->name('mappings');
+        Route::patch('/{erpConnector}/toggle', [\App\Http\Controllers\Platform\ErpConnectorController::class, 'toggle'])->name('toggle');
+        Route::get('/{erpConnector}/export/{format?}', [\App\Http\Controllers\Platform\ErpConnectorController::class, 'exportSample'])->name('export');
+        Route::post('/{erpConnector}/test-webhook', [\App\Http\Controllers\Platform\ErpConnectorController::class, 'testWebhook'])->name('test-webhook');
+        Route::delete('/{erpConnector}', [\App\Http\Controllers\Platform\ErpConnectorController::class, 'destroy'])->name('destroy');
+    });
+
     Route::prefix('billing')->name('billing.')->group(function () {
         Route::get('/', [PlatformBillingController::class, 'index'])->name('index');
         Route::post('/invoices/{invoice}/approve', [PlatformBillingController::class, 'approveInvoice'])->name('invoices.approve');
