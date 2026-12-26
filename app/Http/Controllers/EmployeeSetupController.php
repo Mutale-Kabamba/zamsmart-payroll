@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\DocumentRequirement;
 use App\Services\EmployeeImportService;
+use App\Services\SmartTemplateBuilderService;
 use App\Support\EmployeeFieldSetup;
 use App\Support\Tenant;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,10 @@ class EmployeeSetupController extends Controller
         $company = Tenant::company();
         abort_unless($company, 403);
 
+        if ($company->template_locked_at) {
+            return back()->withErrors(['template' => 'This template is locked. Ask an Employer Admin to unlock it before making changes.']);
+        }
+
         $presetKey = (string) $request->input('preset');
         $presets = EmployeeFieldSetup::presets();
         abort_unless(isset($presets[$presetKey]), 404);
@@ -76,6 +81,10 @@ class EmployeeSetupController extends Controller
     {
         $company = Tenant::company();
         abort_unless($company, 403);
+
+        if ($company->template_locked_at) {
+            return back()->withErrors(['template' => 'This template is locked. Ask an Employer Admin to unlock it before making changes.']);
+        }
 
         $rawFields = (array) $request->input('fields', []);
         $config = [];
@@ -122,5 +131,71 @@ class EmployeeSetupController extends Controller
         ActivityLog::record('settings', 'Updated employee data fields & Excel import template', route('settings.onboarding.index'));
 
         return back()->with('success', 'Employee fields saved! Your custom Excel import template is ready to download.');
+    }
+
+    /** Upload an existing Excel/CSV file to inspect its columns and detect missing mandatory/statutory fields. */
+    public function analyzeTemplate(Request $request, SmartTemplateBuilderService $builder): View|RedirectResponse
+    {
+        $company = Tenant::company();
+        abort_unless($company, 403);
+
+        if ($company->template_locked_at) {
+            return back()->withErrors(['template' => 'This template is locked. Ask an Employer Admin to unlock it before replacing it.']);
+        }
+
+        $request->validate([
+            'template_file' => ['required', 'file', 'max:5120', 'mimes:xlsx,csv,txt'],
+        ], [
+            'template_file.mimes' => 'Upload an Excel (.xlsx) or CSV file.',
+        ]);
+
+        try {
+            $analysis = $builder->analyzeFile($request->file('template_file'));
+        } catch (\Throwable $e) {
+            return back()->withErrors(['template_file' => $e->getMessage()]);
+        }
+
+        return view('admin.settings.template-review', [
+            'company' => $company,
+            'analysis' => $analysis,
+        ]);
+    }
+
+    /** Confirm detected columns + ticked missing mandatory/statutory fields, build and lock the template. */
+    public function buildTemplate(Request $request, SmartTemplateBuilderService $builder): RedirectResponse
+    {
+        $company = Tenant::company();
+        abort_unless($company, 403);
+
+        if ($company->template_locked_at) {
+            return back()->withErrors(['template' => 'This template is locked. Ask an Employer Admin to unlock it before replacing it.']);
+        }
+
+        $matchedInput = (array) $request->input('matched', []);
+        $customInput = (array) $request->input('custom', []);
+        $addStatutory = array_values(array_intersect(
+            (array) $request->input('add_statutory', []),
+            SmartTemplateBuilderService::RECOMMENDED_STATUTORY,
+        ));
+
+        $builder->buildAndLock($company, $matchedInput, $customInput, $addStatutory, lock: true);
+
+        ActivityLog::record('settings', 'Built and locked custom employee Excel template from uploaded spreadsheet', route('settings.onboarding.index', ['tab' => 'template']));
+
+        return redirect()
+            ->route('settings.onboarding.index', ['tab' => 'template'])
+            ->with('success', 'Your custom Excel template has been built and locked in! Download it below or start importing employees.');
+    }
+
+    /** Admin-only unlock so the template can be revised later. */
+    public function unlockTemplate(): RedirectResponse
+    {
+        $company = Tenant::company();
+        abort_unless($company, 403);
+
+        $company->update(['template_locked_at' => null]);
+        ActivityLog::record('settings', 'Unlocked employee Excel template for editing', route('settings.onboarding.index', ['tab' => 'template']));
+
+        return back()->with('success', 'Template unlocked. You can now edit fields or upload a new spreadsheet.');
     }
 }

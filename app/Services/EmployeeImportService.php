@@ -54,7 +54,7 @@ class EmployeeImportService
         'bank_branch' => ['label' => 'Branch', 'synonyms' => ['branch', 'bank branch', 'branch name', 'sort code'], 'example' => 'Cairo Road'],
         'bank_account_no' => ['label' => 'Account / mobile no', 'synonyms' => ['account', 'account no', 'account number', 'bank account', 'acc no', 'mobile money number'], 'example' => '0123456789012'],
         'contract_type' => ['label' => 'Contract type', 'synonyms' => ['contract type', 'contract', 'employment type', 'terms'], 'example' => 'permanent'],
-        'basic_salary' => ['label' => 'Basic salary', 'required' => true, 'synonyms' => ['basic salary', 'basic', 'basic pay', 'salary', 'monthly salary', 'gross basic'], 'example' => '8500'],
+        'basic_salary' => ['label' => 'Basic salary', 'required' => true, 'synonyms' => ['basic salary', 'basic', 'basic pay', 'monthly salary', 'base salary', 'gross basic'], 'example' => '8500'],
         'housing_allowance' => ['label' => 'Housing allowance', 'synonyms' => ['housing', 'housing allowance', 'rent allowance'], 'example' => '2000'],
         'transport_allowance' => ['label' => 'Transport allowance', 'synonyms' => ['transport', 'transport allowance', 'travel allowance'], 'example' => '600'],
         'contract_end_date' => ['label' => 'Contract end date', 'synonyms' => ['contract end', 'end date', 'contract end date', 'expiry date'], 'example' => ''],

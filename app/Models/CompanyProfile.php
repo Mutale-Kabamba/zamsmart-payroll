@@ -39,6 +39,7 @@ class CompanyProfile extends Model
             'employee_fields_config' => 'array',
             'custom_employee_fields' => 'array',
             'onboarding_completed_at' => 'datetime',
+            'template_locked_at' => 'datetime',
             'pay_day' => 'integer',
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',

@@ -25,6 +25,24 @@
     </div>
 </div>
 
+{{-- Lock Banner --}}
+@if($company->template_locked_at)
+    <div class="mb-5 rounded-xl border border-slate-300 bg-slate-100 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs text-slate-700">
+            <strong class="text-slate-900">Template Locked</strong> on {{ $company->template_locked_at->format('d M Y, H:i') }}. HR and Accountants can download and import from it; only an Employer Admin can unlock it to edit columns.
+        </div>
+        @can('manage-settings')
+            <form method="POST" action="{{ route('settings.onboarding.unlock-template') }}">
+                @csrf
+                <button class="px-3 py-1.5 rounded-lg border border-slate-400 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800">Unlock Template</button>
+            </form>
+        @endcan
+    </div>
+@endif
+
+@error('template')<div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ $message }}</div>@enderror
+@error('template_file')<div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ $message }}</div>@enderror
+
 {{-- 3-Tab Navigation --}}
 <div class="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3" role="tablist" aria-label="Data and template sections">
     @foreach([
@@ -149,6 +167,18 @@
 
 {{-- ==================== TAB 2: EXCEL IMPORT TEMPLATE ==================== --}}
 @if($tab === 'template')
+    @unless($company->template_locked_at)
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-5 mb-6">
+            <h2 class="text-sm font-bold text-navy-900">Smart Template Builder — Upload Your Own Excel / CSV</h2>
+            <p class="text-xs text-slate-600 mt-0.5 mb-3">Already have a staff spreadsheet? Upload it here. We'll read your column headers, keep your custom columns, prompt you with tick-boxes for any missing mandatory or statutory fields (NRC, TPIN, NAPSA, NHIMA), and lock in your tailored template.</p>
+            <form method="POST" action="{{ route('settings.onboarding.analyze-template') }}" enctype="multipart/form-data" class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                @csrf
+                <input type="file" name="template_file" accept=".xlsx,.csv,.txt" required class="flex-1 rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs">
+                <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold shrink-0">Scan &amp; Build Template →</button>
+            </form>
+        </div>
+    @endunless
+
     <div class="grid sm:grid-cols-3 gap-4 mb-6">
         <div class="bg-white rounded-xl border border-slate-200 p-4">
             <p class="text-xs uppercase font-semibold text-slate-400">Total Columns</p>

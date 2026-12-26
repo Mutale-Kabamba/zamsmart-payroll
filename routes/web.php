@@ -368,6 +368,9 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::get('/', [EmployeeSetupController::class, 'index'])->name('index');
             Route::post('/preset', [EmployeeSetupController::class, 'applyPreset'])->name('preset');
             Route::patch('/fields', [EmployeeSetupController::class, 'updateFields'])->name('fields');
+            Route::post('/analyze-template', [EmployeeSetupController::class, 'analyzeTemplate'])->name('analyze-template');
+            Route::post('/build-template', [EmployeeSetupController::class, 'buildTemplate'])->name('build-template');
+            Route::post('/unlock-template', [EmployeeSetupController::class, 'unlockTemplate'])->middleware('can:manage-settings')->name('unlock-template');
         });
         Route::middleware('can:manage-people')->get('/settings/employee-setup', fn () => redirect()->route('settings.onboarding.index'))->name('settings.employee-setup');
         Route::middleware('can:manage-settings')->prefix('settings/billing')->name('settings.billing.')->group(function () {
