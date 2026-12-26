@@ -145,4 +145,35 @@ class SmartTemplateBuilderTest extends TestCase
             ->assertSee('Add NAPSA SSN')
             ->assertSee('Add NHIMA No');
     }
+
+    public function test_bulk_import_review_renders_cleanly_with_custom_template_missing_default_columns(): void
+    {
+        // Build a minimal template without job_title or payment_method.
+        $this->actingAs($this->admin)
+            ->post(route('settings.onboarding.build-template'), [
+                'matched' => [
+                    'first_name' => ['enabled' => '1', 'required' => '1', 'label' => 'First name'],
+                    'last_name' => ['enabled' => '1', 'required' => '1', 'label' => 'Last name'],
+                    'basic_salary' => ['enabled' => '1', 'required' => '1', 'label' => 'Basic salary'],
+                    'staff_no' => ['enabled' => '1', 'required' => '1', 'label' => 'TS Number'],
+                ],
+                'custom' => [
+                    ['include' => '1', 'key' => 'school_code', 'label' => 'School Code', 'example' => 'SC-01'],
+                ],
+            ])
+            ->assertRedirect();
+
+        $csv = "First name,Last name,TS Number,Basic salary,School Code\nChileshe,Banda,TS-1,8500,SC-01\n";
+        $file = UploadedFile::fake()->createWithContent('import.csv', $csv);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('employees.import.store'), ['file' => $file]);
+        $response->assertRedirect();
+
+        $this->actingAs($this->admin)
+            ->get($response->headers->get('Location'))
+            ->assertOk()
+            ->assertSee('TS Number')
+            ->assertSee('School Code');
+    }
 }

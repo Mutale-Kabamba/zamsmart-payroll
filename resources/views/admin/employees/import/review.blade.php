@@ -5,7 +5,16 @@
     $rows = collect($report['rows']);
     $withProblems = $rows->filter(fn ($r) => $r['errors'] !== []);
     $total = $rows->count();
-    $previewCols = ['staff_no', 'first_name', 'last_name', 'nrc_number', 'tpin', 'job_title', 'basic_salary', 'payment_method'];
+    $preferredCols = ['staff_no', 'first_name', 'last_name', 'nrc_number', 'tpin', 'job_title', 'basic_salary', 'payment_method'];
+    $previewCols = collect($preferredCols)->filter(fn ($c) => isset($fields[$c]))->values()->all();
+    foreach (array_keys($fields) as $k) {
+        if (count($previewCols) >= 8) {
+            break;
+        }
+        if (! in_array($k, $previewCols, true)) {
+            $previewCols[] = $k;
+        }
+    }
 @endphp
 
 @section('content')
@@ -89,7 +98,7 @@
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
                     <th class="px-4 py-2">Line</th>
-                    @foreach($previewCols as $col)<th class="px-4 py-2 whitespace-nowrap">{{ $fields[$col]['label'] }}</th>@endforeach
+                    @foreach($previewCols as $col)<th class="px-4 py-2 whitespace-nowrap">{{ $fields[$col]['label'] ?? ucfirst(str_replace('_', ' ', $col)) }}</th>@endforeach
                     <th class="px-4 py-2">Status</th>
                 </tr>
             </thead>
@@ -101,7 +110,7 @@
                         @foreach($previewCols as $col)
                             <td class="px-4 py-2 whitespace-nowrap">
                                 @if($col === 'basic_salary')
-                                    {{ number_format((float) $row['data'][$col], 2) }}
+                                    {{ number_format((float) ($row['data'][$col] ?? 0), 2) }}
                                 @elseif($col === 'staff_no' && empty($row['data'][$col]))
                                     <span class="text-slate-400 italic">auto</span>
                                 @else
