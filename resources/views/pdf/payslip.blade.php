@@ -6,20 +6,20 @@
     <style>
         @page { size: A5 landscape; margin: 7mm 9mm 10mm; }
         body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 7px; line-height: 1.2; color: #1e293b; margin: 0; padding: 0; }
-        .header { border-bottom: 1.5px solid #0f766e; padding-bottom: 5px; margin-bottom: 6px; }
+        .header { border-bottom: 1.5px solid #4aa8ff; padding-bottom: 5px; margin-bottom: 6px; }
         .header table { width: 100%; }
-        .company-name { font-size: 13px; font-weight: bold; color: #0f766e; margin: 0; }
+        .company-name { font-size: 13px; font-weight: bold; color: #05214f; margin: 0; }
         .doc-title { font-size: 11.5px; font-weight: bold; text-align: right; color: #0f172a; }
         .muted { color: #64748b; font-size: 7px; }
         .grid { width: 100%; border-collapse: collapse; margin-bottom: 5px; }
         .grid td, .grid th { padding: 2px 5px; border: 1px solid #e2e8f0; vertical-align: top; }
         .grid th { background: #f8fafc; text-align: left; font-weight: bold; color: #334155; }
         .num { text-align: right; font-variant-numeric: tabular-nums; }
-        .net-box { background: #f0fdfa; border: 1.5px solid #0f766e; padding: 3px 8px; margin: 5px 0 3px; }
-        .net-label { font-size: 8.5px; color: #0f766e; font-weight: bold; }
+        .net-box { background: #eff7ff; border: 1.5px solid #05214f; padding: 3px 8px; margin: 5px 0 3px; }
+        .net-label { font-size: 8.5px; color: #05214f; font-weight: bold; }
         .net-box td { padding: 0; }
-        .net-value { font-size: 11.5px; color: #0f766e; font-weight: bold; text-align: right; }
-        .section-title { font-size: 7px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4px; color: #0f766e; margin: 5px 0 2px; }
+        .net-value { font-size: 11.5px; color: #05214f; font-weight: bold; text-align: right; }
+        .section-title { font-size: 7px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4px; color: #05214f; margin: 5px 0 2px; }
         .details { width: 100%; border-collapse: collapse; margin-bottom: 5px; }
         .details td { padding: 0.5px 3px; vertical-align: top; }
         .d-label { width: 11%; color: #64748b; }

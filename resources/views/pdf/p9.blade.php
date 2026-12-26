@@ -5,7 +5,7 @@
     <title>P9 Tax Summary {{ $year }} — {{ $employee->staff_no }}</title>
     <style>
         body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1e293b; }
-        h1 { color: #0f766e; font-size: 16px; margin-bottom: 4px; }
+        h1 { color: #05214f; font-size: 16px; margin-bottom: 4px; }
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
         th, td { border: 1px solid #cbd5e1; padding: 6px; }
         th { background: #f1f5f9; text-align: left; }
@@ -43,7 +43,7 @@
                     <td class="num">{{ number_format($item->net_pay, 2) }}</td>
                 </tr>
             @endforeach
-            <tr style="font-weight: bold; background: #f0fdfa;">
+            <tr style="font-weight: bold; background: #eff7ff;">
                 <td>TOTAL ({{ $year }})</td>
                 <td class="num">{{ number_format($items->sum('basic_salary'), 2) }}</td>
                 <td class="num">{{ number_format($items->sum('gross_pay'), 2) }}</td>

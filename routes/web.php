@@ -280,6 +280,9 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/payroll/{payrollRun}/email-status', [PayrollRunController::class, 'emailStatus'])->name('payroll.email-status');
         Route::get('/payroll-items/{payrollItem}/whatsapp', [PayrollRunController::class, 'openWhatsApp'])->name('payroll.items.whatsapp');
         Route::get('/payroll/{payrollRun}/export/{type}', [PayrollRunController::class, 'export'])->name('payroll.export');
+        Route::get('/payroll/{payrollRun}/wage-bill', [PayrollRunController::class, 'wageBill'])->name('payroll.wage-bill');
+        Route::get('/payroll/{payrollRun}/wage-bill/pdf', [PayrollRunController::class, 'wageBillPdf'])->name('payroll.wage-bill.pdf');
+        Route::get('/payroll/{payrollRun}/wage-bill/export', [PayrollRunController::class, 'wageBillExport'])->name('payroll.wage-bill.export');
         Route::post('/payroll/{payrollRun}/exchange-rate', [PayrollRunController::class, 'exchangeRate'])->middleware('can:prepare-payroll')->name('payroll.exchange-rate');
         Route::get('/payroll/{payrollRun}/payouts/{layout}', [PayrollRunController::class, 'payouts'])->middleware('can:export-payroll')->name('payroll.payouts');
 

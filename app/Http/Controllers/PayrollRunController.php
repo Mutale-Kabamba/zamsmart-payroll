@@ -556,4 +556,126 @@ class PayrollRunController extends Controller
 
         return app(\App\Services\Payroll\PaymentFileService::class)->download($payrollRun, $layout, $request->query('format') === 'xlsx' ? 'xlsx' : 'csv');
     }
+
+    /** Full in-app Wage Bill preview (Draft, Approved, or Paid). */
+    public function wageBill(PayrollRun $payrollRun): View
+    {
+        return view('admin.payroll.wage-bill', $this->buildWageBillData($payrollRun));
+    }
+
+    /** Downloadable A4 Landscape PDF Wage Bill report. */
+    public function wageBillPdf(PayrollRun $payrollRun)
+    {
+        $data = $this->buildWageBillData($payrollRun);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.wage-bill', $data)
+            ->setPaper('a4', 'landscape');
+
+        $suffix = $payrollRun->isLocked() ? '' : '-DRAFT';
+        $filename = "Wage-Bill-{$payrollRun->period}{$suffix}.pdf";
+
+        return $pdf->download($filename);
+    }
+
+    /** Downloadable Excel (.xlsx) or CSV Wage Bill report. */
+    public function wageBillExport(Request $request, PayrollRun $payrollRun): StreamedResponse
+    {
+        $data = $this->buildWageBillData($payrollRun);
+        $format = $request->query('format') === 'csv' ? 'csv' : 'xlsx';
+        $suffix = $payrollRun->isLocked() ? '' : '-DRAFT';
+        $filename = "Wage-Bill-{$payrollRun->period}{$suffix}.{$format}";
+
+        $columns = [
+            'Staff No', 'Full Name', 'NRC', 'TPIN', 'Bank / MoMo',
+            'Basic Salary', 'Housing', 'Transport', 'Overtime', 'Other Earnings', 'Gross Pay',
+            'PAYE', 'NAPSA (Emp)', 'NHIMA (Emp)', 'Voluntary / Loans / Benefits', 'Total Deductions', 'Net Pay',
+            'NAPSA (Er)', 'NHIMA (Er)', 'SDL', 'WCFCB', 'Extra Benefit (Er)', 'Gratuity Accrual', 'Total Employer Cost',
+        ];
+
+        $rows = [];
+        foreach ($data['rows'] as $r) {
+            $rows[] = [
+                $r['staff_no'], $r['full_name'], $r['nrc'], $r['tpin'], $r['bank'],
+                $r['basic'], $r['housing'], $r['transport'], $r['overtime'], $r['other_earnings'], $r['gross'],
+                $r['paye'], $r['napsa_emp'], $r['nhima_emp'], $r['voluntary'], $r['total_deductions'], $r['net'],
+                $r['napsa_er'], $r['nhima_er'], $r['sdl'], $r['wcfcb'], $r['benefit_er'], $r['gratuity'], $r['employer_cost'],
+            ];
+        }
+
+        $t = $data['totals'];
+        $rows[] = [
+            '', 'TOTAL ('.$t['headcount'].' staff)', '', '', '',
+            $t['basic'], $t['housing'], $t['transport'], $t['overtime'], $t['other_earnings'], $t['gross'],
+            $t['paye'], $t['napsa_emp'], $t['nhima_emp'], $t['voluntary'], $t['total_deductions'], $t['net'],
+            $t['napsa_er'], $t['nhima_er'], $t['sdl'], $t['wcfcb'], $t['benefit_er'], $t['gratuity'], $t['employer_cost'],
+        ];
+
+        return $this->exportService->streamTable($filename, $columns, $rows, $format);
+    }
+
+    /** @return array{run: PayrollRun, company: mixed, rows: array<int, array<string, mixed>>, totals: array<string, mixed>} */
+    private function buildWageBillData(PayrollRun $payrollRun): array
+    {
+        $payrollRun->load([
+            'company',
+            'statutoryRuleVersion',
+            'creator',
+            'approver',
+            'items.employee',
+            'items.benefits',
+        ]);
+
+        $rows = [];
+        $totals = [
+            'headcount' => 0,
+            'basic' => 0.0, 'housing' => 0.0, 'transport' => 0.0, 'overtime' => 0.0, 'other_earnings' => 0.0, 'gross' => 0.0,
+            'paye' => 0.0, 'napsa_emp' => 0.0, 'nhima_emp' => 0.0, 'voluntary' => 0.0, 'total_deductions' => 0.0, 'net' => 0.0,
+            'napsa_er' => 0.0, 'nhima_er' => 0.0, 'sdl' => 0.0, 'wcfcb' => 0.0, 'benefit_er' => 0.0, 'gratuity' => 0.0, 'employer_cost' => 0.0,
+        ];
+
+        foreach ($payrollRun->items->sortBy(fn ($i) => $i->employee?->staff_no) as $item) {
+            $emp = $item->employee;
+            $basic = (float) $item->basic_salary;
+            $housing = (float) $item->housing_allowance;
+            $transport = (float) $item->transport_allowance;
+            $overtime = (float) $item->overtime_pay;
+            $other = (float) $item->other_taxable_allowances + (float) $item->non_taxable_allowances + (float) $item->bonus;
+            $gross = (float) $item->gross_pay;
+            $paye = (float) $item->paye;
+            $napsaEmp = (float) $item->napsa_employee;
+            $nhimaEmp = (float) $item->nhima_employee;
+            $voluntary = (float) $item->voluntary_deductions_total;
+            $totDed = (float) $item->total_deductions;
+            $net = (float) $item->net_pay;
+            $napsaEr = (float) $item->napsa_employer;
+            $nhimaEr = (float) $item->nhima_employer;
+            $sdl = (float) $item->sdl_employer;
+            $wcfcb = (float) $item->wcfcb_employer;
+            $benefitEr = round((float) $item->benefits->sum('employer_amount'), 2);
+            $gratuity = (float) $item->gratuity_accrual;
+            $erCost = round($gross + $napsaEr + $nhimaEr + $sdl + $wcfcb + $benefitEr, 2);
+
+            $rows[] = [
+                'staff_no' => $emp?->staff_no ?? '',
+                'full_name' => $emp?->full_name ?? '',
+                'nrc' => $emp?->nrc_number ?? '',
+                'tpin' => $emp?->tpin ?? '',
+                'bank' => trim(($emp?->bank_name ?? '').' '.($emp?->bank_account_no ?? '')),
+                'basic' => $basic, 'housing' => $housing, 'transport' => $transport, 'overtime' => $overtime, 'other_earnings' => $other, 'gross' => $gross,
+                'paye' => $paye, 'napsa_emp' => $napsaEmp, 'nhima_emp' => $nhimaEmp, 'voluntary' => $voluntary, 'total_deductions' => $totDed, 'net' => $net,
+                'napsa_er' => $napsaEr, 'nhima_er' => $nhimaEr, 'sdl' => $sdl, 'wcfcb' => $wcfcb, 'benefit_er' => $benefitEr, 'gratuity' => $gratuity, 'employer_cost' => $erCost,
+            ];
+
+            $totals['headcount']++;
+            foreach (['basic', 'housing', 'transport', 'overtime', 'other_earnings', 'gross', 'paye', 'napsa_emp', 'nhima_emp', 'voluntary', 'total_deductions', 'net', 'napsa_er', 'nhima_er', 'sdl', 'wcfcb', 'benefit_er', 'gratuity', 'employer_cost'] as $k) {
+                $totals[$k] = round($totals[$k] + end($rows)[$k], 2);
+            }
+        }
+
+        return [
+            'run' => $payrollRun,
+            'company' => $payrollRun->company,
+            'rows' => $rows,
+            'totals' => $totals,
+        ];
+    }
 }
