@@ -424,5 +424,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/settings/document-requirements', [SettingsController::class, 'storeDocumentRequirement'])->middleware('can:manage-people')->name('settings.document-requirements.store');
         Route::patch('/settings/document-requirements/{documentRequirement}', [SettingsController::class, 'updateDocumentRequirement'])->middleware('can:manage-people')->name('settings.document-requirements.update');
         Route::patch('/settings/document-requirements/{documentRequirement}/toggle', [SettingsController::class, 'toggleDocumentRequirement'])->middleware('can:manage-people')->name('settings.document-requirements.toggle');
+        Route::middleware('can:manage-settings')->prefix('settings/cba-scales')->name('settings.cba-scales.')->group(function () {
+            Route::post('/', [\App\Http\Controllers\CbaWageScaleController::class, 'store'])->name('store');
+            Route::patch('/{cbaWageScale}/toggle', [\App\Http\Controllers\CbaWageScaleController::class, 'toggle'])->name('toggle');
+            Route::delete('/{cbaWageScale}', [\App\Http\Controllers\CbaWageScaleController::class, 'destroy'])->name('destroy');
+        });
     });
 });

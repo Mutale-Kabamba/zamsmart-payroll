@@ -126,6 +126,7 @@ class PayrollRunService
         $unpaidLeaveDays = $this->unpaidLeaveDaysFor($employee->id, $periodStart, $periodEnd);
 
         $calculated = $this->calculator->calculate($contract, $rules, $company, [
+            'wage_sector' => $employee->wage_sector ?: $employee->job_category,
             'working_days_in_month' => $this->workingDaysFor($employee, $periodStart, $periodEnd),
             'unpaid_leave_days' => $unpaidLeaveDays,
             'lines' => $this->standingLines($employee, $contract, $run->period),
@@ -440,7 +441,12 @@ class PayrollRunService
                 $inputs['lines'] = $existingLines;
             }
 
-            $calculated = $this->calculator->calculate($calcContract, $rules, $company, [...$inputs, ...$this->offCycleInputs($run, $employee->id)]);
+            $calculated = $this->calculator->calculate($calcContract, $rules, $company, [
+                'wage_sector' => $employee->wage_sector ?: $employee->job_category,
+                'night_shift_hours' => $inputs['night_shift_hours'] ?? (float) $item->night_shift_hours,
+                ...$inputs,
+                ...$this->offCycleInputs($run, $employee->id),
+            ]);
             $computedLines = $calculated['computed_lines'] ?? [];
             unset($calculated['computed_lines']);
 

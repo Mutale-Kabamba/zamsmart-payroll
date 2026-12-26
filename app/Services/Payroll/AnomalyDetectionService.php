@@ -21,9 +21,11 @@ class AnomalyDetectionService
 
         $run->anomalyFlags()->delete();
 
-        $run->loadMissing(['statutoryRuleVersion', 'items.employee.activeContract']);
+        $run->loadMissing(['statutoryRuleVersion', 'items.employee.activeContract', 'items.lines']);
         $rules = $run->statutoryRuleVersion;
-        $minimumWages = $rules->minimum_wages ?? [];
+        $company = \App\Support\Tenant::company();
+        $minWageSeverity = ($company?->enforce_minimum_wage_as ?? 'blocker') === 'warning' ? 'warning' : 'blocker';
+        $cbaScales = \App\Models\CbaWageScale::effectiveOn($run->pay_date ?? now())->get();
 
         // Previous approved run for variance comparison
         $previousRun = PayrollRun::query()
@@ -80,19 +82,56 @@ class AnomalyDetectionService
                 );
             }
 
-            // 2. Compliance: Statutory Minimum Wage check
-            $minFloor = (float) ($minimumWages[$employee->job_category] ?? 0);
-            if (! $run->isOffCycle() && $contract && $minFloor > 0 && (float) $contract->basic_salary < $minFloor) {
-                $this->recordFlag(
-                    $run,
-                    $item,
-                    'blocker',
-                    'BELOW_MINIMUM_WAGE',
-                    'Below Statutory Minimum Wage',
-                    "{$employee->full_name} ({$employee->job_category}) has basic salary ZMW ".number_format($contract->basic_salary, 2)
-                    .' which is below the configured minimum wage floor of ZMW '.number_format($minFloor, 2).'.',
-                    $previouslyResolved
-                );
+            // 2. Compliance: Statutory Minimum Wage / JIC-CBA check (respects Exempt flag, hourly/piece-rate, and employer blocker/warning setting)
+            if (! $run->isOffCycle() && $contract) {
+                $floor = \App\Support\StatutoryWageSchedule::resolveFloor($employee, $rules, $cbaScales);
+                $payBasis = strtolower((string) ($employee->pay_basis ?: 'monthly'));
+                $basicSalary = (float) $contract->basic_salary;
+
+                if ($floor['source'] !== 'exempt' && $floor['source'] !== 'none') {
+                    if (in_array($payBasis, ['hourly', 'piece_rate'], true) && $floor['hourly'] !== null && $floor['hourly'] > 0) {
+                        $effectiveHourly = round($basicSalary / max(1.0, $floor['monthly_hours']), 2);
+                        if ($effectiveHourly < (float) $floor['hourly']) {
+                            $this->recordFlag(
+                                $run,
+                                $item,
+                                $minWageSeverity,
+                                'BELOW_MINIMUM_WAGE',
+                                'Below Minimum Hourly Wage',
+                                "{$employee->full_name} ({$floor['label']}, {$payBasis}) has effective hourly rate ZMW ".number_format($effectiveHourly, 2)
+                                .'/hr, below the floor of ZMW '.number_format((float) $floor['hourly'], 2).'/hr.',
+                                $previouslyResolved
+                            );
+                        }
+                    } elseif ($floor['monthly'] !== null && $floor['monthly'] > 0 && $basicSalary < (float) $floor['monthly']) {
+                        $this->recordFlag(
+                            $run,
+                            $item,
+                            $minWageSeverity,
+                            'BELOW_MINIMUM_WAGE',
+                            'Below Statutory Minimum Wage',
+                            "{$employee->full_name} ({$floor['label']}) has basic salary ZMW ".number_format($basicSalary, 2)
+                            .' which is below the floor of ZMW '.number_format((float) $floor['monthly'], 2).'.',
+                            $previouslyResolved
+                        );
+                    }
+                }
+
+                // 2b. Non-blocking suggestion for conditional statutory allowances (Housing 30%, Transport K200, Lunch K180, Tool/Machine K150)
+                $presentCodes = $item->lines->pluck('code')->filter()->all();
+                $suggestions = \App\Support\StatutoryWageSchedule::suggestedAllowances($employee, $contract, $presentCodes);
+                if (! empty($suggestions)) {
+                    $summary = collect($suggestions)->map(fn ($s) => "{$s['name']} ({$s['amount_label']})")->implode(', ');
+                    $this->recordFlag(
+                        $run,
+                        $item,
+                        'info',
+                        'SUGGESTED_STATUTORY_ALLOWANCE',
+                        'Check Conditional Statutory Allowances',
+                        "Verify whether {$employee->full_name} is provided these in kind; otherwise consider adding: {$summary}.",
+                        $previouslyResolved
+                    );
+                }
             }
 
             // 3. Compliance (Employment Code Act s.68): Written consent for voluntary deductions

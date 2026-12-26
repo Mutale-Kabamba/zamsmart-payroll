@@ -54,6 +54,9 @@ class StatutoryRuleController extends Controller
             'sdl_rate' => ['required', 'numeric', 'min:0', 'max:0.2'],
             'wht_rate' => ['nullable', 'numeric', 'min:0', 'max:0.5'],
             'wht_rate_non_resident' => ['nullable', 'numeric', 'min:0', 'max:0.5'],
+            'standard_monthly_hours' => ['nullable', 'numeric', 'min:1', 'max:300'],
+            'shop_standard_monthly_hours' => ['nullable', 'numeric', 'min:1', 'max:300'],
+            'night_shift_multiplier' => ['nullable', 'numeric', 'min:0', 'max:2'],
             'filing_due_days' => ['nullable', 'array'],
             'filing_due_days.*' => ['nullable', 'integer', 'min:1', 'max:28'],
             'paye_bands' => ['nullable', 'array'],
@@ -108,6 +111,9 @@ class StatutoryRuleController extends Controller
             'sdl_rate' => $data['sdl_rate'],
             'wht_rate' => $data['wht_rate'] ?? $statutoryRuleVersion->wht_rate,
             'wht_rate_non_resident' => $data['wht_rate_non_resident'] ?? $statutoryRuleVersion->wht_rate_non_resident,
+            'standard_monthly_hours' => $data['standard_monthly_hours'] ?? $statutoryRuleVersion->standard_monthly_hours,
+            'shop_standard_monthly_hours' => $data['shop_standard_monthly_hours'] ?? $statutoryRuleVersion->shop_standard_monthly_hours,
+            'night_shift_multiplier' => $data['night_shift_multiplier'] ?? $statutoryRuleVersion->night_shift_multiplier,
             'filing_due_days' => isset($data['filing_due_days'])
                 ? array_map('intval', array_filter(array_intersect_key($data['filing_due_days'], config('zambia.filing_due_days')), fn ($d) => $d !== null && $d !== ''))
                 : $statutoryRuleVersion->filing_due_days,

@@ -230,6 +230,99 @@
 
     <div class="bg-white rounded-xl border border-slate-200 p-6">
         <h2 class="text-base font-bold text-slate-900 mb-4">3. Active Salary Contract & Voluntary Deductions</h2>
+
+        @php
+            $wageSchedules = (\App\Models\StatutoryRuleVersion::activeForDate(now()->toDateString()))?->wageSchedules() ?? \App\Support\StatutoryWageSchedule::defaults();
+            $currentSuggestions = $employee->exists ? \App\Support\StatutoryWageSchedule::suggestedAllowances($employee, $contract) : [];
+        @endphp
+        <div class="mb-5 rounded-xl border border-slate-200 bg-sky-50/40 p-4"
+             x-data="{
+                 sector: @js(old('wage_sector', $employee->wage_sector ?? '')),
+                 grade: @js(old('wage_grade', $employee->wage_grade ?? '')),
+                 exempt: @js((bool) old('is_wage_exempt', $employee->is_wage_exempt ?? false)),
+                 schedules: @js($wageSchedules),
+                 get grades() {
+                     return this.sector && this.schedules[this.sector] ? this.schedules[this.sector] : {};
+                 },
+                 get activeFloor() {
+                     if (this.exempt || this.sector === 'exempt') return null;
+                     const g = this.grades[this.grade];
+                     return g ? g : null;
+                 }
+             }">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-navy-900">Statutory Minimum Wage Order (ECA No. 3 of 2019)</h3>
+                    <p class="text-[11px] text-slate-500">Sets the sector floor, hours divisor (195 hrs Shop / 208 hrs other), and allowance guidance. Leave blank to use legacy Job Category.</p>
+                </div>
+                <template x-if="activeFloor">
+                    <span class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-navy-900">
+                        Floor: K <span x-text="Number(activeFloor.monthly).toLocaleString('en-ZM', {minimumFractionDigits: 2})"></span>/mo
+                        <template x-if="activeFloor.hourly">
+                            <span> · K <span x-text="Number(activeFloor.hourly).toFixed(2)"></span>/hr</span>
+                        </template>
+                    </span>
+                </template>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Statutory Sector / Order</label>
+                    <select name="wage_sector" x-model="sector" @change="grade = Object.keys(grades)[0] || ''" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                        <option value="">Use Job Category default</option>
+                        @foreach(\App\Support\StatutoryWageSchedule::SECTORS as $sKey => $sLabel)
+                            <option value="{{ $sKey }}">{{ $sLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Grade / Classification</label>
+                    <select name="wage_grade" x-model="grade" :disabled="!sector || sector === 'exempt'" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs disabled:bg-slate-100">
+                        <option value="">— Select grade —</option>
+                        <template x-for="(info, code) in grades" :key="code">
+                            <option :value="code" x-text="info.label + ' (K' + Number(info.monthly).toFixed(2) + ')'"></option>
+                        </template>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Pay Basis</label>
+                    <select name="pay_basis" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                        @foreach(\App\Support\StatutoryWageSchedule::PAY_BASES as $pKey => $pLabel)
+                            <option value="{{ $pKey }}" @selected(old('pay_basis', $employee->pay_basis ?? 'monthly') === $pKey)>{{ $pLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex flex-col justify-center gap-1.5 pt-2">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                        <input type="checkbox" name="is_wage_exempt" value="1" x-model="exempt" @checked(old('is_wage_exempt', $employee->is_wage_exempt ?? false)) class="rounded border-slate-300">
+                        <span>Exempt (Degree/Diploma/Mgmt)</span>
+                    </label>
+                </div>
+                <div class="md:col-span-4 flex flex-wrap gap-5 pt-1 text-[11px] text-slate-700">
+                    <label class="inline-flex items-center gap-1.5">
+                        <input type="checkbox" name="is_security_guard" value="1" @checked(old('is_security_guard', $employee->is_security_guard ?? false)) class="rounded border-slate-300">
+                        <span>Security Guard (Cat II · +15% night shift 18:00–06:00)</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5">
+                        <input type="checkbox" name="uses_own_tools" value="1" @checked(old('uses_own_tools', $employee->uses_own_tools ?? false)) class="rounded border-slate-300">
+                        <span>Uses own tools (suggest K150/mo tool allowance)</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5">
+                        <input type="checkbox" name="uses_own_machine" value="1" @checked(old('uses_own_machine', $employee->uses_own_machine ?? false)) class="rounded border-slate-300">
+                        <span>Uses own sewing machine (suggest K150/mo machine allowance)</span>
+                    </label>
+                </div>
+            </div>
+            @if(! empty($currentSuggestions))
+                <div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                    <strong>Conditional statutory allowance check (suggestion only):</strong>
+                    Verify whether these are provided in kind; otherwise consider adding:
+                    @foreach($currentSuggestions as $sg)
+                        <span class="font-semibold">{{ $sg['name'] }} ({{ $sg['amount_label'] }})</span>@if(! $loop->last), @endif
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Contract Type *</label>

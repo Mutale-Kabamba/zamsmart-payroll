@@ -82,6 +82,11 @@ class CompanyProfile extends Model
         return $this->hasMany(CompanyVerificationDocument::class);
     }
 
+    public function cbaWageScales(): HasMany
+    {
+        return $this->hasMany(CbaWageScale::class);
+    }
+
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');

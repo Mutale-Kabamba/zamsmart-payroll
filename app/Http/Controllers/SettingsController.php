@@ -25,10 +25,12 @@ class SettingsController extends Controller
         $activeRule = StatutoryRuleVersion::activeForDate(now()->toDateString());
         $payComponents = PayComponent::orderBy('category')->orderBy('sort_order')->orderBy('name')->get();
         $documentRequirements = DocumentRequirement::orderBy('sort_order')->orderBy('name')->get();
+        $cbaScales = \App\Models\CbaWageScale::orderByDesc('is_active')->orderBy('cba_name')->orderBy('grade_code')->get();
+        $wageSchedules = $activeRule ? $activeRule->wageSchedules() : \App\Support\StatutoryWageSchedule::defaults();
 
         $mailStatus = $mail->status();
 
-        return view('admin.settings.index', compact('company', 'activeRule', 'payComponents', 'documentRequirements', 'mailStatus'));
+        return view('admin.settings.index', compact('company', 'activeRule', 'payComponents', 'documentRequirements', 'cbaScales', 'wageSchedules', 'mailStatus'));
     }
 
     public function sendTestMail(Request $request, MailTestService $mail): RedirectResponse
@@ -56,6 +58,8 @@ class SettingsController extends Controller
             'wcfcb_rate' => ['required', 'numeric', 'min:0', 'max:1'],
             'sdl_applicable' => ['nullable', 'boolean'],
             'require_dual_approval' => ['nullable', 'boolean'],
+            'enforce_minimum_wage_as' => ['nullable', 'in:blocker,warning'],
+            'cba_name' => ['nullable', 'string', 'max:150'],
             'attendance_enabled' => ['nullable', 'boolean'],
             'attendance_daily_hours' => ['nullable', 'numeric', 'min:1', 'max:16'],
             'staff_no_prefix' => ['nullable', 'string', 'max:12', 'regex:/^[A-Za-z0-9\/\-_.]*$/'],
@@ -73,6 +77,7 @@ class SettingsController extends Controller
         $company->update(array_merge($data, [
             'sdl_applicable' => $request->boolean('sdl_applicable'),
             'require_dual_approval' => $request->boolean('require_dual_approval'),
+            'enforce_minimum_wage_as' => $data['enforce_minimum_wage_as'] ?? $company->enforce_minimum_wage_as ?? 'blocker',
             'attendance_enabled' => $request->boolean('attendance_enabled'),
             'attendance_daily_hours' => $data['attendance_daily_hours'] ?? $company->attendance_daily_hours,
         ]));

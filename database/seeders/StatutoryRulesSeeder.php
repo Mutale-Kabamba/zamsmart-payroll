@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\StatutoryRuleVersion;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Official Zambian statutory rule sets (PAYE, NAPSA, NHIMA, minimum wages).
@@ -46,17 +47,27 @@ class StatutoryRulesSeeder extends Seeder
             'sdl_rate' => 0.0050,
             'overtime_normal_multiplier' => 1.50,
             'overtime_holiday_multiplier' => 2.00,
-            'standard_monthly_hours' => 195.00,
+            'standard_monthly_hours' => 208.00,
             'annual_leave_days_per_month' => 2.00,
             'minimum_wages' => [
-                'domestic' => 1300.00,
-                'general' => 2313.00,
-                'shop' => 2500.00,
-                'skilled' => 3500.00,
-                'management' => 5000.00,
+                'domestic' => 1100.00,
+                'general' => 1487.00,
+                'shop' => 1487.00,
+                'skilled' => 2119.23,
+                'management' => 0.00,
             ],
             'is_active' => true,
         ];
+
+        if (Schema::hasColumn('statutory_rule_versions', 'night_shift_multiplier')) {
+            $common['night_shift_multiplier'] = 0.15;
+        }
+        if (Schema::hasColumn('statutory_rule_versions', 'shop_standard_monthly_hours')) {
+            $common['shop_standard_monthly_hours'] = 195.00;
+        }
+        if (Schema::hasColumn('statutory_rule_versions', 'minimum_wage_schedules')) {
+            $common['minimum_wage_schedules'] = \App\Support\StatutoryWageSchedule::defaults();
+        }
 
         return [
             self::RULES_2026 => $common + [

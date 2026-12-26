@@ -320,9 +320,42 @@ class AttendanceService
     }
 
     /**
-     * One employee's month: hours, overtime, night shifts and rostered days missed without leave.
+     * Exact hours between $in and $out that overlap Zambia's statutory night shift window (18:00–06:00 local).
+     */
+    public static function nightWindowHours(CarbonInterface $in, CarbonInterface $out): float
+    {
+        $start = self::local($in);
+        $end = self::local($out);
+        if ($end->lte($start)) {
+            return 0.0;
+        }
+
+        $minutes = 0;
+        $cursor = $start->copy()->startOfMinute();
+        $endMinute = $end->copy()->startOfMinute();
+
+        // Step through day boundaries efficiently (at most a couple of days per shift)
+        $day = $cursor->copy()->startOfDay()->subDay();
+        $lastDay = $endMinute->copy()->startOfDay()->addDay();
+
+        while ($day->lte($lastDay)) {
+            $winStart = $day->copy()->setTime(18, 0);
+            $winEnd = $day->copy()->addDay()->setTime(6, 0);
+            $overlapStart = $cursor->gt($winStart) ? $cursor : $winStart;
+            $overlapEnd = $endMinute->lt($winEnd) ? $endMinute : $winEnd;
+            if ($overlapEnd->gt($overlapStart)) {
+                $minutes += (int) $overlapStart->diffInMinutes($overlapEnd);
+            }
+            $day->addDay();
+        }
+
+        return round($minutes / 60, 2);
+    }
+
+    /**
+     * One employee's month: hours, overtime, night shifts, night window hours, and rostered days missed without leave.
      *
-     * @return array{days_worked: int, hours: float, ot_normal: float, ot_holiday: float, night_shifts: int, absent_days: int, open: int, flagged: int}
+     * @return array{days_worked: int, hours: float, ot_normal: float, ot_holiday: float, night_shifts: int, night_hours: float, absent_days: int, open: int, flagged: int}
      */
     public function monthSummary(Employee $employee, string $period): array
     {
@@ -343,12 +376,17 @@ class AttendanceService
                 && ! LeaveCalendar::isHoliday($a->work_date))
             ->count();
 
+        $nightHours = round((float) $closed->sum(
+            fn (AttendanceRecord $r) => self::nightWindowHours($r->clock_in_at, $r->clock_out_at)
+        ), 2);
+
         return [
             'days_worked' => $workedDates->count(),
             'hours' => round((float) $closed->sum('hours_worked'), 2),
             'ot_normal' => round((float) $closed->sum('overtime_normal_hours'), 2),
             'ot_holiday' => round((float) $closed->sum('overtime_holiday_hours'), 2),
             'night_shifts' => $closed->where('is_night', true)->count(),
+            'night_hours' => $nightHours,
             'absent_days' => $absent,
             'open' => $records->whereNull('clock_out_at')->count(),
             'flagged' => $records->filter->isFlagged()->count(),
@@ -403,6 +441,7 @@ class AttendanceService
                     'unpaid_leave_days' => min(31, $leaveDays + $summary['absent_days']),
                     'overtime_normal_hours' => min(200, $summary['ot_normal']),
                     'overtime_holiday_hours' => min(200, $summary['ot_holiday']),
+                    'night_shift_hours' => min(400, $summary['night_hours']),
                     'lines' => $lines,
                 ]);
                 $item->forceFill(['leave_unpaid_days' => $leaveDays])->save();

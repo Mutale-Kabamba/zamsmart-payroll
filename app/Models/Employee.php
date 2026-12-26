@@ -22,6 +22,10 @@ class Employee extends Model
             'annual_leave_balance' => 'float',
             'schedule_offset' => 'integer',
             'bypass_geofence' => 'boolean',
+            'is_wage_exempt' => 'boolean',
+            'is_security_guard' => 'boolean',
+            'uses_own_tools' => 'boolean',
+            'uses_own_machine' => 'boolean',
             'custom_fields' => 'array',
         ];
     }

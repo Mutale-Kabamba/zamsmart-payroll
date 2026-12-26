@@ -171,7 +171,8 @@ class PayrollCalculatorService
             'napsa_insurable' => max(0.0, (float) ($inputs['prior']['napsa_insurable'] ?? 0)),
         ];
 
-        $standardHours = max(1.0, (float) $rules->standard_monthly_hours);
+        $sector = $inputs['wage_sector'] ?? $contract->employee?->wage_sector ?? $contract->employee?->job_category;
+        $standardHours = \App\Support\StatutoryWageSchedule::standardMonthlyHours($sector, $rules);
         $hourlyRate = $contractBasic / $standardHours;
 
         $otNormalHours = max(0.0, (float) ($inputs['overtime_normal_hours'] ?? 0));
@@ -181,6 +182,11 @@ class PayrollCalculatorService
             + ($otHolidayHours * $hourlyRate * (float) $rules->overtime_holiday_multiplier),
             2
         );
+
+        // Statutory +15% night shift differential for hours between 18:00 and 06:00 (sits alongside manual NIGHT allowance).
+        $nightShiftHours = max(0.0, (float) ($inputs['night_shift_hours'] ?? 0));
+        $nightShiftMultiplier = max(0.0, (float) ($rules->night_shift_multiplier ?? 0.15));
+        $nightShiftPay = round($nightShiftHours * $hourlyRate * $nightShiftMultiplier, 2);
 
         $hasLines = array_key_exists('lines', $inputs) && is_array($inputs['lines']);
         $computedLines = [];
@@ -296,7 +302,7 @@ class PayrollCalculatorService
             $rawDeductionLines = [];
         }
 
-        $taxablePay = round($effectiveBasic + $overtimePay + $housing + $transport + $otherTaxable + $bonus, 2);
+        $taxablePay = round($effectiveBasic + $overtimePay + $nightShiftPay + $housing + $transport + $otherTaxable + $bonus, 2);
         $grossPay = round($taxablePay + $nonTaxable, 2);
 
         // 1. ZRA Progressive PAYE on taxable emoluments. With earlier runs this month, PAYE is the tax on
@@ -373,7 +379,9 @@ class PayrollCalculatorService
             'unpaid_leave_days' => $unpaidLeaveDays,
             'overtime_normal_hours' => $otNormalHours,
             'overtime_holiday_hours' => $otHolidayHours,
+            'night_shift_hours' => $nightShiftHours,
             'overtime_pay' => $overtimePay,
+            'night_shift_pay' => $nightShiftPay,
             'housing_allowance' => $housing,
             'transport_allowance' => $transport,
             'other_taxable_allowances' => $otherTaxable,
