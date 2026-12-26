@@ -341,9 +341,15 @@
 
 {{-- Employee Document Requirements Catalog --}}
 <div id="document-requirements" class="mt-6 bg-white rounded-xl border border-slate-200 p-6">
-    <div class="mb-4">
-        <h2 class="text-base font-bold text-slate-900">Employee Document Requirements (Upload Prompts)</h2>
-        <p class="text-xs text-slate-500">Documents marked <strong>Required</strong> are automatically prompted whenever HR creates a new employee, and all active templates appear in the Prompt Employee selector.</p>
+    <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+            <h2 class="text-base font-bold text-slate-900">Employee Document Requirements (Upload Prompts)</h2>
+            <p class="text-xs text-slate-500">Documents marked <strong>Required</strong> are automatically prompted in-app when employees log in.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-semibold">
+            <a href="{{ route('settings.onboarding.index') }}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Excel Template Setup →</a>
+            <a href="{{ route('settings.benefits.index') }}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Health &amp; Pension Schemes →</a>
+        </div>
     </div>
 
     <form method="POST" action="{{ route('settings.document-requirements.store') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 mb-5 text-xs">

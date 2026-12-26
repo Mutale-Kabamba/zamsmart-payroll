@@ -109,10 +109,11 @@ class PayrollRunService
                 $schedule = $employee->schedule();
                 $workingDays = $schedule ? max(1.0, $schedule->workingDaysBetween($periodStart, $periodEnd, (int) $employee->schedule_offset, countHolidays: true)) : 22.0;
 
-                // Contract lines plus this month's loan / salary advance instalments.
+                // Contract lines plus this month's loan / salary advance instalments and optional health/pension enrollments.
                 $defaultLines = [
                     ...$this->calculator->buildDefaultLines($contract),
                     ...$this->loans->payrollLines($employee, $period),
+                    ...app(\App\Services\BenefitSchemeService::class)->payrollLines($employee, $contract, $period),
                 ];
 
                 $calculated = $this->calculator->calculate(
@@ -138,6 +139,8 @@ class PayrollRunService
                 if (! empty($computedLines)) {
                     $payrollItem->lines()->createMany($computedLines);
                 }
+
+                app(\App\Services\BenefitSchemeService::class)->syncItemSnapshot($payrollItem, $employee, $period);
             }
 
             $this->refreshTotals($run);
@@ -472,7 +475,10 @@ class PayrollRunService
         $totalWcfcb = round((float) $items->sum('wcfcb_employer'), 2);
         $totalDeductions = round((float) $items->sum('total_deductions'), 2);
         $totalNet = round((float) $items->sum('net_pay'), 2);
-        $totalEmployerCost = round($totalGross + $totalNapsaEr + $totalNhimaEr + $totalSdl + $totalWcfcb, 2);
+        $extraBenefitEr = $items->isNotEmpty()
+            ? round((float) \App\Models\PayrollItemBenefit::whereIn('payroll_item_id', $items->pluck('id'))->sum('employer_amount'), 2)
+            : 0.0;
+        $totalEmployerCost = round($totalGross + $totalNapsaEr + $totalNhimaEr + $totalSdl + $totalWcfcb + $extraBenefitEr, 2);
 
         $run->update([
             'total_gross' => $totalGross,

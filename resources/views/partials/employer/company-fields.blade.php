@@ -22,13 +22,13 @@
         @if($err('pacra_number'))<p class="mt-1 text-sm text-rose-600">{{ $err('pacra_number') }}</p>@endif
     </div>
     <div>
-        <label for="company_napsa" class="{{ $label }}">NAPSA employer no.</label>
-        <input id="company_napsa" name="company[napsa_employer_no]" value="{{ $v('napsa_employer_no') }}" class="{{ $input }}">
+        <label for="company_napsa" class="{{ $label }}">NAPSA employer no. *</label>
+        <input id="company_napsa" name="company[napsa_employer_no]" value="{{ $v('napsa_employer_no') }}" required class="{{ $input }}">
         @if($err('napsa_employer_no'))<p class="mt-1 text-sm text-rose-600">{{ $err('napsa_employer_no') }}</p>@endif
     </div>
     <div>
-        <label for="company_nhima" class="{{ $label }}">NHIMA employer no.</label>
-        <input id="company_nhima" name="company[nhima_employer_no]" value="{{ $v('nhima_employer_no') }}" class="{{ $input }}">
+        <label for="company_nhima" class="{{ $label }}">NHIMA employer no. *</label>
+        <input id="company_nhima" name="company[nhima_employer_no]" value="{{ $v('nhima_employer_no') }}" required class="{{ $input }}">
         @if($err('nhima_employer_no'))<p class="mt-1 text-sm text-rose-600">{{ $err('nhima_employer_no') }}</p>@endif
     </div>
     <div class="sm:col-span-2">

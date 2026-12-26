@@ -1,7 +1,12 @@
 {{-- Verification document uploads. $required (bool, default true). Field names: documents[...] --}}
 @php $required = $required ?? true; @endphp
 <div class="grid sm:grid-cols-2 gap-5">
-    @foreach(['pacra_certificate' => 'PACRA certificate', 'tpin_certificate' => 'ZRA TPIN certificate'] as $key => $name)
+    @foreach([
+        'pacra_certificate' => 'PACRA certificate',
+        'tpin_certificate' => 'ZRA TPIN certificate',
+        'napsa_certificate' => 'NAPSA employer certificate',
+        'nhima_certificate' => 'NHIMA employer certificate',
+    ] as $key => $name)
         <div>
             <label for="doc_{{ $key }}" class="block text-sm font-semibold text-navy-900 mb-1.5">{{ $name }}{{ $required ? ' *' : '' }}</label>
             <input id="doc_{{ $key }}" type="file" name="documents[{{ $key }}]" accept=".pdf,.jpg,.jpeg,.png" @if($required) required @endif

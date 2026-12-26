@@ -15,8 +15,8 @@ class EmployerRules
             'company.name' => ['required', 'string', 'max:150'],
             'company.tpin' => ['required', 'digits:10'],
             'company.pacra_number' => ['required', 'string', 'max:60'],
-            'company.napsa_employer_no' => ['nullable', 'string', 'max:50'],
-            'company.nhima_employer_no' => ['nullable', 'string', 'max:50'],
+            'company.napsa_employer_no' => ['required', 'string', 'max:50'],
+            'company.nhima_employer_no' => ['required', 'string', 'max:50'],
             'company.address' => ['required', 'string', 'max:255'],
             'company.town' => ['nullable', 'string', \Illuminate\Validation\Rule::in(ZambiaPlaces::towns())],
             'company.phone' => ['required', 'string', 'max:40'],
@@ -40,6 +40,8 @@ class EmployerRules
         return [
             'documents.pacra_certificate' => $rule,
             'documents.tpin_certificate' => $rule,
+            'documents.napsa_certificate' => $rule,
+            'documents.nhima_certificate' => $rule,
         ];
     }
 
@@ -60,6 +62,8 @@ class EmployerRules
             'admin.password' => 'password',
             'documents.pacra_certificate' => 'PACRA certificate',
             'documents.tpin_certificate' => 'ZRA TPIN certificate',
+            'documents.napsa_certificate' => 'NAPSA employer certificate',
+            'documents.nhima_certificate' => 'NHIMA employer certificate',
         ];
     }
 }

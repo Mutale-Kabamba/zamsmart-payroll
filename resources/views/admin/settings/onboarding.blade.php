@@ -11,6 +11,9 @@
         <a href="{{ route('employees.import.template') }}" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
             ↓ Download My Excel Template
         </a>
+        <a href="{{ route('settings.benefits.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">
+            Health &amp; Pension Schemes →
+        </a>
         <a href="{{ route('employees.import.create') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">
             Import Employees →
         </a>

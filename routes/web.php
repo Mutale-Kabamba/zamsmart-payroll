@@ -15,6 +15,7 @@ use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\LeaveTypeController;
 use App\Http\Controllers\BankChangeController;
+use App\Http\Controllers\BenefitSchemeController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ContractDocumentController;
 use App\Http\Controllers\ContractorController;
@@ -352,6 +353,17 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/{loan}/cancel', [LoanController::class, 'cancel'])->name('cancel');
         });
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+        Route::middleware('can:manage-settings')->prefix('settings/benefits')->name('settings.benefits.')->group(function () {
+            Route::get('/', [BenefitSchemeController::class, 'index'])->name('index');
+            Route::post('/', [BenefitSchemeController::class, 'store'])->name('store');
+            Route::post('/quick-add', [BenefitSchemeController::class, 'quickAdd'])->name('quick-add');
+            Route::patch('/{benefitScheme}/toggle', [BenefitSchemeController::class, 'toggle'])->name('toggle');
+            Route::post('/enroll', [BenefitSchemeController::class, 'enroll'])->name('enroll');
+            Route::delete('/enroll/{enrollment}', [BenefitSchemeController::class, 'unenroll'])->name('unenroll');
+        });
+        Route::get('/payroll/{payrollRun}/benefits/{benefitScheme}/remittance', [BenefitSchemeController::class, 'exportRemittance'])
+            ->middleware('can:export-payroll')
+            ->name('payroll.benefits.remittance');
         Route::middleware('can:manage-settings')->prefix('settings/onboarding')->name('settings.onboarding.')->group(function () {
             Route::get('/', [EmployeeSetupController::class, 'index'])->name('index');
             Route::post('/preset', [EmployeeSetupController::class, 'applyPreset'])->name('preset');

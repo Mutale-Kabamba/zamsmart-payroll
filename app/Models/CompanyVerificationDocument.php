@@ -15,6 +15,8 @@ class CompanyVerificationDocument extends Model
     public const TYPES = [
         'pacra_certificate' => 'PACRA Certificate of Incorporation / Registration',
         'tpin_certificate' => 'ZRA TPIN Certificate',
+        'napsa_certificate' => 'NAPSA Employer Registration Certificate',
+        'nhima_certificate' => 'NHIMA Employer Registration Certificate',
         'other' => 'Other supporting document',
     ];
 

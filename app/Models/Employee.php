@@ -74,6 +74,11 @@ class Employee extends Model
         return $this->hasMany(EmployeeDocument::class)->latest();
     }
 
+    public function benefitEnrollments(): HasMany
+    {
+        return $this->hasMany(EmployeeBenefitEnrollment::class)->with('scheme');
+    }
+
     /**
      * Next free staff number for the current employer, e.g. EMP-005.
      *

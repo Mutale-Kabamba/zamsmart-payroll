@@ -79,6 +79,11 @@ class PayrollItem extends Model
         return $this->belongsTo(PayrollRun::class);
     }
 
+    public function benefits(): HasMany
+    {
+        return $this->hasMany(PayrollItemBenefit::class);
+    }
+
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
