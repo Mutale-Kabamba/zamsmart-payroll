@@ -716,7 +716,13 @@
                         <div class="text-[11px] text-slate-500">
                             <span x-show="previewing" class="text-teal-700 font-medium">Calculating ZRA / NAPSA / NHIMA...</span>
                             <template x-if="!previewing && !locked">
-                                <button type="button" @click="resetToContract()" class="text-slate-600 hover:text-slate-900 underline font-medium">Reset to Contract Defaults</button>
+                                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                                    <button type="button" @click="resetToContract()" class="text-slate-600 hover:text-slate-900 underline font-medium">Reset to Contract Defaults</button>
+                                    <button type="button" @click="bulkOpen = !bulkOpen; if (bulkOpen && !bulkBasicSalary) bulkBasicSalary = activeItem?.contract_basic || 0"
+                                            class="text-navy-900 hover:text-accent font-semibold underline">
+                                        Apply to All / Selected…
+                                    </button>
+                                </div>
                             </template>
                         </div>
                         <div class="flex items-center gap-2">
@@ -732,6 +738,88 @@
                             </template>
                         </div>
                     </div>
+
+                    {{-- Bulk Apply to All or Selected Employees Panel --}}
+                    <template x-if="!locked && bulkOpen">
+                        <div class="mt-3 pt-3 border-t border-slate-200 rounded-xl bg-sky-50/70 border border-sky-200 p-4 text-left space-y-3 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-navy-900">Apply These Changes to Other Employees</span>
+                                <button type="button" @click="bulkOpen = false" class="text-slate-500 hover:text-slate-800 font-semibold">Hide</button>
+                            </div>
+
+                            <div class="grid sm:grid-cols-2 gap-3">
+                                <div>
+                                    <span class="block font-semibold text-slate-700 mb-1">Apply to:</span>
+                                    <div class="flex flex-wrap gap-3">
+                                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                            <input type="radio" x-model="bulkScope" value="all" class="text-navy-900">
+                                            <span x-text="'All employees (' + itemOrder.length + ')'"></span>
+                                        </label>
+                                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                            <input type="radio" x-model="bulkScope" value="selected" class="text-navy-900">
+                                            <span>Selected employees</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div>
+                                    <span class="block font-semibold text-slate-700 mb-1">How should it apply?</span>
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-teal-800">
+                                        <input type="checkbox" x-model="bulkSaveToContract" class="rounded border-teal-400 text-teal-600">
+                                        <span>Save to contract (recurring)</span>
+                                    </label>
+                                    <span class="block text-[10px] text-slate-500" x-text="bulkSaveToContract ? 'Updates each target employee\'s active contract permanently.' : 'Once-off: applies to this draft payroll run only.'"></span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-4 pt-1">
+                                <span class="font-semibold text-slate-700">Include:</span>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" x-model="bulkApplyEarnings" class="rounded border-slate-300 text-teal-600">
+                                    <span>Allowances / Earnings</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" x-model="bulkApplyDeductions" class="rounded border-slate-300 text-teal-600">
+                                    <span>Deductions</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" x-model="bulkApplyBasic" class="rounded border-slate-300 text-teal-600">
+                                    <span>Basic pay</span>
+                                </label>
+                                <template x-if="bulkApplyBasic">
+                                    <input type="number" step="0.01" min="0" x-model.number="bulkBasicSalary" placeholder="Basic ZMW"
+                                           class="w-32 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums">
+                                </template>
+                            </div>
+
+                            <template x-if="bulkScope === 'selected'">
+                                <div class="rounded-lg border border-slate-200 bg-white p-2.5 max-h-36 overflow-y-auto">
+                                    <div class="flex items-center justify-between mb-1.5 text-[10px] font-semibold">
+                                        <span class="text-slate-500" x-text="bulkSelectedIds.length + ' selected'"></span>
+                                        <span class="space-x-2">
+                                            <button type="button" @click="bulkSelectedIds = itemOrder.slice()" class="text-accent hover:underline">Select all</button>
+                                            <button type="button" @click="bulkSelectedIds = []" class="text-slate-500 hover:underline">Clear</button>
+                                        </span>
+                                    </div>
+                                    <div class="grid sm:grid-cols-2 gap-1">
+                                        <template x-for="id in itemOrder" :key="id">
+                                            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer truncate">
+                                                <input type="checkbox" :value="id" x-model="bulkSelectedIds" class="rounded border-slate-300 text-navy-900">
+                                                <span class="truncate" x-text="items[id].staff_no + ' — ' + items[id].employee_name"></span>
+                                            </label>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <div class="flex justify-end">
+                                <button type="button" @click="bulkApply()" :disabled="bulkSaving"
+                                        class="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold disabled:opacity-50">
+                                    <span x-show="!bulkSaving" x-text="bulkScope === 'all' ? 'Apply to All Employees' : 'Apply to Selected (' + bulkSelectedIds.length + ')'"></span>
+                                    <span x-show="bulkSaving">Applying…</span>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
                 </div>
         </div>
     </div>
@@ -795,6 +883,15 @@ function payrollDrawer(config) {
         previewing: false,
         saving: false,
         errorMessage: '',
+        bulkOpen: false,
+        bulkScope: 'all',
+        bulkSelectedIds: [],
+        bulkSaveToContract: false,
+        bulkApplyBasic: false,
+        bulkBasicSalary: 0,
+        bulkApplyEarnings: true,
+        bulkApplyDeductions: true,
+        bulkSaving: false,
 
         open(itemId) {
             const item = this.items[itemId];
@@ -1037,6 +1134,43 @@ function payrollDrawer(config) {
                 this.errorMessage = 'Network error while saving adjustments.';
             } finally {
                 this.saving = false;
+            }
+        },
+
+        async bulkApply() {
+            if (!this.activeItem || this.locked) return;
+            this.bulkSaving = true;
+            this.errorMessage = '';
+            try {
+                const payload = {
+                    ...this.buildPayload(),
+                    scope: this.bulkScope,
+                    target_item_ids: this.bulkScope === 'selected' ? this.bulkSelectedIds.map(Number) : [],
+                    save_to_contract: Boolean(this.bulkSaveToContract),
+                    apply_basic: Boolean(this.bulkApplyBasic),
+                    basic_salary: this.bulkApplyBasic ? Number(this.bulkBasicSalary || 0) : null,
+                    apply_earnings: Boolean(this.bulkApplyEarnings),
+                    apply_deductions: Boolean(this.bulkApplyDeductions),
+                };
+                const res = await fetch(this.activeItem.bulk_apply_url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.csrf,
+                    },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    this.errorMessage = data.message || 'Could not apply changes to other employees.';
+                    return;
+                }
+                window.location.reload();
+            } catch (e) {
+                this.errorMessage = 'Network error while applying bulk changes.';
+            } finally {
+                this.bulkSaving = false;
             }
         },
 
