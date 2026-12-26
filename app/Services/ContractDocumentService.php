@@ -118,14 +118,17 @@ class ContractDocumentService
         }
 
         $rules = StatutoryRuleVersion::activeForDate(now()->toDateString());
-        $category = $doc->employee?->job_category;
-        $floor = (float) (($rules?->minimum_wages ?? [])[$category] ?? 0);
+        $resolved = $doc->employee
+            ? \App\Support\StatutoryWageSchedule::resolveFloor($doc->employee, $rules, \App\Models\CbaWageScale::effectiveOn(now())->get())
+            : null;
+        $floor = (float) ($resolved['monthly'] ?? 0);
+        $floorLabel = $resolved['label'] ?? '';
         if ($doc->get('pay.currency') === 'USD') {
             if ($floor > 0) {
                 $warnings[] = 'Pay is in US dollars: check that it stays above the minimum wage of K'.number_format($floor, 2).' at the exchange rate on each pay day.';
             }
         } elseif ($floor > 0 && (float) $doc->get('pay.basic_salary') < $floor) {
-            $warnings[] = 'Basic pay is below the minimum wage of K'.number_format($floor, 2)." for the {$category} category.";
+            $warnings[] = 'Basic pay is below the minimum wage of K'.number_format($floor, 2)." ({$floorLabel}).";
         }
 
         return ['missing' => $missing, 'warnings' => $warnings];

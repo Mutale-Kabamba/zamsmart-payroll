@@ -185,7 +185,7 @@ class PayrollCalculatorServiceTest extends TestCase
         EmployeeContract::create([
             'employee_id' => $emp->id,
             'contract_type' => 'permanent',
-            'basic_salary' => 1800.00, // Below general minimum wage 2313.00
+            'basic_salary' => 1200.00, // Below the General Order floor (K1,487)
             'recurring_deductions' => [
                 ['name' => 'Damage Recovery', 'amount' => 200.00, 'consent_signed' => false],
             ],

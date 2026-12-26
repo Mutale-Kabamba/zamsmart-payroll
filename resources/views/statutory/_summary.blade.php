@@ -104,21 +104,6 @@
             </div>
         </div>
 
-        {{-- Minimum Wages by Category --}}
-        @if(! empty($rule->minimum_wages))
-            <div>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Statutory Minimum Wages (Monthly)</h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    @foreach($rule->minimum_wages as $cat => $amt)
-                        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
-                            <span class="font-medium text-slate-600">{{ ucfirst($cat) }}</span>
-                            <span class="font-bold text-slate-900 tabular-nums">{{ $money($amt) }}</span>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        @endif
-
         {{-- Overtime & Leave Defaults --}}
         <div class="grid grid-cols-3 gap-2 pt-1">
             <div class="rounded-lg bg-sky-50/70 border border-sky-100 px-3 py-2 text-center">

@@ -63,11 +63,7 @@ class StatutoryRuleController extends Controller
             'paye_bands.*.min' => ['required_with:paye_bands', 'numeric', 'min:0'],
             'paye_bands.*.max' => ['nullable', 'numeric', 'min:0'],
             'paye_bands.*.rate_percent' => ['required_with:paye_bands', 'numeric', 'min:0', 'max:100'],
-            'minimum_wages' => ['nullable', 'array'],
-            'minimum_wages.*.category' => ['required_with:minimum_wages', 'string', 'max:50'],
-            'minimum_wages.*.amount' => ['required_with:minimum_wages', 'numeric', 'min:0'],
             'paye_bands_json' => ['nullable', 'json'],
-            'minimum_wages_json' => ['nullable', 'json'],
         ]);
 
         if (! empty($data['paye_bands'])) {
@@ -84,20 +80,6 @@ class StatutoryRuleController extends Controller
             $payeBands = json_decode($data['paye_bands_json'], true);
         } else {
             $payeBands = $statutoryRuleVersion->paye_bands ?? [];
-        }
-
-        if (array_key_exists('minimum_wages', $data) && is_array($data['minimum_wages'])) {
-            $minimumWages = [];
-            foreach ($data['minimum_wages'] as $row) {
-                $key = strtolower(trim((string) ($row['category'] ?? '')));
-                if ($key !== '') {
-                    $minimumWages[$key] = (float) ($row['amount'] ?? 0);
-                }
-            }
-        } elseif (! empty($data['minimum_wages_json'])) {
-            $minimumWages = json_decode($data['minimum_wages_json'], true);
-        } else {
-            $minimumWages = $statutoryRuleVersion->minimum_wages ?? [];
         }
 
         $statutoryRuleVersion->update([
@@ -118,7 +100,6 @@ class StatutoryRuleController extends Controller
                 ? array_map('intval', array_filter(array_intersect_key($data['filing_due_days'], config('zambia.filing_due_days')), fn ($d) => $d !== null && $d !== ''))
                 : $statutoryRuleVersion->filing_due_days,
             'paye_bands' => $payeBands,
-            'minimum_wages' => $minimumWages,
         ]);
 
         ActivityLog::record('rules', "Updated statutory rules “{$statutoryRuleVersion->name}”", route('platform.statutory-rules.index', ['rule' => $statutoryRuleVersion->id]));

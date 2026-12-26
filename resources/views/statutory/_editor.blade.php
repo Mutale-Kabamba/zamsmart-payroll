@@ -79,15 +79,10 @@
                     'rate_percent' => round(((float) ($b['rate'] ?? 0)) * 100, 2),
                 ])->values()->all();
 
-                $minWagesUi = collect($activeRule->minimum_wages ?? [])->map(fn ($amt, $cat) => [
-                    'category' => (string) $cat,
-                    'amount' => (float) $amt,
-                ])->values()->all();
             @endphp
 
             <div x-data="statutoryEditors({
-                    bands: @js($payeBandsUi),
-                    wages: @js($minWagesUi)
+                    bands: @js($payeBandsUi)
                 })" class="space-y-4 pt-1">
 
                 {{-- ZRA PAYE Monthly Bands Editor --}}
@@ -140,53 +135,6 @@
                         </template>
                     </div>
                 </div>
-
-                {{-- Minimum Wages by Category Editor --}}
-                <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60">
-                    <div class="flex items-center justify-between mb-2">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-800">Minimum Wages by Job Category</label>
-                            <p class="text-[11px] text-slate-500">Used by Smart Anomaly Checks to flag salaries below statutory floors.</p>
-                        </div>
-                        <button type="button" @click="addWage()" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[11px] font-semibold">
-                            + Add Category
-                        </button>
-                    </div>
-
-                    <div class="space-y-2">
-                        <div class="grid grid-cols-12 gap-2 text-[10px] font-semibold uppercase text-slate-500 px-1">
-                            <div class="col-span-6">Job Category</div>
-                            <div class="col-span-5">Monthly Floor (ZMW)</div>
-                            <div class="col-span-1"></div>
-                        </div>
-
-                        <template x-if="wages.length === 0">
-                            <div class="text-center text-xs text-slate-400 py-2 border border-dashed border-slate-300 rounded-lg">No minimum wage floors configured.</div>
-                        </template>
-
-                        <template x-for="(wage, idx) in wages" :key="idx">
-                            <div class="grid grid-cols-12 gap-2 items-center">
-                                <div class="col-span-6">
-                                    <input type="text" required
-                                        :name="`minimum_wages[${idx}][category]`"
-                                        x-model="wage.category"
-                                        placeholder="e.g. general, skilled"
-                                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                                </div>
-                                <div class="col-span-5">
-                                    <input type="number" step="0.01" min="0" required
-                                        :name="`minimum_wages[${idx}][amount]`"
-                                        x-model="wage.amount"
-                                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs tabular-nums">
-                                </div>
-                                <div class="col-span-1 text-right">
-                                    <button type="button" @click="wages.splice(idx, 1)"
-                                        class="p-1 text-slate-400 hover:text-rose-600 text-xs" title="Remove category">✕</button>
-                                </div>
-                            </div>
-                        </template>
-                    </div>
-                </div>
             </div>
 
             <button type="submit" class="px-5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">Update Statutory Rules</button>
@@ -197,14 +145,10 @@
 function statutoryEditors(cfg) {
     return {
         bands: cfg.bands || [],
-        wages: cfg.wages || [],
         addBand() {
             const last = this.bands[this.bands.length - 1];
             const nextMin = last && last.max !== '' && last.max !== null ? Number(last.max) : (last ? Number(last.min || 0) + 1000 : 0);
             this.bands.push({ min: nextMin, max: '', rate_percent: 0 });
-        },
-        addWage() {
-            this.wages.push({ category: '', amount: 0 });
         },
     };
 }

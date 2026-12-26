@@ -17,20 +17,48 @@ class SettingsController extends Controller
 {
     public function index(MailTestService $mail): View
     {
-        PayComponent::ensureDefaultsSeeded();
-        DocumentRequirement::ensureDefaultsSeeded();
+        return $this->company();
+    }
 
+    public function company(): View
+    {
         $company = Tenant::company();
-        // National rates are maintained by the ZamSmart Super Admin; employers see the version in force.
         $activeRule = StatutoryRuleVersion::activeForDate(now()->toDateString());
-        $payComponents = PayComponent::orderBy('category')->orderBy('sort_order')->orderBy('name')->get();
-        $documentRequirements = DocumentRequirement::orderBy('sort_order')->orderBy('name')->get();
+
+        return view('admin.settings.company', compact('company', 'activeRule'));
+    }
+
+    public function statutory(): View
+    {
+        $company = Tenant::company();
+        $activeRule = StatutoryRuleVersion::activeForDate(now()->toDateString());
         $cbaScales = \App\Models\CbaWageScale::orderByDesc('is_active')->orderBy('cba_name')->orderBy('grade_code')->get();
         $wageSchedules = $activeRule ? $activeRule->wageSchedules() : \App\Support\StatutoryWageSchedule::defaults();
 
+        return view('admin.settings.statutory', compact('company', 'activeRule', 'cbaScales', 'wageSchedules'));
+    }
+
+    public function components(): View
+    {
+        PayComponent::ensureDefaultsSeeded();
+        $payComponents = PayComponent::orderBy('category')->orderBy('sort_order')->orderBy('name')->get();
+
+        return view('admin.settings.components', compact('payComponents'));
+    }
+
+    public function documentRequirements(): View
+    {
+        DocumentRequirement::ensureDefaultsSeeded();
+        $documentRequirements = DocumentRequirement::orderBy('sort_order')->orderBy('name')->get();
+
+        return view('admin.settings.document-requirements', compact('documentRequirements'));
+    }
+
+    public function email(MailTestService $mail): View
+    {
         $mailStatus = $mail->status();
 
-        return view('admin.settings.index', compact('company', 'activeRule', 'payComponents', 'documentRequirements', 'cbaScales', 'wageSchedules', 'mailStatus'));
+        return view('admin.settings.email', compact('mailStatus'));
     }
 
     public function sendTestMail(Request $request, MailTestService $mail): RedirectResponse

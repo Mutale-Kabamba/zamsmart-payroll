@@ -146,7 +146,7 @@ class StatutoryWageSchedule
 
     /**
      * Resolve the applicable minimum wage floor for an employee.
-     * Priority: Exempt → active JIC/CBA scale → structured SI schedule → legacy flat minimum_wages.
+     * Priority: Exempt → active JIC/CBA scale → Minimum Wage Floors (statutory order schedule).
      *
      * @param  Collection<int, CbaWageScale>|null  $cbaScales
      * @return array{source: string, label: string, monthly: ?float, hourly: ?float, monthly_hours: float}
@@ -193,6 +193,11 @@ class StatutoryWageSchedule
             ? $rules->minimum_wage_schedules
             : self::defaults();
 
+        // The General Order covers every worker not in a sector of their own (e.g. "skilled" or no sector set).
+        if (! isset($schedules[$sector]) && isset($schedules['general'])) {
+            $sector = 'general';
+        }
+
         if ($sector !== '' && isset($schedules[$sector])) {
             $gradeKey = $grade !== '' && isset($schedules[$sector][$grade])
                 ? $grade
@@ -213,19 +218,6 @@ class StatutoryWageSchedule
                     'monthly_hours' => $monthlyHours,
                 ];
             }
-        }
-
-        // 3. Fallback to legacy flat minimum_wages map.
-        $legacy = $rules?->minimum_wages ?? [];
-        $legacyAmount = isset($legacy[$employee->job_category]) ? (float) $legacy[$employee->job_category] : null;
-        if ($legacyAmount !== null && $legacyAmount > 0) {
-            return [
-                'source' => 'legacy',
-                'label' => ucfirst((string) $employee->job_category).' (Configured Default)',
-                'monthly' => $legacyAmount,
-                'hourly' => round($legacyAmount / $monthlyHours, 2),
-                'monthly_hours' => $monthlyHours,
-            ];
         }
 
         return [

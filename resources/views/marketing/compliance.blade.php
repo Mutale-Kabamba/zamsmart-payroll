@@ -7,17 +7,9 @@
     $money = fn ($v) => 'K '.number_format((float) $v, 2);
     $pct = fn ($v) => rtrim(rtrim(number_format((float) $v * 100, 2), '0'), '.').'%';
 
-    $categoryLabels = [
-        'domestic' => 'Domestic workers',
-        'general' => 'General workers',
-        'shop' => 'Shop workers',
-        'skilled' => 'Skilled workers',
-        'management' => 'Management',
-    ];
-
     $eca = [
         ['Written consent for deductions', 'Section 68 requires an employee\'s written consent for deductions beyond those required by law. ZamSmart tracks consent for each voluntary deduction and warns when it is missing.'],
-        ['Minimum wages', 'Basic pay is checked against the minimum wage for each employee\'s job category. A shortfall blocks the payroll run until it is fixed.'],
+        ['Minimum wages', 'Basic pay is checked against the minimum wage floor for each employee\'s sector and grade (or their registered CBA scale). A shortfall blocks the payroll run until it is fixed.'],
         ['Overtime', 'Normal and public-holiday overtime are paid at separate multipliers of the hourly rate, derived from standard monthly hours.'],
         ['Annual leave', 'Leave accrues monthly at the configured rate, and approved annual leave is deducted from the balance automatically.'],
         ['Fixed-term contracts & gratuity', 'Gratuity accrues on fixed-term contracts, and you are reminded 30 days before a contract ends to prepare the payout.'],
@@ -123,13 +115,18 @@
 
                     {{-- Minimum wages --}}
                     <div class="bg-white border border-slate-200 p-8">
-                        <h3 class="text-xl font-semibold text-navy-900">Minimum wages <span class="text-sm font-normal text-slate-500">(monthly basic)</span></h3>
+                        @php
+                            $floors = collect(! empty($rules->minimum_wage_schedules) ? $rules->minimum_wage_schedules : \App\Support\StatutoryWageSchedule::defaults())
+                                ->map(fn ($grades) => collect($grades)->pluck('monthly')->filter(fn ($m) => $m !== null && (float) $m > 0)->min())
+                                ->filter();
+                        @endphp
+                        <h3 class="text-xl font-semibold text-navy-900">Minimum wage floors <span class="text-sm font-normal text-slate-500">(monthly basic, lowest grade)</span></h3>
                         <table class="mt-6 w-full text-[15px] tabular-nums">
                             <tbody class="divide-y divide-slate-100">
-                                @foreach($rules->minimum_wages ?? [] as $category => $amount)
+                                @foreach($floors as $sector => $amount)
                                     <tr>
-                                        <td class="py-3 text-slate-700">{{ $categoryLabels[$category] ?? ucfirst(str_replace('_', ' ', $category)) }}</td>
-                                        <td class="py-3 text-right font-semibold text-navy-900">{{ $money($amount) }}</td>
+                                        <td class="py-3 text-slate-700">{{ \App\Support\StatutoryWageSchedule::SECTORS[$sector] ?? ucfirst($sector) }}</td>
+                                        <td class="py-3 text-right font-semibold text-navy-900">from {{ $money($amount) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

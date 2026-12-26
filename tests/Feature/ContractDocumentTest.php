@@ -78,6 +78,8 @@ class ContractDocumentTest extends TestCase
 
     public function test_checklist_warns_on_short_notice_low_gratuity_and_minimum_wage(): void
     {
+        // Management is exempt from the Minimum Wage Floors; check a general worker.
+        $this->employeeUser->employee->update(['job_category' => 'general']);
         $doc = $this->draft();
         $this->actingAs($this->hr)->put(route('contracts.update', $doc), $this->complete($doc, [
             'term' => ['contract_type' => 'fixed_term', 'end_date' => '2027-12-31', 'probation_months' => 6],

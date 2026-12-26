@@ -49,13 +49,7 @@ class StatutoryRulesSeeder extends Seeder
             'overtime_holiday_multiplier' => 2.00,
             'standard_monthly_hours' => 208.00,
             'annual_leave_days_per_month' => 2.00,
-            'minimum_wages' => [
-                'domestic' => 1100.00,
-                'general' => 1487.00,
-                'shop' => 1487.00,
-                'skilled' => 2119.23,
-                'management' => 0.00,
-            ],
+            'minimum_wages' => [], // superseded by the Minimum Wage Floors (minimum_wage_schedules)
             'is_active' => true,
         ];
 

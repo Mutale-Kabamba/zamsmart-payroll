@@ -119,33 +119,72 @@
         // Things waiting for this person's approval (staff), and whether an employee manages anyone (portal).
         $approvalCount = $user->isEmployerStaff() ? (int) rescue(fn () => app(\App\Services\ApprovalService::class)->waitingOn($user)->count(), 0, false) : 0;
         $isLineManager = ! $user->isEmployerStaff() && $user->employee && $user->employee->directReports()->exists();
-        $navItems = $user->isEmployerStaff()
-            ? [
-                ['route' => 'dashboard', 'pattern' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
-                ['route' => 'approvals.index', 'pattern' => 'approvals.*', 'label' => 'Approvals', 'badge' => $approvalCount, 'icon' => 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z'],
-                ['route' => 'employees.index', 'pattern' => 'employees.*', 'label' => 'Employees', 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
-                ['route' => 'documents.index', 'pattern' => 'documents.*', 'label' => 'Documents', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-                ['route' => 'settings.onboarding.index', 'pattern' => 'settings.onboarding.*', 'label' => 'Data & Templates', 'icon' => 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z'],
-                ['route' => 'payroll.index', 'pattern' => 'payroll.*', 'label' => 'Payroll Runs', 'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'],
-                ['route' => 'leave.index', 'pattern' => 'leave.*', 'label' => 'Leave', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-                ['route' => 'loans.index', 'pattern' => 'loans.*', 'label' => 'Loans & Advances', 'badge' => \App\Models\EmployeeLoan::where('status', 'pending')->count(), 'icon' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
-                ...($user->can('use-attendance') ? [['route' => 'attendance.index', 'pattern' => 'attendance.*', 'label' => 'Attendance', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z']] : []),
-                ['route' => 'contractors.index', 'pattern' => 'contractors.*', 'label' => 'Contractors', 'icon' => 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
-                ['route' => 'compliance.index', 'pattern' => 'compliance.*', 'label' => 'Compliance', 'icon' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'],
-                ['route' => 'settings.billing.index', 'pattern' => 'settings.billing.*', 'label' => 'Plan & Billing', 'icon' => 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'],
-                ['route' => 'settings.index', 'pattern' => 'settings.index', 'label' => 'Settings', 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'],
-            ]
-            : [
-                ['route' => 'portal.index', 'pattern' => 'portal.index', 'label' => 'Home', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
-                ['route' => 'portal.payslips', 'pattern' => 'portal.payslips', 'label' => 'Payslips', 'icon' => 'M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z'],
-                ['route' => 'portal.leave', 'pattern' => 'portal.leave*', 'label' => 'Leave', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-                ['route' => 'portal.documents', 'pattern' => 'portal.documents*', 'label' => 'Documents', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-                ['route' => 'portal.requests', 'pattern' => 'portal.requests', 'label' => 'Requests', 'icon' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'],
-                ...($isLineManager ? [['route' => 'portal.approvals', 'pattern' => 'portal.approvals', 'label' => 'Team approvals', 'icon' => 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z']] : []),
-            ];
-        if ($user->can('manage-team')) {
-            $navItems[] = ['route' => 'settings.team.index', 'pattern' => 'settings.team.*', 'label' => 'Team', 'icon' => 'M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z'];
-        }
+        $loanPendingCount = $user->isEmployerStaff() ? (int) rescue(fn () => \App\Models\EmployeeLoan::where('status', 'pending')->count(), 0, false) : 0;
+        $bankPendingCount = $user->isEmployerStaff() ? (int) rescue(fn () => \App\Models\BankDetailChange::where('status', 'pending')->count(), 0, false) : 0;
+
+        $staffTopItems = $user->isEmployerStaff() ? [
+            ['route' => 'dashboard', 'pattern' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+            ['route' => 'approvals.index', 'pattern' => 'approvals.*', 'label' => 'Approvals', 'badge' => $approvalCount, 'icon' => 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z'],
+        ] : [];
+
+        $staffGroups = $user->isEmployerStaff() ? [
+            [
+                'key' => 'people',
+                'label' => 'People',
+                'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+                'patterns' => ['employees.*', 'documents.*', 'bank-changes.*', 'settings.onboarding.*'],
+                'items' => [
+                    ['route' => 'employees.index', 'pattern' => ['employees.index', 'employees.create', 'employees.edit', 'employees.documents*'], 'label' => 'Employees'],
+                    ['route' => 'employees.import.create', 'pattern' => 'employees.import.*', 'label' => 'Bulk Import'],
+                    ['route' => 'documents.index', 'pattern' => 'documents.*', 'label' => 'Documents'],
+                    ['route' => 'bank-changes.index', 'pattern' => 'bank-changes.*', 'label' => 'Bank Detail Changes', 'badge' => $bankPendingCount],
+                    ['route' => 'settings.onboarding.index', 'pattern' => 'settings.onboarding.*', 'label' => 'Data & Templates'],
+                ],
+            ],
+            [
+                'key' => 'payroll',
+                'label' => 'Payroll & Time',
+                'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
+                'patterns' => ['payroll.*', 'leave.*', 'loans.*', 'attendance.*', 'contractors.*', 'compliance.*'],
+                'items' => [
+                    ['route' => 'payroll.index', 'pattern' => 'payroll.*', 'label' => 'Payroll Runs'],
+                    ['route' => 'leave.index', 'pattern' => 'leave.*', 'label' => 'Leave'],
+                    ['route' => 'loans.index', 'pattern' => 'loans.*', 'label' => 'Loans & Advances', 'badge' => $loanPendingCount],
+                    ...($user->can('use-attendance') ? [['route' => 'attendance.index', 'pattern' => 'attendance.*', 'label' => 'Attendance']] : []),
+                    ['route' => 'contractors.index', 'pattern' => 'contractors.*', 'label' => 'Contractors'],
+                    ['route' => 'compliance.index', 'pattern' => 'compliance.*', 'label' => 'Statutory Returns'],
+                ],
+            ],
+            [
+                'key' => 'settings',
+                'label' => 'Settings',
+                'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z',
+                'patterns' => ['settings.index', 'settings.company', 'settings.statutory', 'settings.components.*', 'settings.benefits.*', 'settings.document-requirements.*', 'settings.leave-types.*', 'settings.working-hours.*', 'settings.approvals.*', 'settings.email', 'settings.team.*', 'settings.billing.*'],
+                'items' => [
+                    ['route' => 'settings.company', 'pattern' => ['settings.index', 'settings.company'], 'label' => 'Company Profile'],
+                    ['route' => 'settings.statutory', 'pattern' => 'settings.statutory', 'label' => 'Statutory Rules & Wages'],
+                    ['route' => 'settings.components.index', 'pattern' => 'settings.components.*', 'label' => 'Pay Components'],
+                    ...($user->can('manage-settings') ? [['route' => 'settings.benefits.index', 'pattern' => 'settings.benefits.*', 'label' => 'Health & Pension']] : []),
+                    ['route' => 'settings.document-requirements.index', 'pattern' => 'settings.document-requirements.*', 'label' => 'Document Requirements'],
+                    ['route' => 'settings.leave-types.index', 'pattern' => 'settings.leave-types.*', 'label' => 'Leave Types'],
+                    ['route' => 'settings.working-hours.index', 'pattern' => 'settings.working-hours.*', 'label' => 'Working Hours & Shifts'],
+                    ['route' => 'settings.approvals.index', 'pattern' => 'settings.approvals.*', 'label' => 'Approval Chains'],
+                    ...($user->can('manage-settings') ? [['route' => 'settings.email', 'pattern' => 'settings.email', 'label' => 'Email & Delivery']] : []),
+                    ...($user->can('manage-team') ? [['route' => 'settings.team.index', 'pattern' => 'settings.team.*', 'label' => 'Team & Access']] : []),
+                    ...($user->can('manage-settings') ? [['route' => 'settings.billing.index', 'pattern' => 'settings.billing.*', 'label' => 'Plan & Billing']] : []),
+                ],
+            ],
+        ] : [];
+
+        $portalNavItems = ! $user->isEmployerStaff() ? [
+            ['route' => 'portal.index', 'pattern' => 'portal.index', 'label' => 'Home', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+            ['route' => 'portal.payslips', 'pattern' => 'portal.payslips', 'label' => 'Payslips', 'icon' => 'M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z'],
+            ['route' => 'portal.leave', 'pattern' => 'portal.leave*', 'label' => 'Leave', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+            ['route' => 'portal.documents', 'pattern' => 'portal.documents*', 'label' => 'Documents', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+            ['route' => 'portal.requests', 'pattern' => 'portal.requests', 'label' => 'Requests', 'icon' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'],
+            ...($isLineManager ? [['route' => 'portal.approvals', 'pattern' => 'portal.approvals', 'label' => 'Team approvals', 'icon' => 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z']] : []),
+        ] : [];
+        $navItems = $portalNavItems;
     @endphp
 
     <div class="min-h-screen flex flex-col md:flex-row {{ $user->isEmployerStaff() ? '' : 'pb-16 md:pb-0' }}">
@@ -245,27 +284,79 @@
 
             {{-- Primary Navigation Links --}}
             <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
-                <div class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">
-                    {{ $user->isEmployerStaff() ? 'Management' : 'Self-Service' }}
-                </div>
-                @foreach($navItems as $item)
-                    @php $active = request()->routeIs($item['pattern']); @endphp
-                    <a href="{{ route($item['route']) }}"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ $active ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                        <svg class="w-4 h-4 shrink-0 {{ $active ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $item['icon'] }}"/>
-                        </svg>
-                        <span class="truncate">{{ $item['label'] }}</span>
-                        @if(! empty($item['badge']))
-                            <span class="ml-auto shrink-0 min-w-5 px-1.5 py-0.5 rounded-full bg-accent text-navy-950 text-[10px] font-bold text-center">{{ $item['badge'] }}</span>
-                        @endif
-                    </a>
-                @endforeach
+                @if($user->isEmployerStaff())
+                    <div class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">Overview</div>
+                    @foreach($staffTopItems as $item)
+                        @php $active = request()->routeIs($item['pattern']); @endphp
+                        <a href="{{ route($item['route']) }}"
+                           class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ $active ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ $active ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $item['icon'] }}"/>
+                            </svg>
+                            <span class="truncate">{{ $item['label'] }}</span>
+                            @if(! empty($item['badge']))
+                                <span class="ml-auto shrink-0 min-w-5 px-1.5 py-0.5 rounded-full bg-accent text-navy-950 text-[10px] font-bold text-center">{{ $item['badge'] }}</span>
+                            @endif
+                        </a>
+                    @endforeach
+
+                    <div class="pt-3 space-y-1">
+                        @foreach($staffGroups as $group)
+                            @php
+                                $groupActive = request()->routeIs(...$group['patterns']);
+                                $groupBadge = collect($group['items'])->sum(fn ($i) => (int) ($i['badge'] ?? 0));
+                            @endphp
+                            <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} }" class="space-y-0.5">
+                                <button type="button" @click="open = !open"
+                                        :aria-expanded="open"
+                                        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg transition text-left {{ $groupActive ? 'bg-white/10 text-white font-semibold' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                                    <svg class="w-4 h-4 shrink-0 {{ $groupActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $group['icon'] }}"/>
+                                    </svg>
+                                    <span class="flex-1 truncate">{{ $group['label'] }}</span>
+                                    @if($groupBadge > 0)
+                                        <span x-show="!open" class="shrink-0 min-w-5 px-1.5 py-0.5 rounded-full bg-accent text-navy-950 text-[10px] font-bold text-center">{{ $groupBadge }}</span>
+                                    @endif
+                                    <svg class="w-3.5 h-3.5 text-white/45 transition-transform duration-150 shrink-0" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                                <div x-show="open" x-cloak x-transition.opacity.duration.150ms class="ml-5 pl-3 border-l border-white/15 space-y-0.5 py-0.5">
+                                    @foreach($group['items'] as $sub)
+                                        @php
+                                            $subPattern = is_array($sub['pattern']) ? $sub['pattern'] : [$sub['pattern']];
+                                            $subActive = request()->routeIs(...$subPattern);
+                                        @endphp
+                                        <a href="{{ route($sub['route']) }}"
+                                           class="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] transition {{ $subActive ? 'bg-white/15 text-white font-semibold' : 'text-white/65 hover:bg-white/10 hover:text-white' }}">
+                                            <span class="truncate flex-1">{{ $sub['label'] }}</span>
+                                            @if(! empty($sub['badge']))
+                                                <span class="shrink-0 min-w-4 px-1 py-0.5 rounded-full bg-accent text-navy-950 text-[10px] font-bold text-center leading-none">{{ $sub['badge'] }}</span>
+                                            @endif
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">Self-Service</div>
+                    @foreach($portalNavItems as $item)
+                        @php $active = request()->routeIs($item['pattern']); @endphp
+                        <a href="{{ route($item['route']) }}"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ $active ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ $active ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $item['icon'] }}"/>
+                            </svg>
+                            <span class="truncate">{{ $item['label'] }}</span>
+                        </a>
+                    @endforeach
+                @endif
 
                 <div class="pt-4 px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">Account</div>
                 @php $profileActive = request()->routeIs('profile.*'); @endphp
                 <a href="{{ route('profile.show') }}"
-                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ $profileActive ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ $profileActive ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                     <svg class="w-4 h-4 shrink-0 {{ $profileActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                     </svg>

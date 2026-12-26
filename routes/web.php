@@ -382,6 +382,11 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/{loan}/cancel', [LoanController::class, 'cancel'])->name('cancel');
         });
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+        Route::get('/settings/company', [SettingsController::class, 'company'])->name('settings.company');
+        Route::get('/settings/statutory', [SettingsController::class, 'statutory'])->name('settings.statutory');
+        Route::get('/settings/components', [SettingsController::class, 'components'])->name('settings.components.index');
+        Route::get('/settings/document-requirements', [SettingsController::class, 'documentRequirements'])->name('settings.document-requirements.index');
+        Route::get('/settings/email', [SettingsController::class, 'email'])->middleware('can:manage-settings')->name('settings.email');
         Route::middleware('can:manage-settings')->prefix('settings/benefits')->name('settings.benefits.')->group(function () {
             Route::get('/', [BenefitSchemeController::class, 'index'])->name('index');
             Route::post('/', [BenefitSchemeController::class, 'store'])->name('store');
