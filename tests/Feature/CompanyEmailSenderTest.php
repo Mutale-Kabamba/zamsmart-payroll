@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\EmailSenderController;
+use App\Http\Controllers\Platform\EmailSenderController;
 use App\Mail\CompanyAccessGrantedMail;
 use App\Mail\VerifyEmailMail;
 use App\Models\ActivityLog;
@@ -102,13 +102,13 @@ class CompanyEmailSenderTest extends TestCase
         ], $overrides)));
     }
 
-    public function test_without_settings_mail_shows_the_company_name_via_zamsmart_and_replies_to_the_company(): void
+    public function test_without_settings_employer_mail_is_sent_exactly_as_before(): void
     {
         $this->sendEmployerMail();
 
         $email = collect($this->platformMessages())->last();
         $this->assertSame('noreply@zamsmart.test', $email->getFrom()[0]->getAddress());
-        $this->assertSame($this->company->name.' via ZamSmart', $email->getFrom()[0]->getName());
+        $this->assertSame('ZamSmart Payroll', $email->getFrom()[0]->getName());
         $this->assertSame('office@zamsmart.co.zm', $email->getReplyTo()[0]->getAddress());
     }
 
@@ -206,15 +206,28 @@ class CompanyEmailSenderTest extends TestCase
         $this->assertSame('office@zamsmart.co.zm', $email->getReplyTo()[0]->getAddress());
     }
 
-    public function test_settings_page_saves_and_hides_the_password(): void
+    private function superAdmin(): User
     {
-        $this->actingAs($this->admin)->get(route('settings.email.index'))->assertOk()->assertSee('Email Sender')->assertSee('via ZamSmart');
+        return User::where('email', 'superadmin@zamsmart.co.zm')->firstOrFail();
+    }
 
-        $this->actingAs($this->admin)->post(route('settings.email.update'), [
+    private function smtpForm(array $overrides = []): array
+    {
+        return array_merge([
             'mode' => 'smtp', 'from_name' => 'Acme Payroll', 'from_address' => 'payroll@acme.co.zm',
             'smtp_host' => '8.8.8.8', 'smtp_port' => 587, 'smtp_encryption' => 'tls',
             'smtp_username' => 'payroll@acme.co.zm', 'smtp_password' => 'super-secret-pw',
-        ])->assertRedirect(route('settings.email.index'))->assertSessionHasNoErrors();
+        ], $overrides);
+    }
+
+    public function test_super_admin_saves_tests_and_resets_an_employers_sender_without_seeing_the_password(): void
+    {
+        $sa = $this->superAdmin();
+        $this->actingAs($sa)->get(route('platform.email-senders.index'))->assertOk()->assertSee($this->company->name);
+        $this->actingAs($sa)->get(route('platform.email-senders.index', ['company' => $this->company->id]))->assertOk()->assertSee('what their employees see');
+
+        $this->actingAs($sa)->post(route('platform.email-senders.update', $this->company), $this->smtpForm())
+            ->assertRedirect(route('platform.email-senders.index', ['company' => $this->company->id]))->assertSessionHasNoErrors();
 
         $setting = CompanyMailSetting::withoutGlobalScopes()->where('company_profile_id', $this->company->id)->firstOrFail();
         $this->assertSame('super-secret-pw', $setting->smtp_password);
@@ -222,24 +235,26 @@ class CompanyEmailSenderTest extends TestCase
         $this->assertNull($setting->verified_at);
 
         // Blank password keeps the saved one; the page never shows it.
-        $this->actingAs($this->admin)->post(route('settings.email.update'), [
-            'mode' => 'smtp', 'from_address' => 'payroll@acme.co.zm', 'smtp_host' => '8.8.8.8', 'smtp_port' => 587, 'smtp_encryption' => 'tls', 'smtp_password' => '',
-        ])->assertSessionHasNoErrors();
+        $this->actingAs($sa)->post(route('platform.email-senders.update', $this->company), $this->smtpForm(['smtp_password' => '']))->assertSessionHasNoErrors();
         $this->assertSame('super-secret-pw', $setting->fresh()->smtp_password);
-        $this->actingAs($this->admin)->get(route('settings.email.index'))->assertOk()->assertDontSee('super-secret-pw')->assertSee('saved');
+        $this->actingAs($sa)->get(route('platform.email-senders.index', ['company' => $this->company->id]))->assertOk()->assertDontSee('super-secret-pw')->assertSee('saved');
 
-        // Test send verifies it.
-        $this->actingAs($this->admin)->post(route('settings.email.test'))->assertSessionHas('success');
+        // Test send verifies it, and the employer's mail then uses it.
+        $this->actingAs($sa)->post(route('platform.email-senders.test', $this->company))->assertSessionHas('success');
         $this->assertNotNull($setting->fresh()->verified_at);
-        $this->assertSame($this->admin->email, $this->ownServerMessages[0]->getTo()[0]->getAddress());
+        $this->assertSame($sa->email, $this->ownServerMessages[0]->getTo()[0]->getAddress());
+        $this->sendEmployerMail();
+        $this->assertSame('payroll@acme.co.zm', end($this->ownServerMessages)->getFrom()[0]->getAddress());
 
         // Changing the server means testing again.
-        $this->actingAs($this->admin)->post(route('settings.email.update'), [
-            'mode' => 'smtp', 'from_address' => 'payroll@acme.co.zm', 'smtp_host' => '1.1.1.1', 'smtp_port' => 587, 'smtp_encryption' => 'tls',
-        ])->assertSessionHasNoErrors();
+        $this->actingAs($sa)->post(route('platform.email-senders.update', $this->company), $this->smtpForm(['smtp_host' => '1.1.1.1']))->assertSessionHasNoErrors();
         $this->assertNull($setting->fresh()->verified_at);
 
         $this->assertFalse(ActivityLog::query()->withoutGlobalScopes()->where('description', 'like', '%super-secret%')->exists());
+
+        // Reset puts the employer back on the standard sender.
+        $this->actingAs($sa)->post(route('platform.email-senders.reset', $this->company))->assertRedirect();
+        $this->assertFalse(CompanyMailSetting::withoutGlobalScopes()->exists());
     }
 
     public function test_failed_test_send_shows_a_readable_error(): void
@@ -247,51 +262,33 @@ class CompanyEmailSenderTest extends TestCase
         $this->ownServer(['verified_at' => null]);
         $this->ownServerFails = true;
 
-        $this->actingAs($this->admin)->post(route('settings.email.test'))->assertSessionHas('error', fn ($m) => str_contains($m, 'couldn\'t connect'));
+        $this->actingAs($this->superAdmin())->post(route('platform.email-senders.test', $this->company))->assertSessionHas('error', fn ($m) => str_contains($m, 'couldn\'t connect'));
         $this->assertNull(CompanyMailSetting::withoutGlobalScopes()->first()->verified_at);
     }
 
     public function test_private_hosts_and_odd_ports_are_rejected(): void
     {
+        $sa = $this->superAdmin();
         foreach (['127.0.0.1', 'localhost', '10.0.0.5', '192.168.1.10', '169.254.169.254', 'mail.internal'] as $host) {
-            $this->actingAs($this->admin)->post(route('settings.email.update'), [
-                'mode' => 'smtp', 'from_address' => 'payroll@acme.co.zm', 'smtp_host' => $host, 'smtp_port' => 587, 'smtp_encryption' => 'tls',
-            ])->assertSessionHasErrors('smtp_host');
+            $this->actingAs($sa)->post(route('platform.email-senders.update', $this->company), $this->smtpForm(['smtp_host' => $host]))->assertSessionHasErrors('smtp_host');
         }
 
-        $this->actingAs($this->admin)->post(route('settings.email.update'), [
-            'mode' => 'smtp', 'from_address' => 'payroll@acme.co.zm', 'smtp_host' => '8.8.8.8', 'smtp_port' => 3306, 'smtp_encryption' => 'tls',
-        ])->assertSessionHasErrors('smtp_port');
+        $this->actingAs($sa)->post(route('platform.email-senders.update', $this->company), $this->smtpForm(['smtp_port' => 3306]))->assertSessionHasErrors('smtp_port');
 
         $this->assertNull(EmailSenderController::hostProblem('8.8.8.8'));
         $this->assertFalse(CompanyMailSetting::withoutGlobalScopes()->exists());
     }
 
-    public function test_own_server_needs_the_plan_and_settings_need_manage_settings(): void
+    public function test_employers_cannot_see_or_change_email_senders(): void
     {
-        $this->partialMock(PlanGateService::class, fn ($m) => $m->shouldReceive('hasFeature')->andReturnUsing(fn ($c, $f) => $f !== 'custom_email_sender'));
+        foreach (['admin@zamsmart.co.zm', 'hr@zamsmart.co.zm'] as $email) {
+            $user = User::where('email', $email)->firstOrFail();
+            $this->actingAs($user)->get(route('platform.email-senders.index'))->assertForbidden();
+            $this->actingAs($user)->post(route('platform.email-senders.update', $this->company), $this->smtpForm())->assertForbidden();
+            $this->actingAs($user)->post(route('platform.email-senders.test', $this->company))->assertForbidden();
+            $this->actingAs($user)->get(route('settings.company'))->assertOk()->assertDontSee('Email Sender');
+        }
 
-        $this->actingAs($this->admin)->get(route('settings.email.index'))->assertOk()->assertSee('Enterprise')->assertDontSee('SMTP host');
-        $this->actingAs($this->admin)->post(route('settings.email.update'), [
-            'mode' => 'smtp', 'from_address' => 'payroll@acme.co.zm', 'smtp_host' => '8.8.8.8', 'smtp_port' => 587, 'smtp_encryption' => 'tls',
-        ])->assertSessionHasErrors('mode');
-
-        // Name and reply-to still work on any plan.
-        $this->actingAs($this->admin)->post(route('settings.email.update'), ['mode' => 'platform', 'from_name' => 'Acme HR'])->assertSessionHasNoErrors();
-
-        $hr = User::where('email', 'hr@zamsmart.co.zm')->firstOrFail();
-        $this->actingAs($hr)->get(route('settings.email.index'))->assertForbidden();
-        $this->actingAs($hr)->post(route('settings.email.update'), ['mode' => 'platform'])->assertForbidden();
-    }
-
-    public function test_another_employers_settings_are_never_used_or_shown(): void
-    {
-        $this->ownServer(['from_name' => 'Acme Secret Sender']);
-        $other = CompanyProfile::where('id', '!=', $this->company->id)->first() ?? CompanyProfile::create(['name' => 'Other Ltd']);
-        $other->forceFill(['status' => CompanyProfile::STATUS_APPROVED])->save();
-        $otherAdmin = User::create(['name' => 'Other Admin', 'email' => 'other-admin@example.com', 'password' => 'password', 'role' => User::ROLE_ADMIN, 'company_profile_id' => $other->id]);
-        $otherAdmin->forceFill(['email_verified_at' => now()])->save();
-
-        $this->actingAs($otherAdmin)->get(route('settings.email.index'))->assertOk()->assertDontSee('Acme Secret Sender')->assertDontSee('payroll@acme.co.zm');
+        $this->assertFalse(CompanyMailSetting::withoutGlobalScopes()->exists());
     }
 }
