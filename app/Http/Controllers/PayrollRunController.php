@@ -666,26 +666,42 @@ class PayrollRunController extends Controller
         return back()->withErrors(['email' => "Email failed for {$payrollItem->employee->full_name}: {$delivery->error_message}"]);
     }
 
-    public function sendAllEmails(PayrollRun $payrollRun): RedirectResponse
+    public function sendAllEmails(PayrollRun $payrollRun, PayslipDeliveryService $deliveries): RedirectResponse
     {
-        if ($this->emailBatch($payrollRun)?->finished() === false) {
-            return back()->withErrors(['email' => 'Payslips for this run are already being emailed. Watch the progress bar below.']);
-        }
-
-        $jobs = $payrollRun->items()->pluck('id')->map(fn ($id) => new SendPayslipEmailJob($id))->all();
-        if ($jobs === []) {
+        $items = $payrollRun->items()->with('employee', 'payrollRun.company')->get();
+        if ($items->isEmpty()) {
             return back()->withErrors(['email' => 'This run has no payslips to email.']);
         }
 
-        $batch = Bus::batch($jobs)
-            ->name("Payslips {$payrollRun->period} (company {$payrollRun->company_profile_id})")
-            ->allowFailures()
-            ->dispatch();
+        // Send directly so payslips are always delivered immediately even without a background queue worker.
+        @set_time_limit(180);
 
-        $payrollRun->update(['email_batch_id' => $batch->id]);
-        ActivityLog::record('payroll', 'Emailed '.count($jobs).' payslips for '.$payrollRun->period, route('payroll.show', $payrollRun));
+        $sent = 0;
+        $failed = 0;
+        $firstError = null;
 
-        return back()->with('success', 'Sending '.count($jobs).' payslips in the background. You can keep working; progress is shown on this page.');
+        foreach ($items as $item) {
+            $delivery = $deliveries->sendEmail($item);
+            if ($delivery->status === 'sent') {
+                $sent++;
+            } else {
+                $failed++;
+                $firstError ??= ($item->employee?->full_name ?? 'Staff').': '.$delivery->error_message;
+            }
+        }
+
+        ActivityLog::record('payroll', "Emailed {$sent} payslips for {$payrollRun->period}".($failed ? " ({$failed} failed)" : ''), route('payroll.show', $payrollRun));
+
+        if ($sent === 0 && $failed > 0) {
+            return back()->withErrors(['email' => "Could not send any payslips ({$failed} failed). First error: {$firstError}"]);
+        }
+
+        $msg = "Emailed {$sent} of {$items->count()} payslips.";
+        if ($failed > 0) {
+            $msg .= " {$failed} failed ({$firstError}).";
+        }
+
+        return back()->with('success', $msg);
     }
 
     /** JSON progress of the background payslip email batch, polled by the run page. */
