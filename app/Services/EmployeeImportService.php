@@ -6,6 +6,7 @@ use App\Jobs\SendEmployeePortalLoginJob;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Models\User;
+use App\Support\EmployeeFieldSetup;
 use App\Support\Spreadsheet;
 use App\Support\Tenant;
 use Carbon\Carbon;
@@ -63,21 +64,22 @@ class EmployeeImportService
     /** Fields that hold identifiers: always kept as text so leading zeros and long numbers survive. */
     private const ID_FIELDS = ['staff_no', 'nrc_number', 'tpin', 'napsa_ssn', 'nhima_number', 'whatsapp_phone', 'bank_account_no', 'bank_branch'];
 
-    /** Excel template with the expected headers, one example row and a notes sheet-free layout. */
+    /** Excel template built specifically from what THIS employer chose to collect. */
     public function writeTemplate(string $path): void
     {
         $header = new Style(fontBold: true, fontColor: 'FFFFFF', backgroundColor: '05214F');
         $text = new Style(format: '@');
+        $templateFields = array_values(EmployeeFieldSetup::templateFields());
 
         $writer = new XlsxWriter;
         $writer->openToFile($path);
         $writer->addRow(new Row(array_map(
             fn ($field) => new StringCell($field['label'].(! empty($field['required']) ? ' *' : ''), $header),
-            array_values(self::FIELDS)
+            $templateFields
         )));
         $writer->addRow(new Row(array_map(
-            fn ($field) => new StringCell($field['example'], $text),
-            array_values(self::FIELDS)
+            fn ($field) => new StringCell($field['example'] ?? '', $text),
+            $templateFields
         )));
         $writer->close();
     }
@@ -120,6 +122,8 @@ class EmployeeImportService
     {
         $mapping = [];
         $taken = [];
+        $employerFields = EmployeeFieldSetup::allFields();
+        $customFields = EmployeeFieldSetup::customFields();
 
         foreach ([true, false] as $exact) {
             foreach ($headers as $index => $header) {
@@ -131,7 +135,8 @@ class EmployeeImportService
                     if (isset($taken[$key])) {
                         continue;
                     }
-                    $labels = [...$field['synonyms'], $this->normalizeHeader($field['label'])];
+                    $customLabel = $this->normalizeHeader($employerFields[$key]['label'] ?? '');
+                    $labels = array_filter([...$field['synonyms'], $this->normalizeHeader($field['label']), $customLabel]);
                     $match = $exact
                         ? in_array($normalized, $labels, true)
                         : collect($labels)->contains(fn ($s) => strlen($s) > 3 && str_contains($normalized, $s));
@@ -139,6 +144,23 @@ class EmployeeImportService
                         $mapping[$index] = $key;
                         $taken[$key] = true;
                         break;
+                    }
+                }
+                if (! isset($mapping[$index])) {
+                    foreach ($customFields as $cf) {
+                        $cKey = 'custom:'.$cf['key'];
+                        if (isset($taken[$cKey])) {
+                            continue;
+                        }
+                        $cLabel = $this->normalizeHeader($cf['label']);
+                        $match = $exact
+                            ? $normalized === $cLabel
+                            : (strlen($cLabel) > 3 && str_contains($normalized, $cLabel));
+                        if ($match) {
+                            $mapping[$index] = $cKey;
+                            $taken[$cKey] = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -167,7 +189,8 @@ class EmployeeImportService
     public function updateMapping(string $token, array $mapping): void
     {
         $draft = $this->draft($token) ?? throw new RuntimeException('This import has expired. Upload the file again.');
-        $allowed = [...array_keys(self::FIELDS), 'full_name'];
+        $customKeys = array_map(fn ($cf) => 'custom:'.$cf['key'], EmployeeFieldSetup::customFields());
+        $allowed = [...array_keys(self::FIELDS), ...$customKeys, 'full_name'];
         $clean = [];
         foreach (array_keys($draft['headers']) as $index) {
             $value = $mapping[$index] ?? null;
@@ -193,7 +216,8 @@ class EmployeeImportService
         $mapping = $draft['mapping'];
         $mapped = array_filter($mapping);
         $missing = [];
-        foreach (self::FIELDS as $key => $field) {
+        $templateFields = EmployeeFieldSetup::templateFields();
+        foreach ($templateFields as $key => $field) {
             $covered = in_array($key, $mapped, true) || (in_array($key, ['first_name', 'last_name'], true) && in_array('full_name', $mapped, true));
             if (! empty($field['required']) && ! $covered) {
                 $missing[] = $field['label'];
@@ -304,6 +328,13 @@ class EmployeeImportService
                     $invites[] = $user->id;
                 }
 
+                $customValues = [];
+                foreach ($data as $k => $v) {
+                    if (str_starts_with($k, 'custom:')) {
+                        $customValues[substr($k, 7)] = $v;
+                    }
+                }
+
                 $employee = Employee::create([
                     'user_id' => $userId,
                     'staff_no' => $data['staff_no'] ?: Employee::nextStaffNo(),
@@ -325,6 +356,7 @@ class EmployeeImportService
                     'hire_date' => $data['hire_date'],
                     'annual_leave_balance' => 0,
                     'status' => 'active',
+                    'custom_fields' => $customValues ?: null,
                 ]);
 
                 EmployeeContract::create([
@@ -343,7 +375,7 @@ class EmployeeImportService
                     'is_active' => true,
                 ]);
 
-                $documents->assignRequiredDocuments($employee, $by);
+                $documents->assignRequiredDocuments($employee, $by, sendEmail: false);
             }
         });
 

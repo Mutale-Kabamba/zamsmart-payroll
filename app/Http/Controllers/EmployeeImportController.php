@@ -17,7 +17,7 @@ class EmployeeImportController extends Controller
 
     public function create(): View
     {
-        return view('admin.employees.import.upload', ['fields' => EmployeeImportService::FIELDS]);
+        return view('admin.employees.import.upload', ['fields' => \App\Support\EmployeeFieldSetup::templateFields()]);
     }
 
     public function template(): BinaryFileResponse
@@ -60,7 +60,7 @@ class EmployeeImportController extends Controller
             'token' => $token,
             'draft' => $draft,
             'report' => $this->imports->validate($draft),
-            'fields' => EmployeeImportService::FIELDS,
+            'fields' => \App\Support\EmployeeFieldSetup::templateFields(),
         ]);
     }
 

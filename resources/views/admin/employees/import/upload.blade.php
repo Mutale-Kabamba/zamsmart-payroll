@@ -42,7 +42,10 @@
         <div class="bg-white rounded-xl border border-slate-200 p-5">
             <h2 class="font-bold text-slate-900">Start from our template</h2>
             <p class="text-xs text-slate-500 mt-1 mb-3">Already have a spreadsheet? Upload it as it is — we match common column names like "Surname", "NRC No" or "Basic Pay" automatically.</p>
-            <a href="{{ route('employees.import.template') }}" class="inline-flex px-4 py-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-sm font-semibold hover:bg-teal-100">↓ Download Excel template</a>
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="{{ route('employees.import.template') }}" class="inline-flex px-4 py-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-sm font-semibold hover:bg-teal-100">↓ Download Excel template</a>
+                <a href="{{ route('settings.onboarding.index') }}" class="text-xs font-semibold text-accent hover:underline">Customize template fields →</a>
+            </div>
         </div>
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 text-xs text-slate-600">
             <div class="font-bold text-navy text-sm mb-2">Columns we understand</div>

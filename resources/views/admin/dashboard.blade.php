@@ -13,6 +13,19 @@
     </div>
 </div>
 
+@if(! $company->onboarding_completed_at && auth()->user()->can('manage-settings'))
+    <div class="mb-6 rounded-xl border-2 border-accent bg-sky-50/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-accent">First-Time Setup</p>
+            <h2 class="text-base font-bold text-navy-900 mt-0.5">Set up your employee data fields &amp; document checklist</h2>
+            <p class="text-sm text-slate-600 mt-0.5">Pick the exact columns your organization collects (e.g. TS/Employee No, TPIN, NRC, NAPSA) to generate your custom Excel import template.</p>
+        </div>
+        <a href="{{ route('settings.onboarding.index') }}" class="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold text-center shrink-0">
+            Configure Setup →
+        </a>
+    </div>
+@endif
+
 @if(! empty($todos))
     <div class="mb-6 bg-white rounded-xl border border-slate-200 p-4">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Needs your attention</h2>

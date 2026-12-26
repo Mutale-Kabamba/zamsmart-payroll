@@ -22,6 +22,7 @@ class Employee extends Model
             'annual_leave_balance' => 'float',
             'schedule_offset' => 'integer',
             'bypass_geofence' => 'boolean',
+            'custom_fields' => 'array',
         ];
     }
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\EmailPreviewController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeImportController;
+use App\Http\Controllers\EmployeeSetupController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
@@ -351,6 +352,11 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/{loan}/cancel', [LoanController::class, 'cancel'])->name('cancel');
         });
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+        Route::middleware('can:manage-settings')->prefix('settings/onboarding')->name('settings.onboarding.')->group(function () {
+            Route::get('/', [EmployeeSetupController::class, 'index'])->name('index');
+            Route::post('/preset', [EmployeeSetupController::class, 'applyPreset'])->name('preset');
+            Route::patch('/fields', [EmployeeSetupController::class, 'updateFields'])->name('fields');
+        });
         Route::middleware('can:manage-settings')->prefix('settings/billing')->name('settings.billing.')->group(function () {
             Route::get('/', [BillingController::class, 'index'])->name('index');
             Route::post('/invoices', [BillingController::class, 'createInvoice'])->name('invoices.store');
