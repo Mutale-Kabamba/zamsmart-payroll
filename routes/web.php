@@ -99,6 +99,23 @@ Route::get('/reset-password/{token}', [\App\Http\Controllers\PasswordResetContro
 Route::post('/reset-password', [\App\Http\Controllers\PasswordResetController::class, 'reset'])->name('password.update')->middleware('throttle:10,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
+// Lenco payment webhooks: no session or CSRF; only requests signed by Lenco are accepted.
+Route::post('/webhooks/lenco', \App\Http\Controllers\LencoWebhookController::class)
+    ->middleware([\App\Http\Middleware\VerifyLencoSignature::class, 'throttle:120,1'])
+    ->name('webhooks.lenco');
+
+// Two-factor sign-in: code step after the password, and the setup / manage page.
+Route::middleware('guest')->group(function () {
+    Route::get('/two-factor-challenge', [\App\Http\Controllers\TwoFactorChallengeController::class, 'show'])->name('two-factor.challenge');
+    Route::post('/two-factor-challenge', [\App\Http\Controllers\TwoFactorChallengeController::class, 'verify'])->name('two-factor.verify')->middleware('throttle:10,1');
+});
+Route::middleware(['auth', 'password.changed'])->prefix('account/two-factor')->name('two-factor.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\TwoFactorController::class, 'show'])->name('show');
+    Route::post('/confirm', [\App\Http\Controllers\TwoFactorController::class, 'confirm'])->name('confirm')->middleware('throttle:10,1');
+    Route::post('/recovery-codes', [\App\Http\Controllers\TwoFactorController::class, 'regenerate'])->name('recovery-codes')->middleware('throttle:6,1');
+    Route::delete('/', [\App\Http\Controllers\TwoFactorController::class, 'disable'])->name('disable')->middleware('throttle:6,1');
+});
+
 // Employer sign-up (verified by the ZamSmart Super Admin before use)
 Route::get('/register', [RegistrationController::class, 'create'])->name('register');
 Route::post('/register', [RegistrationController::class, 'store'])->name('register.store')->middleware('throttle:10,1');
@@ -457,6 +474,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/invoices', [BillingController::class, 'createInvoice'])->name('invoices.store');
             Route::post('/invoices/{invoice}/proof', [BillingController::class, 'uploadProof'])->name('invoices.proof');
             Route::post('/addons', [BillingController::class, 'requestAddon'])->name('addons.store');
+            // Online payment through Lenco: at most 3 payment prompts a minute per user (stops USSD prompt spam).
+            Route::post('/invoices/{invoice}/lenco/mobile-money', [\App\Http\Controllers\LencoPaymentController::class, 'mobileMoney'])->middleware('throttle:payment-init')->name('lenco.mobile-money');
+            Route::post('/invoices/{invoice}/lenco/checkout', [\App\Http\Controllers\LencoPaymentController::class, 'checkout'])->middleware('throttle:payment-init')->name('lenco.checkout');
+            Route::get('/lenco/payments/{payment}', [\App\Http\Controllers\LencoPaymentController::class, 'status'])->middleware('throttle:30,1')->name('lenco.status');
         });
         Route::middleware(['can:manage-team', 'plan.feature:team_roles'])->prefix('settings/team')->name('settings.team.')->group(function () {
             Route::get('/', [TeamController::class, 'index'])->name('index');
@@ -465,6 +486,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/{member}/deactivate', [TeamController::class, 'deactivate'])->name('deactivate');
             Route::post('/{member}/reactivate', [TeamController::class, 'reactivate'])->name('reactivate');
             Route::post('/{member}/resend', [TeamController::class, 'resendInvite'])->middleware('throttle:6,1')->name('resend');
+            Route::post('/{member}/reset-two-factor', [TeamController::class, 'resetTwoFactor'])->middleware('throttle:6,1')->name('reset-two-factor');
         });
         Route::post('/settings/company', [SettingsController::class, 'updateCompany'])->middleware('can:manage-settings')->name('settings.company.update');
         Route::post('/settings/components', [SettingsController::class, 'storeComponent'])->name('settings.components.store');

@@ -13,6 +13,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->validateCsrfTokens(except: ['webhooks/lenco']);
+
+        $middleware->web(append: [\App\Http\Middleware\PreventEdgeCaching::class, \App\Http\Middleware\EnsureTwoFactorEnabled::class]);
+
+        // Behind Laravel Cloud / Cloudflare: trust the load balancer so HTTPS, client IPs (rate limits) and HSTS are right.
+        // TRUSTED_PROXIES='*' on Laravel Cloud, or a comma-separated list of proxy IPs/CIDRs.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,

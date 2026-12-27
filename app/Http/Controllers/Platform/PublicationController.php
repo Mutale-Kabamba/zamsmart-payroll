@@ -172,14 +172,14 @@ class PublicationController extends Controller
 
         $this->deleteFile($publication);
 
-        $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin');
+        $ext = \App\Support\SafeUpload::extension($file, Publication::FILE_MIMES);
         $publication->file_path = $file->storeAs(
             'publications/'.now()->format('Y'),
             Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) ?: 'file').'-'.Str::random(8).'.'.$ext,
             config('filesystems.default'),
         );
         $publication->original_filename = $file->getClientOriginalName();
-        $publication->mime_type = $file->getClientMimeType() ?: $file->getMimeType();
+        $publication->mime_type = \App\Support\SafeUpload::mimeType($file);
         $publication->file_size = $file->getSize();
     }
 
@@ -200,7 +200,7 @@ class PublicationController extends Controller
 
         $this->deleteCoverImage($publication);
 
-        $ext = strtolower($image->getClientOriginalExtension() ?: $image->guessExtension() ?: 'jpg');
+        $ext = \App\Support\SafeUpload::extension($image, ['jpg', 'jpeg', 'png', 'webp'], 'jpg');
         $publication->cover_image_path = $image->storeAs(
             'publications/covers/'.now()->format('Y'),
             Str::slug(pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME) ?: 'cover').'-'.Str::random(8).'.'.$ext,

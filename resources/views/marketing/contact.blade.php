@@ -200,7 +200,7 @@
         'areaServed' => \App\Support\ZambiaPlaces::schemaAreaServed(),
         'openingHours' => 'Mo-Fr 08:00-17:00',
     ],
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 
 @push('scripts')

@@ -255,6 +255,6 @@
             'text' => trim(strip_tags((string) $faq->answer)),
         ],
     ])->values()->all(),
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 @endif

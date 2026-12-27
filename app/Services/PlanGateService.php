@@ -161,6 +161,23 @@ class PlanGateService
         ];
     }
 
+    /** Marks an invoice paid and activates its plan (Super Admin verification or a confirmed Lenco payment). */
+    public function markInvoicePaid(SubscriptionInvoice $invoice, array $attributes = []): void
+    {
+        $invoice->forceFill(array_merge(['status' => 'paid', 'paid_at' => now()], $attributes))->save();
+
+        \App\Models\CompanySubscription::updateOrCreate(
+            ['company_profile_id' => $invoice->company_profile_id],
+            [
+                'plan_slug' => $invoice->plan_slug,
+                'billing_cycle' => $invoice->billing_cycle,
+                'status' => 'active',
+                'current_period_start' => $invoice->period_start,
+                'current_period_end' => $invoice->period_end,
+            ],
+        );
+    }
+
     public function createInvoice(CompanyProfile $company, string $planSlug, string $cycle = 'monthly', string $paymentMethod = 'mtn_momo'): SubscriptionInvoice
     {
         $sub = $this->ensureTrialOrPromo($company);

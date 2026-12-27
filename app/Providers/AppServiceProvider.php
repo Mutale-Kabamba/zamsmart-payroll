@@ -28,6 +28,16 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->defineEmployerAbilities();
 
+        // Starting a payment sends a USSD prompt to someone's phone: 3 a minute per user at most.
+        \Illuminate\Support\Facades\RateLimiter::for('payment-init', fn (\Illuminate\Http\Request $request) => [
+            \Illuminate\Cache\RateLimiting\Limit::perMinute(3)->by('pay:'.($request->user()?->id ?: $request->ip())),
+        ]);
+
+        // Production always generates https:// links (behind Laravel Cloud's load balancer).
+        if ($this->app->isProduction()) {
+            \Illuminate\Support\Facades\URL::forceHttps();
+        }
+
         // Draft payroll runs follow changes to employees, contracts, leave, loans and benefits.
         DraftRunSync::listen();
 

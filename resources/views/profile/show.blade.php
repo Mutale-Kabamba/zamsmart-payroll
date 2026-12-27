@@ -231,6 +231,20 @@
                     </button>
                 </div>
             </form>
+
+            <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-semibold text-navy-900">Two-factor sign-in
+                        @if($user->hasTwoFactor())
+                            <span class="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">On</span>
+                        @else
+                            <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">Off</span>
+                        @endif
+                    </p>
+                    <p class="text-xs text-slate-500">A code from an authenticator app on your phone, as well as your password.</p>
+                </div>
+                <a href="{{ route('two-factor.show') }}" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ $user->hasTwoFactor() ? 'Manage' : 'Set up' }}</a>
+            </div>
         </div>
     </div>
 

@@ -110,6 +110,21 @@ class TeamController extends Controller
         return back()->with('success', "{$member->name} is now {$label}.");
     }
 
+    /** A colleague lost their phone: clears their authenticator so they set it up again at next sign-in. */
+    public function resetTwoFactor(Request $request, User $member): RedirectResponse
+    {
+        $this->membershipOf($member);
+
+        if ($member->is($request->user())) {
+            return back()->withErrors(['team' => 'Manage your own two-factor sign-in from your profile.']);
+        }
+
+        $member->disableTwoFactor();
+        ActivityLog::record('team', "Reset two-factor sign-in for {$member->name}", route('settings.team.index'));
+
+        return back()->with('success', "{$member->name} will set up two-factor sign-in again the next time they sign in.");
+    }
+
     public function deactivate(Request $request, User $member): RedirectResponse
     {
         $membership = $this->membershipOf($member);

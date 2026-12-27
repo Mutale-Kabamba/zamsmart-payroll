@@ -22,6 +22,17 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    // Lenco by Broadpay: online payment of plan invoices (mobile money & card). Off until enabled.
+    // Keys live only in the hosting provider's encrypted environment, never in git.
+    'lenco' => [
+        'enabled' => (bool) env('LENCO_ENABLED', false),
+        'base_url' => rtrim((string) env('LENCO_BASE_URL', 'https://api.lenco.co/access/v2'), '/'),
+        'secret_key' => env('LENCO_SECRET_KEY'),
+        'public_key' => env('LENCO_PUBLIC_KEY'),
+        'widget_url' => env('LENCO_WIDGET_URL', 'https://pay.lenco.co/js/v1/inline.js'),
+        'currency' => 'ZMW',
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 
 #[Fillable(['name', 'email', 'phone', 'job_title', 'avatar_path', 'password', 'role', 'company_profile_id', 'invited_by'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -45,7 +45,71 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'must_change_password' => 'boolean',
             'deactivated_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_step' => 'integer',
         ];
+    }
+
+    /** Has a confirmed authenticator app. */
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && filled($this->two_factor_secret);
+    }
+
+    /** Super Admin and employer Admin / HR must set up two-factor sign-in (when enforcement is on). */
+    public function requiresTwoFactor(): bool
+    {
+        return (bool) config('security.two_factor.enforce')
+            && in_array($this->role, config('security.two_factor.required_roles', []), true);
+    }
+
+    /** Checks an authenticator code (refusing replays) or a one-time recovery code, and records its use. */
+    public function verifyTwoFactorCode(string $code): bool
+    {
+        if (! $this->hasTwoFactor()) {
+            return false;
+        }
+
+        if ($step = \App\Support\Totp::verify($this->two_factor_secret, $code, $this->two_factor_last_step)) {
+            $this->forceFill(['two_factor_last_step' => $step])->save();
+
+            return true;
+        }
+
+        $normalised = strtolower(preg_replace('/[^A-Za-z0-9]/', '', $code));
+        foreach ((array) $this->two_factor_recovery_codes as $i => $hash) {
+            if (strlen($normalised) === 10 && \Illuminate\Support\Facades\Hash::check($normalised, $hash)) {
+                $codes = (array) $this->two_factor_recovery_codes;
+                unset($codes[$i]);
+                $this->forceFill(['two_factor_recovery_codes' => array_values($codes)])->save();
+                \Illuminate\Support\Facades\Log::notice('Two-factor recovery code used', ['user_id' => $this->id, 'left' => count($codes)]);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Makes 8 new recovery codes (stored hashed) and returns them in readable form, once. */
+    public function regenerateRecoveryCodes(): array
+    {
+        $plain = collect(range(1, 8))->map(fn () => strtolower(\Illuminate\Support\Str::random(10)))->all();
+        $this->forceFill(['two_factor_recovery_codes' => array_map(fn ($c) => \Illuminate\Support\Facades\Hash::make($c), $plain)])->save();
+
+        return array_map(fn ($c) => substr($c, 0, 5).'-'.substr($c, 5), $plain);
+    }
+
+    public function disableTwoFactor(): void
+    {
+        $this->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+            'two_factor_last_step' => null,
+        ])->save();
     }
 
     public function isSuperAdmin(): bool

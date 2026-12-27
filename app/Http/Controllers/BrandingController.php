@@ -38,7 +38,7 @@ class BrandingController extends Controller
             'brand_email_template' => ['required', Rule::in(array_keys(CompanyBrand::EMAIL_TEMPLATES))],
             'brand_footer_text' => ['nullable', 'string', 'max:255'],
             'brand_hide_zamsmart_footer' => ['nullable', 'boolean'],
-            'brand_logo' => ['nullable', 'image', 'max:2048'],
+            'brand_logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
             'remove_logo' => ['nullable', 'boolean'],
         ]);
 

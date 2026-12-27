@@ -54,6 +54,12 @@
                                         <button class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold text-slate-700">Resend invite</button>
                                     </form>
                                 @endif
+                                @if($member->hasTwoFactor() && ! $member->is(auth()->user()))
+                                    <form method="POST" action="{{ route('settings.team.reset-two-factor', $member) }}" onsubmit="return confirm('Reset {{ addslashes($member->name) }}\'s two-factor sign-in? They will set up their authenticator app again.')">
+                                        @csrf
+                                        <button class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold text-slate-700">Reset 2FA</button>
+                                    </form>
+                                @endif
                                 <form method="POST" action="{{ route('settings.team.deactivate', $member) }}" onsubmit="return confirm('Remove {{ addslashes($member->name) }}\'s access? They will be signed out.')">
                                     @csrf
                                     <button class="px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold">Remove access</button>

@@ -112,7 +112,7 @@ class ProfileController extends Controller
                 Storage::disk()->delete($avatarPath);
             }
             $file = $request->file('avatar');
-            $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+            $ext = \App\Support\SafeUpload::extension($file, ['jpg', 'jpeg', 'png', 'webp'], 'png');
             $filename = 'user-'.$user->id.'-'.now()->format('YmdHis').'-'.Str::random(5).'.'.$ext;
             $avatarPath = $file->storeAs('avatars', $filename, config('filesystems.default'));
         }

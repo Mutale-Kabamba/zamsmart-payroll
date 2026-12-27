@@ -260,7 +260,7 @@ class EmployerOnboardingService
                 continue;
             }
 
-            $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin');
+            $ext = \App\Support\SafeUpload::extension($file, ['pdf', 'jpg', 'jpeg', 'png']);
             $path = $file->storeAs(
                 $company->storagePath('verification'),
                 $type.'-'.now()->format('YmdHis').'-'.Str::random(6).'.'.$ext,
@@ -271,7 +271,7 @@ class EmployerOnboardingService
                 'type' => $type,
                 'file_path' => $path,
                 'original_filename' => $file->getClientOriginalName(),
-                'mime_type' => $file->getClientMimeType() ?: $file->getMimeType(),
+                'mime_type' => \App\Support\SafeUpload::mimeType($file),
                 'file_size' => $file->getSize(),
             ]);
         }

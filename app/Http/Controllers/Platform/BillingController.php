@@ -56,23 +56,10 @@ class BillingController extends Controller
     {
         $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:255']]);
 
-        $invoice->update([
-            'status' => 'paid',
+        app(\App\Services\PlanGateService::class)->markInvoicePaid($invoice, [
             'verified_by' => $request->user()->id,
-            'paid_at' => now(),
             'admin_note' => $data['admin_note'] ?? null,
         ]);
-
-        CompanySubscription::updateOrCreate(
-            ['company_profile_id' => $invoice->company_profile_id],
-            [
-                'plan_slug' => $invoice->plan_slug,
-                'billing_cycle' => $invoice->billing_cycle,
-                'status' => 'active',
-                'current_period_start' => $invoice->period_start,
-                'current_period_end' => $invoice->period_end,
-            ],
-        );
 
         return back()->with('success', "Invoice {$invoice->invoice_no} approved and subscription activated.");
     }

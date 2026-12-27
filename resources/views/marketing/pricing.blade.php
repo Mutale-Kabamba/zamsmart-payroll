@@ -235,5 +235,5 @@
         'priceCurrency' => 'ZMW',
         'url' => route('pricing'),
     ])->values()->all(),
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush

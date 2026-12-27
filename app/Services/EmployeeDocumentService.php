@@ -154,14 +154,14 @@ class EmployeeDocumentService
         }
 
         $safeStaffNo = Str::slug($document->employee->staff_no ?: 'emp-'.$document->employee_id);
-        $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin');
+        $ext = \App\Support\SafeUpload::extension($file, ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'doc', 'docx']);
         $filename = Str::slug($document->title).'-'.now()->format('YmdHis').'-'.Str::random(6).'.'.$ext;
         $path = $file->storeAs($document->employee->company->storagePath("employee-documents/{$safeStaffNo}"), $filename, config('filesystems.default'));
 
         $update = [
             'file_path' => $path,
             'original_filename' => $file->getClientOriginalName(),
-            'mime_type' => $file->getClientMimeType() ?: $file->getMimeType(),
+            'mime_type' => \App\Support\SafeUpload::mimeType($file),
             'file_size' => $file->getSize(),
             'expires_at' => $expiresAt ?: null,
             'uploaded_by' => $uploader->id,

@@ -56,11 +56,13 @@ class SecurityHeaders
         if (! $headers->has('Content-Security-Policy')) {
             $headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net",
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://pay.lenco.co https://pay.sandbox.lenco.co",
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
                 "font-src 'self' data: https://fonts.gstatic.com",
                 "img-src 'self' data: blob: https:",
-                "connect-src 'self'",
+                "connect-src 'self' https://*.lenco.co",
+                "frame-src 'self' https://*.lenco.co",
+                "object-src 'none'",
                 "form-action 'self'",
                 "base-uri 'self'",
                 "frame-ancestors 'self'",

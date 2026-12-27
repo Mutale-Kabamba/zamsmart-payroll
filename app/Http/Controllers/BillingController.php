@@ -44,6 +44,8 @@ class BillingController extends Controller
             'previews' => $previews,
             'invoices' => SubscriptionInvoice::where('company_profile_id', $company->id)->latest()->get(),
             'addons' => CompanyAddon::where('company_profile_id', $company->id)->latest()->get(),
+            'lencoEnabled' => app(\App\Services\Lenco\LencoClient::class)->enabled(),
+            'pendingPayment' => session('lenco_payment') ? \App\Models\LencoPayment::where('company_profile_id', $company->id)->find(session('lenco_payment')) : null,
         ]);
     }
 
