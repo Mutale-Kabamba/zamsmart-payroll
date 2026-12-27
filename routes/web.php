@@ -446,7 +446,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::middleware('can:manage-settings')->prefix('settings/branding')->name('settings.branding.')->group(function () {
             Route::get('/', [\App\Http\Controllers\BrandingController::class, 'index'])->name('index');
             Route::post('/', [\App\Http\Controllers\BrandingController::class, 'update'])->name('update');
-            Route::get('/logo', [\App\Http\Controllers\BrandingController::class, 'logo'])->name('logo');
+            Route::post('/reset', [\App\Http\Controllers\BrandingController::class, 'reset'])->name('reset');
+            Route::get('/logo/{variant?}', [\App\Http\Controllers\BrandingController::class, 'logo'])->name('logo');
             Route::get('/email-preview/{template}', [\App\Http\Controllers\BrandingController::class, 'previewEmail'])->name('email-preview');
         });
         Route::middleware('can:manage-settings')->prefix('settings/benefits')->name('settings.benefits.')->group(function () {

@@ -116,4 +116,51 @@ class CustomBrandingTest extends TestCase
                 ->assertOk();
         }
     }
+
+    public function test_adaptive_contrast_engine_and_reset_to_defaults(): void
+    {
+        // Dark color -> white foreground text
+        $darkPal = CompanyBrand::palette('#05214f', '#facc15', 'light');
+        $this->assertEquals('#ffffff', $darkPal['on_primary']);
+        $this->assertEquals('#0f172a', $darkPal['on_accent']);
+        $this->assertTrue($darkPal['sidebar_is_light']);
+        $this->assertGreaterThanOrEqual(4.5, $darkPal['primary_contrast_ratio']);
+
+        // Light color -> dark slate foreground text
+        $lightPal = CompanyBrand::palette('#fef08a', '#1e293b', 'brand');
+        $this->assertEquals('#0f172a', $lightPal['on_primary']);
+        $this->assertEquals('#ffffff', $lightPal['on_accent']);
+
+        [$company, $admin] = $this->makeCompanyWithPlan('custom');
+        Tenant::set($company);
+
+        $this->actingAs($admin)
+            ->post(route('settings.branding.update'), [
+                'brand_primary_color' => '#064e3b',
+                'brand_accent_color' => '#10b981',
+                'brand_sidebar_mode' => 'light',
+                'brand_radius' => 'rounded',
+                'brand_font' => 'serif',
+                'brand_email_template' => 'executive_dark',
+                'brand_support_email' => 'hr@custom.co.zm',
+                'brand_portal_greeting' => 'Welcome to Custom HR',
+            ])
+            ->assertRedirect();
+
+        $company = $company->fresh('subscription');
+        $brand = CompanyBrand::for($company);
+        $this->assertEquals('light', $brand['sidebar_mode']);
+        $this->assertEquals('rounded', $brand['radius_key']);
+        $this->assertEquals('serif', $brand['font_key']);
+        $this->assertEquals('hr@custom.co.zm', $brand['support_email']);
+        $this->assertEquals('Welcome to Custom HR', $brand['portal_greeting']);
+
+        // Reset restores defaults
+        $this->actingAs($admin)->post(route('settings.branding.reset'))->assertRedirect();
+        $resetBrand = CompanyBrand::for($company->fresh('subscription'));
+        $this->assertEquals(CompanyBrand::DEFAULT_PRIMARY, $resetBrand['primary']);
+        $this->assertEquals('brand', $resetBrand['sidebar_mode']);
+        $this->assertEquals('balanced', $resetBrand['radius_key']);
+        $this->assertTrue($resetBrand['show_zamsmart_footer']);
+    }
 }

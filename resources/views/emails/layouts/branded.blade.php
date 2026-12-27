@@ -3,6 +3,9 @@
     $template = $template ?? $brand['email_template'];
     $primary = $brand['primary'];
     $accent = $brand['accent'];
+    $pal = $brand['palette'] ?? \App\Support\CompanyBrand::palette($primary, $accent);
+    $onPrimary = $pal['on_primary'];
+    $onAccent = $pal['on_accent'];
     $orgName = ($company?->name) ?: 'ZamSmart Payroll';
     $subjectTitle = $heading ?? 'Your Payslip is Ready';
     $periodLabel = $periodLabel ?? 'December 2026';
@@ -224,7 +227,7 @@
                                 View your full payslip history, P9 tax certificates, and leave balances anytime.
                             </p>
                             <a href="{{ $ctaUrl }}"
-                               style="display:inline-block;padding:11px 24px;border-radius:{{ $template === 'minimal_clean' ? '2px' : '8px' }};background:{{ $template === 'minimal_clean' ? $primary : $accent }};color:{{ $template === 'minimal_clean' ? '#ffffff' : '#05214f' }};font-size:13px;font-weight:800;text-decoration:none;letter-spacing:0.3px;">
+                               style="display:inline-block;padding:11px 24px;border-radius:{{ $template === 'minimal_clean' ? '2px' : '8px' }};background:{{ $template === 'minimal_clean' ? $primary : $accent }};color:{{ $template === 'minimal_clean' ? $onPrimary : $onAccent }};font-size:13px;font-weight:800;text-decoration:none;letter-spacing:0.3px;">
                                 {{ $ctaText }} &rarr;
                             </a>
                         </td>

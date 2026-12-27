@@ -19,9 +19,15 @@ class BrandingController extends Controller
         $company = Tenant::company();
         $brand = CompanyBrand::for($company);
         $templates = CompanyBrand::EMAIL_TEMPLATES;
+        $palettes = CompanyBrand::PALETTES;
+        $sidebarModes = CompanyBrand::SIDEBAR_MODES;
+        $radii = CompanyBrand::RADII;
+        $fonts = CompanyBrand::FONTS;
         $zamLogo = CompanyBrand::zamLogoDataUri();
 
-        return view('admin.settings.branding', compact('company', 'brand', 'templates', 'zamLogo'));
+        return view('admin.settings.branding', compact(
+            'company', 'brand', 'templates', 'palettes', 'sidebarModes', 'radii', 'fonts', 'zamLogo'
+        ));
     }
 
     public function update(Request $request): RedirectResponse
@@ -35,11 +41,18 @@ class BrandingController extends Controller
         $data = $request->validate([
             'brand_primary_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'brand_accent_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'brand_sidebar_mode' => ['nullable', Rule::in(array_keys(CompanyBrand::SIDEBAR_MODES))],
+            'brand_radius' => ['nullable', Rule::in(array_keys(CompanyBrand::RADII))],
+            'brand_font' => ['nullable', Rule::in(array_keys(CompanyBrand::FONTS))],
             'brand_email_template' => ['required', Rule::in(array_keys(CompanyBrand::EMAIL_TEMPLATES))],
             'brand_footer_text' => ['nullable', 'string', 'max:255'],
+            'brand_support_email' => ['nullable', 'email', 'max:150'],
+            'brand_portal_greeting' => ['nullable', 'string', 'max:255'],
             'brand_hide_zamsmart_footer' => ['nullable', 'boolean'],
-            'brand_logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'brand_logo' => ['nullable', 'image', 'max:2048'],
+            'brand_logo_dark' => ['nullable', 'image', 'max:2048'],
             'remove_logo' => ['nullable', 'boolean'],
+            'remove_logo_dark' => ['nullable', 'boolean'],
         ]);
 
         $logoPath = $company->brand_logo_path;
@@ -54,18 +67,61 @@ class BrandingController extends Controller
             $logoPath = $request->file('brand_logo')->store($company->storagePath('branding'));
         }
 
+        $logoDarkPath = $company->brand_logo_dark_path;
+        if ($request->boolean('remove_logo_dark') && $logoDarkPath) {
+            Storage::disk()->delete($logoDarkPath);
+            $logoDarkPath = null;
+        }
+        if ($request->hasFile('brand_logo_dark')) {
+            if ($logoDarkPath) {
+                Storage::disk()->delete($logoDarkPath);
+            }
+            $logoDarkPath = $request->file('brand_logo_dark')->store($company->storagePath('branding'));
+        }
+
         $company->update([
             'brand_primary_color' => strtolower($data['brand_primary_color']),
             'brand_accent_color' => strtolower($data['brand_accent_color']),
+            'brand_sidebar_mode' => $data['brand_sidebar_mode'] ?? 'brand',
+            'brand_radius' => $data['brand_radius'] ?? 'balanced',
+            'brand_font' => $data['brand_font'] ?? 'titillium',
             'brand_email_template' => $data['brand_email_template'],
             'brand_footer_text' => $data['brand_footer_text'] ?? null,
+            'brand_support_email' => $data['brand_support_email'] ?? null,
+            'brand_portal_greeting' => $data['brand_portal_greeting'] ?? null,
             'brand_hide_zamsmart_footer' => $request->boolean('brand_hide_zamsmart_footer'),
             'brand_logo_path' => $logoPath,
+            'brand_logo_dark_path' => $logoDarkPath,
         ]);
 
         ActivityLog::record('settings', 'Updated custom company branding', route('settings.branding.index'));
 
-        return back()->with('success', 'Custom branding saved across your workspace, PDFs, and email templates.');
+        return back()->with('success', 'Adaptive branding saved across your workspace, employee portal, PDFs, and email templates.');
+    }
+
+    public function reset(): RedirectResponse
+    {
+        $company = Tenant::company();
+        if (! CompanyBrand::isAllowed($company)) {
+            return back()->withErrors(['branding' => 'Custom Branding is available only on Enterprise and Custom / Bureau plans.']);
+        }
+
+        $company->update([
+            'brand_primary_color' => null,
+            'brand_accent_color' => null,
+            'brand_sidebar_mode' => 'brand',
+            'brand_radius' => 'balanced',
+            'brand_font' => 'titillium',
+            'brand_email_template' => CompanyBrand::DEFAULT_EMAIL_TEMPLATE,
+            'brand_footer_text' => null,
+            'brand_support_email' => null,
+            'brand_portal_greeting' => null,
+            'brand_hide_zamsmart_footer' => false,
+        ]);
+
+        ActivityLog::record('settings', 'Reset company branding to ZamSmart defaults', route('settings.branding.index'));
+
+        return back()->with('success', 'Branding reset to ZamSmart defaults.');
     }
 
     public function previewEmail(Request $request, string $template): Response
@@ -81,6 +137,7 @@ class BrandingController extends Controller
             if ($request->filled('accent')) {
                 $brand['accent'] = CompanyBrand::safeHex($request->query('accent'), $brand['accent']);
             }
+            $brand['palette'] = CompanyBrand::palette($brand['primary'], $brand['accent'], $brand['sidebar_mode']);
         }
 
         $html = view('emails.layouts.branded', [
@@ -93,13 +150,14 @@ class BrandingController extends Controller
         return response($html, 200, ['Content-Type' => 'text/html']);
     }
 
-    public function logo(): Response
+    public function logo(string $variant = 'light'): Response
     {
         $company = Tenant::company();
-        abort_unless($company && $company->brand_logo_path && Storage::disk()->exists($company->brand_logo_path), 404);
+        $path = $variant === 'dark' ? $company?->brand_logo_dark_path : $company?->brand_logo_path;
+        abort_unless($company && $path && Storage::disk()->exists($path), 404);
 
-        return response(Storage::disk()->get($company->brand_logo_path), 200, [
-            'Content-Type' => Storage::disk()->mimeType($company->brand_logo_path) ?: 'image/png',
+        return response(Storage::disk()->get($path), 200, [
+            'Content-Type' => Storage::disk()->mimeType($path) ?: 'image/png',
             'Cache-Control' => 'private, max-age=3600',
         ]);
     }

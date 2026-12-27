@@ -19,15 +19,16 @@
     <script src="https://cdn.tailwindcss.com"></script>
     @php
         $__layoutBrand = \App\Support\CompanyBrand::for(auth()->user()?->company);
+        $__pal = $__layoutBrand['palette'];
     @endphp
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['"Titillium Web"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+                    fontFamily: { sans: [{!! json_encode($__layoutBrand['font']['css']) !!}] },
                     colors: {
-                        navy: { DEFAULT: '{{ $__layoutBrand['primary'] }}', 700: '{{ $__layoutBrand['primary'] }}', 800: '{{ $__layoutBrand['primary'] }}', 900: '{{ $__layoutBrand['primary'] }}', 950: '{{ $__layoutBrand['primary'] }}' },
-                        accent: { DEFAULT: '{{ $__layoutBrand['accent'] }}', light: '{{ $__layoutBrand['accent'] }}' },
+                        navy: { DEFAULT: '{{ $__layoutBrand['primary'] }}', 700: '{{ $__pal['primary_hover'] }}', 800: '{{ $__layoutBrand['primary'] }}', 900: '{{ $__layoutBrand['primary'] }}', 950: '{{ $__layoutBrand['primary'] }}' },
+                        accent: { DEFAULT: '{{ $__layoutBrand['accent'] }}', light: '{{ $__pal['accent_hover'] }}' },
                         teal: {
                             50: '#eff7ff',
                             100: '#dbeeff',
@@ -47,7 +48,34 @@
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
-        body { font-family: "Titillium Web", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { font-family: {!! $__layoutBrand['font']['css'] !!}; }
+        :root {
+            --brand-primary: {{ $__layoutBrand['primary'] }};
+            --brand-on-primary: {{ $__pal['on_primary'] }};
+            --brand-primary-hover: {{ $__pal['primary_hover'] }};
+            --brand-primary-soft: {{ $__pal['primary_soft'] }};
+            --brand-accent: {{ $__layoutBrand['accent'] }};
+            --brand-on-accent: {{ $__pal['on_accent'] }};
+            --brand-accent-hover: {{ $__pal['accent_hover'] }};
+            --brand-radius-card: {{ $__layoutBrand['radius']['card'] }};
+            --brand-radius-btn: {{ $__layoutBrand['radius']['btn'] }};
+        }
+        @if($__layoutBrand['allowed'])
+        aside[data-zs-sidebar] {
+            background-color: {{ $__pal['sidebar_bg'] }} !important;
+            color: {{ $__pal['sidebar_text'] }} !important;
+            border-color: {{ $__pal['sidebar_border'] }} !important;
+        }
+        aside[data-zs-sidebar] a,
+        aside[data-zs-sidebar] button {
+            color: {{ $__pal['sidebar_is_light'] ? '#334155' : $__pal['sidebar_muted'] }};
+        }
+        aside[data-zs-sidebar] a:hover,
+        aside[data-zs-sidebar] button:hover {
+            background-color: {{ $__pal['sidebar_active_bg'] }} !important;
+            color: {{ $__pal['sidebar_text'] }} !important;
+        }
+        @endif
         .tabular-nums { font-variant-numeric: tabular-nums; }
         [x-cloak] { display: none !important; }
         @media (prefers-reduced-motion: no-preference) {
@@ -207,7 +235,7 @@
              class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] md:hidden"></div>
 
         {{-- Fixed Left Sidebar Navigation (flat solid color, zero shadows) --}}
-        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
+        <aside data-zs-sidebar :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
                class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-navy-900 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
 
             {{-- Brand Header --}}
