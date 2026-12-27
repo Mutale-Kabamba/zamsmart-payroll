@@ -95,24 +95,24 @@
     </nav>
 
     {{-- Centered Avatar & Minimalist Log Out (Niond signature footer) --}}
-    <div class="px-6 py-6 shrink-0 flex flex-col items-center text-center gap-2">
-        <a href="{{ route('profile.show') }}" class="flex flex-col items-center gap-2 group">
+    <div class="px-6 py-6 shrink-0 border-t border-slate-100 flex flex-col items-center text-center gap-2.5">
+        <a href="{{ route('profile.show') }}" class="flex flex-col items-center gap-2 group w-full">
             @if($user->avatar_path)
                 <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}"
-                     class="h-14 w-14 rounded-full object-cover border-2 border-slate-100">
+                     class="h-12 w-12 rounded-full object-cover border-2 border-slate-100">
             @else
-                <span class="inline-flex h-14 w-14 items-center justify-center rounded-full text-base font-bold"
+                <span class="inline-flex h-12 w-12 items-center justify-center rounded-full text-sm font-extrabold"
                       style="background: {{ $__pal['primary_soft'] }}; color: {{ $__layoutBrand['primary'] }};">{{ $user->initials() }}</span>
             @endif
-            <div>
-                <div class="text-sm font-bold text-slate-900 leading-tight group-hover:underline">{{ $user->name }}</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">{{ $user->roleLabel() }}</div>
+            <div class="w-full min-w-0">
+                <div class="text-sm font-bold text-slate-900 truncate leading-tight group-hover:underline">{{ $user->name }}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5 truncate">{{ $user->roleLabel() }}</div>
             </div>
         </a>
 
-        <form method="POST" action="{{ route('logout') }}" onsubmit="window.zsClearPrivate && zsClearPrivate()" class="mt-2">
+        <form method="POST" action="{{ route('logout') }}" onsubmit="window.zsClearPrivate && zsClearPrivate()" class="w-full">
             @csrf
-            <button type="submit" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                 </svg>

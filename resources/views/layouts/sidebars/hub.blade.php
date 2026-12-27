@@ -94,25 +94,26 @@
             @endforeach
         @endif
 
-        {{-- Profile & Logout Integrated Cleanly as Rows --}}
-        <a href="{{ route('profile.show') }}"
-           style="{{ request()->routeIs('profile.*') ? 'background:'.$__pal['primary_soft'].';color:'.$__layoutBrand['primary'].';border-left:3px solid '.$__layoutBrand['primary'].';' : 'border-left:3px solid transparent;' }}"
-           class="flex items-center gap-3 px-5 py-3 text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900 transition">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-            </svg>
-            <span class="truncate">{{ $user->name }}</span>
+        {{-- Pinned Crisp Profile & Logout Footer --}}
+    </nav>
+    <div class="px-5 py-4 shrink-0 border-t border-slate-200 bg-slate-50/70 space-y-2.5">
+        <a href="{{ route('profile.show') }}" class="flex items-center gap-3 min-w-0 group">
+            @if($user->avatar_path)
+                <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-9 w-9 rounded-lg object-cover border border-slate-200 shrink-0">
+            @else
+                <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-xs font-extrabold shrink-0"
+                      style="background: {{ $__layoutBrand['primary'] }}; color: {{ $__pal['on_primary'] }};">{{ $user->initials() }}</span>
+            @endif
+            <div class="min-w-0 flex-1">
+                <div class="text-sm font-bold text-slate-900 truncate leading-tight group-hover:underline">{{ $user->name }}</div>
+                <div class="text-[11px] text-slate-500 truncate">{{ $user->roleLabel() }}</div>
+            </div>
         </a>
-
         <form method="POST" action="{{ route('logout') }}" onsubmit="window.zsClearPrivate && zsClearPrivate()">
             @csrf
-            <button type="submit" style="border-left:3px solid transparent;"
-                    class="w-full flex items-center gap-3 px-5 py-3 text-slate-600 font-medium hover:bg-rose-50 hover:text-rose-700 transition text-left">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-                </svg>
-                <span>Logout</span>
+            <button type="submit" class="w-full py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition">
+                Sign out
             </button>
         </form>
-    </nav>
+    </div>
 </aside>

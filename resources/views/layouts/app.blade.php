@@ -76,59 +76,94 @@
             color: {{ $__pal['sidebar_text'] }} !important;
         }
         @if($__layoutBrand['portal_theme'] === 'curved')
-        /* Theme: Curved Brand Shell — rounded cards, pill buttons, left-accent inputs, curved active tab */
+        /* Theme: Curved Brand Shell — borderless soft-tinted KPI tiles, clean 1px hairline cards, pill CTAs */
         body[data-zs-theme="curved"] aside[data-zs-sidebar] { background-color: {{ $__layoutBrand['primary'] }} !important; color: {{ $__pal['on_primary'] }} !important; border-right: none !important; }
         body[data-zs-theme="curved"] aside[data-zs-sidebar] a.zs-curved-active { background-color: #f4f7fb !important; color: {{ $__layoutBrand['primary'] }} !important; }
         body[data-zs-theme="curved"] { background-color: #f4f7fb !important; }
-        body[data-zs-theme="curved"] main .bg-white.rounded-xl { border-radius: 20px !important; border: 1px solid {{ $__pal['primary_border'] }} !important; }
-        body[data-zs-theme="curved"] main .grid.gap-4 > div,
-        body[data-zs-theme="curved"] main .grid.gap-4 > a { border-radius: 20px !important; border-left: 4px solid {{ $__layoutBrand['accent'] }} !important; }
+        body[data-zs-theme="curved"] main .bg-white.rounded-xl { border-radius: 18px !important; border: 1px solid #e6ebf2 !important; }
+        body[data-zs-theme="curved"] main .grid.gap-4 > div:nth-child(1),
+        body[data-zs-theme="curved"] main .grid.gap-4 > a:nth-child(1) { background-color: {{ $__pal['primary_soft'] }} !important; border: none !important; border-radius: 16px !important; }
+        body[data-zs-theme="curved"] main .grid.gap-4 > div:nth-child(2),
+        body[data-zs-theme="curved"] main .grid.gap-4 > a:nth-child(2) { background-color: {{ $__pal['accent_soft'] }} !important; border: none !important; border-radius: 16px !important; }
+        body[data-zs-theme="curved"] main .grid.gap-4 > div:nth-child(3),
+        body[data-zs-theme="curved"] main .grid.gap-4 > a:nth-child(3) { background-color: #eefbf5 !important; border: none !important; border-radius: 16px !important; }
+        body[data-zs-theme="curved"] main .grid.gap-4 > div:nth-child(4),
+        body[data-zs-theme="curved"] main .grid.gap-4 > a:nth-child(4) { background-color: #f5f3ff !important; border: none !important; border-radius: 16px !important; }
         body[data-zs-theme="curved"] main button[type="submit"],
         body[data-zs-theme="curved"] main a[class*="bg-navy-"],
-        body[data-zs-theme="curved"] main a[class*="bg-teal-"] { border-radius: 999px !important; background-color: {{ $__layoutBrand['primary'] }} !important; color: {{ $__pal['on_primary'] }} !important; }
+        body[data-zs-theme="curved"] main a[class*="bg-teal-"] { border-radius: 999px !important; background-color: {{ $__layoutBrand['primary'] }} !important; color: {{ $__pal['on_primary'] }} !important; border: none !important; }
         body[data-zs-theme="curved"] main button[type="submit"]:hover,
         body[data-zs-theme="curved"] main a[class*="bg-navy-"]:hover,
         body[data-zs-theme="curved"] main a[class*="bg-teal-"]:hover { background-color: {{ $__pal['primary_hover'] }} !important; }
         body[data-zs-theme="curved"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
         body[data-zs-theme="curved"] main select,
-        body[data-zs-theme="curved"] main textarea { border-radius: 12px !important; border: 1px solid #d5dde7 !important; border-left: 3px solid {{ $__layoutBrand['accent'] }} !important; background-color: #f8fafc; }
-        body[data-zs-theme="curved"] main thead { background-color: {{ $__pal['primary_soft'] }} !important; }
-        body[data-zs-theme="curved"] main thead th { color: {{ $__layoutBrand['primary'] }} !important; font-weight: 700 !important; }
+        body[data-zs-theme="curved"] main textarea { border-radius: 10px !important; border: 1px solid #d8e0ea !important; background-color: #f8fafc; }
+        body[data-zs-theme="curved"] main thead { background-color: #f4f7fb !important; border-bottom: 1px solid #e6ebf2 !important; }
+        body[data-zs-theme="curved"] main thead th { color: #64748b !important; font-weight: 700 !important; }
 
         @elseif($__layoutBrand['portal_theme'] === 'hub')
-        /* Theme: Light HR Hub — crisp architectural borders, squared controls, structured solid KPI blocks */
+        /* Theme: Light HR Hub — bold solid color KPI blocks, clean 1px hairline cards, squared 6px controls */
         body[data-zs-theme="hub"] aside[data-zs-sidebar] { background-color: #ffffff !important; color: #0f172a !important; border-right: 1px solid #e2e8f0 !important; }
-        body[data-zs-theme="hub"] { background-color: {{ $__pal['primary_soft'] }} !important; }
-        body[data-zs-theme="hub"] main .bg-white.rounded-xl { border-radius: 8px !important; border: 1px solid #dbe2ea !important; border-top: 3px solid {{ $__layoutBrand['primary'] }} !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:first-child { background-color: {{ $__layoutBrand['primary'] }} !important; border-color: {{ $__layoutBrand['primary'] }} !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:first-child * { color: {{ $__pal['on_primary'] }} !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(2) { background-color: {{ $__layoutBrand['accent'] }} !important; border-color: {{ $__layoutBrand['accent'] }} !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(2) * { color: {{ $__pal['on_accent'] }} !important; }
+        body[data-zs-theme="hub"] { background-color: #f5f7fb !important; }
+        body[data-zs-theme="hub"] main .bg-white.rounded-xl { border-radius: 12px !important; border: 1px solid #e5e9f0 !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(1),
+        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(1) { background-color: {{ $__layoutBrand['primary'] }} !important; border: none !important; border-radius: 12px !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(1) *,
+        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(1) * { color: {{ $__pal['on_primary'] }} !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(2),
+        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(2) { background-color: {{ $__layoutBrand['accent'] }} !important; border: none !important; border-radius: 12px !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(2) *,
+        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(2) * { color: {{ $__pal['on_accent'] }} !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(3),
+        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(3) { background-color: #0f766e !important; border: none !important; border-radius: 12px !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(3) *,
+        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(3) * { color: #ffffff !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(4),
+        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(4) { background-color: #1e293b !important; border: none !important; border-radius: 12px !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(4) *,
+        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(4) * { color: #ffffff !important; }
         body[data-zs-theme="hub"] main button,
         body[data-zs-theme="hub"] main a[class*="px-"][class*="py-"] { border-radius: 6px !important; }
         body[data-zs-theme="hub"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
         body[data-zs-theme="hub"] main select,
-        body[data-zs-theme="hub"] main textarea { border-radius: 4px !important; border: 1.5px solid #cbd5e1 !important; }
-        body[data-zs-theme="hub"] main thead { background-color: {{ $__pal['accent_soft'] }} !important; border-bottom: 2px solid {{ $__layoutBrand['primary'] }} !important; }
-        body[data-zs-theme="hub"] main thead th { color: {{ $__layoutBrand['primary'] }} !important; }
+        body[data-zs-theme="hub"] main textarea { border-radius: 6px !important; border: 1px solid #d1d5db !important; }
+        body[data-zs-theme="hub"] main thead { background-color: #f8fafc !important; border-bottom: 1px solid #e2e8f0 !important; }
+        body[data-zs-theme="hub"] main thead th { color: #475569 !important; }
 
         @elseif($__layoutBrand['portal_theme'] === 'minimal')
-        /* Theme: Soft Minimal — airy 20px cards, pastel KPI tiles, soft inputs, bold accent pill buttons */
+        /* Theme: Soft Minimal — airy 20px cards, borderless pastel KPI tiles, bold accent pill CTAs */
         body[data-zs-theme="minimal"] aside[data-zs-sidebar] { background-color: #ffffff !important; color: #0f172a !important; border-right: 1px solid #eceef2 !important; }
         body[data-zs-theme="minimal"] { background-color: #f6f7f9 !important; }
         body[data-zs-theme="minimal"] main .bg-white.rounded-xl { border-radius: 20px !important; border: 1px solid #eceef2 !important; }
-        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(1) { background-color: {{ $__pal['primary_soft'] }} !important; border-color: transparent !important; border-radius: 20px !important; }
-        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(2) { background-color: {{ $__pal['accent_soft'] }} !important; border-color: transparent !important; border-radius: 20px !important; }
-        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(3) { background-color: #dcfce7 !important; border-color: transparent !important; border-radius: 20px !important; }
-        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(4) { background-color: #ede9fe !important; border-color: transparent !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(1),
+        body[data-zs-theme="minimal"] main .grid.gap-4 > a:nth-child(1) { background-color: {{ $__pal['primary_soft'] }} !important; border: none !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(2),
+        body[data-zs-theme="minimal"] main .grid.gap-4 > a:nth-child(2) { background-color: {{ $__pal['accent_soft'] }} !important; border: none !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(3),
+        body[data-zs-theme="minimal"] main .grid.gap-4 > a:nth-child(3) { background-color: #dcfce7 !important; border: none !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(4),
+        body[data-zs-theme="minimal"] main .grid.gap-4 > a:nth-child(4) { background-color: #ede9fe !important; border: none !important; border-radius: 20px !important; }
         body[data-zs-theme="minimal"] main button[type="submit"],
         body[data-zs-theme="minimal"] main a[class*="bg-navy-"],
-        body[data-zs-theme="minimal"] main a[class*="bg-teal-"] { background-color: {{ $__layoutBrand['accent'] }} !important; color: {{ $__pal['on_accent'] }} !important; border-radius: 999px !important; }
+        body[data-zs-theme="minimal"] main a[class*="bg-teal-"] { background-color: {{ $__layoutBrand['accent'] }} !important; color: {{ $__pal['on_accent'] }} !important; border-radius: 999px !important; border: none !important; }
         body[data-zs-theme="minimal"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
         body[data-zs-theme="minimal"] main select,
-        body[data-zs-theme="minimal"] main textarea { border-radius: 12px !important; border-color: #e2e8f0 !important; background-color: #f8fafc !important; }
+        body[data-zs-theme="minimal"] main textarea { border-radius: 12px !important; border: 1px solid #e2e8f0 !important; background-color: #f8fafc !important; }
         body[data-zs-theme="minimal"] main thead { background-color: transparent !important; border-bottom: 1px solid #e2e8f0 !important; }
         @endif
+        /* Shared clean table & spacing polish across all custom themes */
+        body[data-zs-theme="curved"] main table th,
+        body[data-zs-theme="curved"] main table td,
+        body[data-zs-theme="hub"] main table th,
+        body[data-zs-theme="hub"] main table td,
+        body[data-zs-theme="minimal"] main table th,
+        body[data-zs-theme="minimal"] main table td { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        body[data-zs-theme="curved"] main .bg-white.rounded-xl > h2,
+        body[data-zs-theme="hub"] main .bg-white.rounded-xl > h2,
+        body[data-zs-theme="minimal"] main .bg-white.rounded-xl > h2 { color: {{ $__layoutBrand['primary'] }}; }
+        body[data-zs-theme="curved"] main table thead,
+        body[data-zs-theme="hub"] main table thead,
+        body[data-zs-theme="minimal"] main table thead { border-radius: 8px; }
         @endif
         .tabular-nums { font-variant-numeric: tabular-nums; }
         [x-cloak] { display: none !important; }
