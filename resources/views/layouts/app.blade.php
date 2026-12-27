@@ -61,6 +61,7 @@
             --brand-radius-btn: {{ $__layoutBrand['radius']['btn'] }};
         }
         @if($__layoutBrand['allowed'])
+        @if($__layoutBrand['portal_theme'] === 'default')
         aside[data-zs-sidebar] {
             background-color: {{ $__pal['sidebar_bg'] }} !important;
             color: {{ $__pal['sidebar_text'] }} !important;
@@ -75,6 +76,7 @@
             background-color: {{ $__pal['sidebar_active_bg'] }} !important;
             color: {{ $__pal['sidebar_text'] }} !important;
         }
+        @endif
         @if($__layoutBrand['portal_theme'] === 'curved')
         /* Theme: Curved Brand Shell — borderless soft-tinted KPI tiles, clean 1px hairline cards, pill CTAs */
         body[data-zs-theme="curved"] aside[data-zs-sidebar] { background-color: {{ $__layoutBrand['primary'] }} !important; color: {{ $__pal['on_primary'] }} !important; border-right: none !important; }
