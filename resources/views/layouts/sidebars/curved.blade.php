@@ -123,25 +123,24 @@
         @endif
     </nav>
 
-    {{-- Minimal Bottom Footer (Jobie style) --}}
-    <div class="px-6 py-5 shrink-0 space-y-3 border-t border-white/10">
-        <a href="{{ route('profile.show') }}" class="flex items-center gap-2.5 opacity-90 hover:opacity-100 transition">
+    {{-- Clean High-Contrast Profile Footer (Jobie style) --}}
+    <div class="px-5 py-5 shrink-0 space-y-3 border-t border-white/15">
+        <a href="{{ route('profile.show') }}" class="flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-white/10 transition" style="color: {{ $__pal['on_primary'] }} !important;">
             @if($user->avatar_path)
-                <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-8 w-8 rounded-full object-cover border border-white/40 shrink-0">
+                <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-9 w-9 rounded-full object-cover border-2 border-white/60 shrink-0">
             @else
-                <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-xs font-bold shrink-0">{{ $user->initials() }}</span>
+                <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-xs font-extrabold shrink-0" style="color: {{ $__layoutBrand['primary'] }};">{{ $user->initials() }}</span>
             @endif
             <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold truncate leading-tight">{{ $user->name }}</div>
-                <div class="text-[10px] opacity-65 truncate">{{ $user->roleLabel() }}</div>
+                <div class="text-sm font-bold truncate leading-tight" style="color: {{ $__pal['on_primary'] }};">{{ $user->name }}</div>
+                <div class="text-[11px] opacity-80 truncate">{{ $user->roleLabel() }}</div>
             </div>
         </a>
-        <div class="flex items-center justify-between text-[10px] opacity-60">
-            <span>© {{ date('Y') }} {{ Str::limit($user->company?->name ?? 'ZamSmart', 16) }}</span>
-            <form method="POST" action="{{ route('logout') }}" onsubmit="window.zsClearPrivate && zsClearPrivate()">
-                @csrf
-                <button type="submit" class="font-semibold hover:underline">Sign out</button>
-            </form>
-        </div>
+        <form method="POST" action="{{ route('logout') }}" onsubmit="window.zsClearPrivate && zsClearPrivate()">
+            @csrf
+            <button type="submit" class="w-full py-2 rounded-full border border-white/25 text-xs font-semibold hover:bg-white/15 transition" style="color: {{ $__pal['on_primary'] }} !important;">
+                Sign out
+            </button>
+        </form>
     </div>
 </aside>

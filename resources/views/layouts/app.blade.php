@@ -30,16 +30,16 @@
                         navy: { DEFAULT: '{{ $__layoutBrand['primary'] }}', 700: '{{ $__pal['primary_hover'] }}', 800: '{{ $__layoutBrand['primary'] }}', 900: '{{ $__layoutBrand['primary'] }}', 950: '{{ $__layoutBrand['primary'] }}' },
                         accent: { DEFAULT: '{{ $__layoutBrand['accent'] }}', light: '{{ $__pal['accent_hover'] }}' },
                         teal: {
-                            50: '#eff7ff',
-                            100: '#dbeeff',
-                            200: '#bfe0ff',
-                            300: '#7cc0ff',
-                            400: '#4aa8ff',
-                            500: '#1d7be0',
-                            600: '#0a3d8f',
-                            700: '#082f70',
-                            800: '#05214f',
-                            900: '#031634',
+                            50: '{{ $__layoutBrand['allowed'] ? $__pal['primary_soft'] : '#eff7ff' }}',
+                            100: '{{ $__layoutBrand['allowed'] ? $__pal['accent_soft'] : '#dbeeff' }}',
+                            200: '{{ $__layoutBrand['allowed'] ? $__pal['primary_border'] : '#bfe0ff' }}',
+                            300: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['accent'] : '#7cc0ff' }}',
+                            400: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['accent'] : '#4aa8ff' }}',
+                            500: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['accent'] : '#1d7be0' }}',
+                            600: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['primary'] : '#0a3d8f' }}',
+                            700: '{{ $__layoutBrand['allowed'] ? $__pal['primary_hover'] : '#082f70' }}',
+                            800: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['primary'] : '#05214f' }}',
+                            900: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['primary'] : '#031634' }}',
                         },
                     },
                 },
@@ -78,43 +78,52 @@
         @if($__layoutBrand['portal_theme'] === 'curved')
         /* Theme: Curved Brand Shell — rounded cards, pill buttons, left-accent inputs, curved active tab */
         body[data-zs-theme="curved"] aside[data-zs-sidebar] { background-color: {{ $__layoutBrand['primary'] }} !important; color: {{ $__pal['on_primary'] }} !important; border-right: none !important; }
-        body[data-zs-theme="curved"] aside[data-zs-sidebar] a.border-l-2,
-        body[data-zs-theme="curved"] aside[data-zs-sidebar] a[class*="bg-white/15"] { background-color: #f4f7fb !important; color: {{ $__layoutBrand['primary'] }} !important; border-radius: 999px 0 0 999px !important; margin-right: -12px !important; border-left: none !important; font-weight: 700 !important; }
+        body[data-zs-theme="curved"] aside[data-zs-sidebar] a.zs-curved-active { background-color: #f4f7fb !important; color: {{ $__layoutBrand['primary'] }} !important; }
         body[data-zs-theme="curved"] { background-color: #f4f7fb !important; }
-        body[data-zs-theme="curved"] main .bg-white.rounded-xl { border-radius: 18px !important; border-color: {{ $__pal['primary_border'] }} !important; }
-        body[data-zs-theme="curved"] main button:not([type="button"]):not([aria-label]),
+        body[data-zs-theme="curved"] main .bg-white.rounded-xl { border-radius: 20px !important; border: 1px solid {{ $__pal['primary_border'] }} !important; }
+        body[data-zs-theme="curved"] main .grid.gap-4 > div,
+        body[data-zs-theme="curved"] main .grid.gap-4 > a { border-radius: 20px !important; border-left: 4px solid {{ $__layoutBrand['accent'] }} !important; }
+        body[data-zs-theme="curved"] main button[type="submit"],
         body[data-zs-theme="curved"] main a[class*="bg-navy-"],
-        body[data-zs-theme="curved"] main a[class*="bg-teal-"] { border-radius: 999px !important; }
+        body[data-zs-theme="curved"] main a[class*="bg-teal-"] { border-radius: 999px !important; background-color: {{ $__layoutBrand['primary'] }} !important; color: {{ $__pal['on_primary'] }} !important; }
+        body[data-zs-theme="curved"] main button[type="submit"]:hover,
+        body[data-zs-theme="curved"] main a[class*="bg-navy-"]:hover,
+        body[data-zs-theme="curved"] main a[class*="bg-teal-"]:hover { background-color: {{ $__pal['primary_hover'] }} !important; }
         body[data-zs-theme="curved"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
         body[data-zs-theme="curved"] main select,
-        body[data-zs-theme="curved"] main textarea { border-radius: 10px !important; border-left: 3px solid {{ $__layoutBrand['accent'] }} !important; background-color: #f8fafc; }
+        body[data-zs-theme="curved"] main textarea { border-radius: 12px !important; border: 1px solid #d5dde7 !important; border-left: 3px solid {{ $__layoutBrand['accent'] }} !important; background-color: #f8fafc; }
         body[data-zs-theme="curved"] main thead { background-color: {{ $__pal['primary_soft'] }} !important; }
+        body[data-zs-theme="curved"] main thead th { color: {{ $__layoutBrand['primary'] }} !important; font-weight: 700 !important; }
 
         @elseif($__layoutBrand['portal_theme'] === 'hub')
-        /* Theme: Light HR Hub — crisp architectural borders, squared controls, structured top-accent cards */
+        /* Theme: Light HR Hub — crisp architectural borders, squared controls, structured solid KPI blocks */
         body[data-zs-theme="hub"] aside[data-zs-sidebar] { background-color: #ffffff !important; color: #0f172a !important; border-right: 1px solid #e2e8f0 !important; }
-        body[data-zs-theme="hub"] aside[data-zs-sidebar] a,
-        body[data-zs-theme="hub"] aside[data-zs-sidebar] button { color: #475569 !important; border-radius: 6px !important; }
-        body[data-zs-theme="hub"] aside[data-zs-sidebar] a[class*="bg-white/15"] { background-color: {{ $__pal['primary_soft'] }} !important; color: {{ $__layoutBrand['primary'] }} !important; border-left: 3px solid {{ $__layoutBrand['primary'] }} !important; }
         body[data-zs-theme="hub"] { background-color: {{ $__pal['primary_soft'] }} !important; }
         body[data-zs-theme="hub"] main .bg-white.rounded-xl { border-radius: 8px !important; border: 1px solid #dbe2ea !important; border-top: 3px solid {{ $__layoutBrand['primary'] }} !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:first-child { background-color: {{ $__layoutBrand['primary'] }} !important; border-color: {{ $__layoutBrand['primary'] }} !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:first-child * { color: {{ $__pal['on_primary'] }} !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(2) { background-color: {{ $__layoutBrand['accent'] }} !important; border-color: {{ $__layoutBrand['accent'] }} !important; }
+        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(2) * { color: {{ $__pal['on_accent'] }} !important; }
         body[data-zs-theme="hub"] main button,
         body[data-zs-theme="hub"] main a[class*="px-"][class*="py-"] { border-radius: 6px !important; }
         body[data-zs-theme="hub"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
         body[data-zs-theme="hub"] main select,
         body[data-zs-theme="hub"] main textarea { border-radius: 4px !important; border: 1.5px solid #cbd5e1 !important; }
         body[data-zs-theme="hub"] main thead { background-color: {{ $__pal['accent_soft'] }} !important; border-bottom: 2px solid {{ $__layoutBrand['primary'] }} !important; }
+        body[data-zs-theme="hub"] main thead th { color: {{ $__layoutBrand['primary'] }} !important; }
 
         @elseif($__layoutBrand['portal_theme'] === 'minimal')
-        /* Theme: Soft Minimal — airy 20px cards, soft borderless inputs, bold accent pill buttons */
+        /* Theme: Soft Minimal — airy 20px cards, pastel KPI tiles, soft inputs, bold accent pill buttons */
         body[data-zs-theme="minimal"] aside[data-zs-sidebar] { background-color: #ffffff !important; color: #0f172a !important; border-right: 1px solid #eceef2 !important; }
-        body[data-zs-theme="minimal"] aside[data-zs-sidebar] a,
-        body[data-zs-theme="minimal"] aside[data-zs-sidebar] button { color: #475569 !important; }
-        body[data-zs-theme="minimal"] aside[data-zs-sidebar] a[class*="bg-white/15"] { background-color: {{ $__layoutBrand['accent'] }} !important; color: {{ $__pal['on_accent'] }} !important; border-radius: 999px !important; border-left: none !important; font-weight: 700 !important; }
         body[data-zs-theme="minimal"] { background-color: #f6f7f9 !important; }
-        body[data-zs-theme="minimal"] main .bg-white.rounded-xl { border-radius: 20px !important; border: 1px solid #e9ecef !important; }
+        body[data-zs-theme="minimal"] main .bg-white.rounded-xl { border-radius: 20px !important; border: 1px solid #eceef2 !important; }
+        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(1) { background-color: {{ $__pal['primary_soft'] }} !important; border-color: transparent !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(2) { background-color: {{ $__pal['accent_soft'] }} !important; border-color: transparent !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(3) { background-color: #dcfce7 !important; border-color: transparent !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(4) { background-color: #ede9fe !important; border-color: transparent !important; border-radius: 20px !important; }
         body[data-zs-theme="minimal"] main button[type="submit"],
-        body[data-zs-theme="minimal"] main a[class*="bg-navy-"] { background-color: {{ $__layoutBrand['accent'] }} !important; color: {{ $__pal['on_accent'] }} !important; border-radius: 999px !important; }
+        body[data-zs-theme="minimal"] main a[class*="bg-navy-"],
+        body[data-zs-theme="minimal"] main a[class*="bg-teal-"] { background-color: {{ $__layoutBrand['accent'] }} !important; color: {{ $__pal['on_accent'] }} !important; border-radius: 999px !important; }
         body[data-zs-theme="minimal"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
         body[data-zs-theme="minimal"] main select,
         body[data-zs-theme="minimal"] main textarea { border-radius: 12px !important; border-color: #e2e8f0 !important; background-color: #f8fafc !important; }
