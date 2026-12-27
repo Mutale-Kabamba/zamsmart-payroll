@@ -77,14 +77,26 @@
                     </select>
                     @error('bank_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                 </div>
-                <div x-show="method === 'bank'" class="flex flex-col sm:grid sm:grid-cols-2 gap-3">
-                    <div class="min-w-0">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Branch</label>
-                        <input name="bank_branch" value="{{ old('bank_branch') }}" placeholder="Search branch or type custom…" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <div x-show="method === 'bank'" class="space-y-3">
+                    <div class="flex flex-col sm:grid sm:grid-cols-2 gap-3">
+                        <div class="min-w-0">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Branch</label>
+                            <input name="bank_branch" value="{{ old('bank_branch', $employee->bank_branch) }}" placeholder="Search branch or type custom…" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        </div>
+                        <div class="min-w-0">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sort code</label>
+                            <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code', $employee->bank_sort_code) }}" placeholder="Auto-filled (6 digits)" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono">
+                        </div>
                     </div>
-                    <div class="min-w-0">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Sort code</label>
-                        <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code') }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <div class="flex flex-col sm:grid sm:grid-cols-2 gap-3">
+                        <div class="min-w-0">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Code</label>
+                            <input name="bank_code" value="{{ old('bank_code', $employee->bank_code) }}" placeholder="Auto-filled (e.g. 01)" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono">
+                        </div>
+                        <div class="min-w-0">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">SWIFT / BIC Code</label>
+                            <input name="bank_swift_code" value="{{ old('bank_swift_code', $employee->bank_swift_code) }}" placeholder="Auto-filled (e.g. ZNCOZMLU)" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono uppercase">
+                        </div>
                     </div>
                 </div>
                 <div>

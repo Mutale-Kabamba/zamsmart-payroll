@@ -202,6 +202,8 @@ class EmployeePortalController extends Controller
         $data = $request->validate([
             'payment_method' => ['required', Rule::in(array_keys(BankDetailChange::PAYMENT_METHODS))],
             'bank_name' => ['required_unless:payment_method,cash', 'nullable', 'string', 'max:100'],
+            'bank_code' => ['nullable', 'string', 'max:20'],
+            'bank_swift_code' => ['nullable', 'string', 'max:20'],
             'bank_branch' => ['nullable', 'string', 'max:100'],
             'bank_sort_code' => ['nullable', 'string', 'max:20', 'regex:/^[0-9 \-]*$/'],
             'bank_account_no' => ['required_unless:payment_method,cash', 'nullable', 'string', 'max:50', 'regex:/^[0-9 +\-]+$/'],

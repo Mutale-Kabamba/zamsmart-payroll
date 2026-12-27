@@ -75,5 +75,24 @@ class BankDirectoryTest extends TestCase
         $this->assertContains('Kitwe Business Centre', $names);
         $this->assertContains('Mukuba Mall Branch', $names);
         $this->assertNotContains('Acacia Park', $names);
+
+        // meta=1 returns Bank Code, SWIFT/BIC & branch sort codes for dynamic auto-fill
+        $meta = $this->actingAs($this->admin)
+            ->getJson(route('lookup.banks.branches', ['bank' => 'Zanaco', 'q' => 'Manda Hill', 'meta' => 1]))
+            ->assertOk()
+            ->json();
+
+        $this->assertSame('01', $meta['bank']['bank_code']);
+        $this->assertSame('ZNCOZMLU', $meta['bank']['swift_code']);
+        $this->assertSame('010078', $meta['branches'][0]['sort_code']);
+
+        $natsave = $this->actingAs($this->admin)
+            ->getJson(route('lookup.banks.branches', ['bank' => 'Natsave', 'meta' => 1]))
+            ->assertOk()
+            ->json();
+
+        $this->assertSame('58', $natsave['bank']['bank_code']);
+        $this->assertSame('NSCBZML1', $natsave['bank']['swift_code']);
+        $this->assertSame('030007', $natsave['bank']['default_sort_code']);
     }
 }

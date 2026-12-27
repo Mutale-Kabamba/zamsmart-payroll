@@ -161,6 +161,11 @@
                 <input name="bank_name" list="contractor-banks" value="{{ old('bank_name', $c->bank_name) }}" placeholder="Bank / provider" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <input name="bank_branch" value="{{ old('bank_branch', $c->bank_branch) }}" placeholder="Search branch or type custom…" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input name="bank_code" value="{{ old('bank_code', $c->bank_code) }}" placeholder="Bank code" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono">
+                <input name="bank_swift_code" value="{{ old('bank_swift_code', $c->bank_swift_code) }}" placeholder="SWIFT / BIC" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono uppercase">
+                <input name="bank_sort_code" value="{{ old('bank_sort_code', $c->bank_sort_code) }}" placeholder="Sort code" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono">
+            </div>
             <datalist id="contractor-banks">
                 @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)<option value="{{ $p['label'] }}">@endforeach
                 @foreach(\App\Models\Bank::query()->where('is_active', true)->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")->orderBy('short_name')->pluck('short_name') as $b)<option value="{{ $b }}">@endforeach

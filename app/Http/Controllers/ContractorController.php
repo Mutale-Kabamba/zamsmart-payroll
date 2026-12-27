@@ -148,7 +148,10 @@ class ContractorController extends Controller
             'wht_rate_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
             'payment_method' => ['required', 'in:bank,mobile_money,cash'],
             'bank_name' => ['nullable', 'string', 'max:100'],
+            'bank_code' => ['nullable', 'string', 'max:20'],
+            'bank_swift_code' => ['nullable', 'string', 'max:20'],
             'bank_branch' => ['nullable', 'string', 'max:100'],
+            'bank_sort_code' => ['nullable', 'string', 'max:20'],
             'bank_account_no' => ['nullable', 'string', 'max:60'],
         ]);
 

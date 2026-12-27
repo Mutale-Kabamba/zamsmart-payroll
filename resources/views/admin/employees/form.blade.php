@@ -278,14 +278,26 @@
                 </datalist>
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Branch sort code <span class="font-normal text-slate-400">(banks)</span></label>
-                <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code', $employee->bank_sort_code) }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Branch <span class="font-normal text-slate-400">(searchable)</span></label>
+                <input name="bank_branch" value="{{ old('bank_branch', $employee->bank_branch) }}" placeholder="Search branch or type custom…" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                <input name="bank_code" value="{{ old('bank_code', $employee->bank_code) }}" placeholder="e.g. 01" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">SWIFT / BIC Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                <input name="bank_swift_code" value="{{ old('bank_swift_code', $employee->bank_swift_code) }}" placeholder="e.g. ZNCOZMLU" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono uppercase">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Branch Sort Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code', $employee->bank_sort_code) }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Account / Mobile Number</label>
                 <input name="bank_account_no" value="{{ old('bank_account_no', $employee->bank_account_no) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
-                <p class="text-[11px] text-slate-400 mt-1">Mobile money: 097/077 Airtel, 096/076 MTN, 095/075 Zamtel.</p>
+                <p class="text-[11px] text-slate-400 mt-1">Mobile money: 097/077/057 Airtel, 096/076/056 MTN, 095/075/055 Zamtel.</p>
             </div>
         </div>
     </div>

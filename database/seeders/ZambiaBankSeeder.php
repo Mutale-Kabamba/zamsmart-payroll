@@ -544,5 +544,7 @@ class ZambiaBankSeeder extends Seeder
                 );
             }
         }
+
+        $this->call(ZambiaBankCodesSeeder::class);
     }
 }
