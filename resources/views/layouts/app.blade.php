@@ -79,11 +79,15 @@
         }
         @endif
         @if($__pal['sidebar_is_light'])
-        /* Adaptive Light/White Sidebar Contrast — ensures all text, icons, borders & footer stay crisp */
+        /* Adaptive Light/White Sidebar Contrast — invert logo, accent text & icons */
         aside[data-zs-sidebar] {
             background-color: #ffffff !important;
-            color: #0f172a !important;
+            color: {{ $__layoutBrand['accent'] }} !important;
             border-right: 1px solid #e2e8f0 !important;
+        }
+        aside[data-zs-sidebar] img[src*="/brand-logo/"],
+        aside[data-zs-sidebar] img[src*="/branding/logo"] {
+            filter: invert(1);
         }
         aside[data-zs-sidebar] [class*="border-white"],
         aside[data-zs-sidebar] [class*="border-b"],
@@ -96,50 +100,61 @@
         }
         aside[data-zs-sidebar] a,
         aside[data-zs-sidebar] button {
-            color: #334155 !important;
+            color: {{ $__layoutBrand['accent'] }} !important;
         }
         aside[data-zs-sidebar] a svg,
         aside[data-zs-sidebar] button svg {
-            color: #64748b;
+            color: {{ $__layoutBrand['accent'] }} !important;
         }
         aside[data-zs-sidebar] a:hover,
         aside[data-zs-sidebar] button:hover {
-            background-color: #f1f5f9 !important;
-            color: #0f172a !important;
+            background-color: {{ $__pal['accent_soft'] }} !important;
+            color: {{ $__pal['accent_hover'] }} !important;
         }
         aside[data-zs-sidebar] a:hover svg,
         aside[data-zs-sidebar] button:hover svg {
-            color: {{ $__layoutBrand['primary'] }};
+            color: {{ $__pal['accent_hover'] }} !important;
         }
         aside[data-zs-sidebar] .text-white,
         aside[data-zs-sidebar] [class*="text-white/"] {
-            color: #0f172a !important;
+            color: {{ $__layoutBrand['accent'] }} !important;
         }
         aside[data-zs-sidebar] .text-accent-light {
-            color: {{ $__layoutBrand['primary'] }} !important;
+            color: {{ $__layoutBrand['accent'] }} !important;
         }
         aside[data-zs-sidebar] a.zs-curved-active,
         aside[data-zs-sidebar] a[aria-current="page"] {
-            background-color: {{ $__pal['primary_soft'] }} !important;
-            color: {{ $__layoutBrand['primary'] }} !important;
+            background-color: {{ $__pal['accent_soft'] }} !important;
+            color: {{ $__layoutBrand['accent'] }} !important;
+            font-weight: 700 !important;
         }
         aside[data-zs-sidebar] a.zs-curved-active svg,
         aside[data-zs-sidebar] a[aria-current="page"] svg {
-            color: {{ $__layoutBrand['primary'] }} !important;
+            color: {{ $__layoutBrand['accent'] }} !important;
         }
         aside[data-zs-sidebar] .zs-curved-active::before,
         aside[data-zs-sidebar] .zs-curved-active::after {
             display: none !important;
         }
         aside[data-zs-sidebar] form button[type="submit"] {
-            border-color: #cbd5e1 !important;
-            color: #334155 !important;
+            border-color: {{ $__layoutBrand['accent'] }} !important;
+            color: {{ $__layoutBrand['accent'] }} !important;
             background-color: #ffffff !important;
         }
         aside[data-zs-sidebar] form button[type="submit"]:hover {
-            background-color: #0f172a !important;
-            border-color: #0f172a !important;
-            color: #ffffff !important;
+            background-color: {{ $__layoutBrand['accent'] }} !important;
+            border-color: {{ $__layoutBrand['accent'] }} !important;
+            color: {{ $__pal['on_accent'] }} !important;
+        }
+        /* Match mobile top bar when white sidebar mode is active */
+        header[data-zs-mobile-bar="light"] img[src*="/brand-logo/"],
+        header[data-zs-mobile-bar="light"] img[src*="/branding/logo"] {
+            filter: invert(1);
+        }
+        header[data-zs-mobile-bar="light"] a,
+        header[data-zs-mobile-bar="light"] button {
+            color: {{ $__layoutBrand['accent'] }} !important;
+            border-color: {{ $__pal['accent_soft'] }} !important;
         }
         @endif
         @if($__layoutBrand['portal_theme'] === 'curved')
@@ -386,7 +401,7 @@
             $__mobileLight = $__pal['sidebar_is_light'] || in_array($__layoutBrand['portal_theme'], ['hub', 'minimal'], true);
             $__mobileLogo = \App\Support\CompanyBrand::logoUrl($user->company, $__mobileLight ? 'light' : 'dark');
         @endphp
-        <header class="md:hidden sticky top-0 z-30 h-14 px-4 relative flex items-center justify-center border-b {{ $__mobileLight ? 'bg-white text-slate-900 border-slate-200' : 'bg-navy-900 text-white border-white/10' }}">
+        <header data-zs-mobile-bar="{{ $__pal['sidebar_is_light'] ? 'light' : ($__mobileLight ? 'theme-light' : 'dark') }}" class="md:hidden sticky top-0 z-30 h-14 px-4 relative flex items-center justify-center border-b {{ $__mobileLight ? 'bg-white text-slate-900 border-slate-200' : 'bg-navy-900 text-white border-white/10' }}">
             <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2 font-bold text-base tracking-tight min-w-0 {{ $__mobileLight ? 'text-slate-900' : 'text-white' }}">
                 @if($__mobileLogo)
                     <img src="{{ $__mobileLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-7 max-w-[150px] object-contain">
