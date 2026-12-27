@@ -19,8 +19,8 @@
         branchInput.dataset.zsBranchBound = '1';
 
         const form = branchInput.closest('form');
-        const bankInput = form ? form.querySelector('[name="bank_name"]') : null;
-        if (!bankInput) return;
+        const getBankInput = () => form ? (form.querySelector('[name="bank_name"]:not([disabled])') || form.querySelector('[name="bank_name"]')) : null;
+        if (!form) return;
 
         // Wrap branch input for clean dropdown positioning
         const wrap = document.createElement('div');
@@ -37,7 +37,8 @@
         let lastQuery = 0;
 
         async function refresh() {
-            const bank = (bankInput.value || '').trim();
+            const bankInput = getBankInput();
+            const bank = bankInput ? (bankInput.value || '').trim() : '';
             if (!bank) {
                 menu.classList.add('hidden');
                 return;
@@ -92,8 +93,10 @@
         branchInput.addEventListener('blur', function () {
             setTimeout(function () { menu.classList.add('hidden'); }, 140);
         });
-        bankInput.addEventListener('change', function () {
-            if (document.activeElement === branchInput) refresh();
+        form.addEventListener('change', function (e) {
+            if (e.target && e.target.name === 'bank_name' && document.activeElement === branchInput) {
+                refresh();
+            }
         });
     }
 

@@ -34,24 +34,57 @@
                     @foreach(\App\Models\BankDetailChange::PAYMENT_METHODS as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
                 </select>
             </div>
+            @php
+                $bozBanks = \App\Models\Bank::query()
+                    ->where('is_active', true)
+                    ->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")
+                    ->orderBy('short_name')
+                    ->get(['short_name', 'category']);
+                $commercialBanks = $bozBanks->where('category', 'commercial_bank')->pluck('short_name')->values();
+                $otherBanks = $bozBanks->where('category', '!=', 'commercial_bank')->pluck('short_name')->values();
+                if ($commercialBanks->isEmpty()) {
+                    $commercialBanks = collect(['AB Bank', 'ABSA', 'Access', 'BOC', 'Citibank', 'Ecobank', 'FAB', 'FCB', 'FNB', 'Indo-Zambia', 'Stanbic', 'Stanchart', 'UBA', 'Zanaco', 'ZICB']);
+                }
+                if ($otherBanks->isEmpty()) {
+                    $otherBanks = collect(['Natsave', 'ZNBS']);
+                }
+            @endphp
             <div x-show="method !== 'cash'" class="space-y-3">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="method === 'mobile_money' ? 'Provider (Airtel, MTN, Zamtel)' : 'Bank'"></label>
-                    <input name="bank_name" list="portal-banks" value="{{ old('bank_name') }}" placeholder="Select or type bank / provider" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
-                    <datalist id="portal-banks">
-                        @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)<option value="{{ $p['label'] }}">@endforeach
-                        @foreach(\App\Models\Bank::query()->where('is_active', true)->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")->orderBy('short_name')->pluck('short_name') as $b)<option value="{{ $b }}">@endforeach
-                    </datalist>
+                <div x-show="method === 'bank'">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank</label>
+                    <select name="bank_name" :disabled="method !== 'bank'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="">Select bank…</option>
+                        <optgroup label="Commercial Banks">
+                            @foreach($commercialBanks as $b)
+                                <option value="{{ $b }}" @selected(old('bank_name') === $b)>{{ $b }}</option>
+                            @endforeach
+                        </optgroup>
+                        <optgroup label="Building Society &amp; Savings Bank">
+                            @foreach($otherBanks as $b)
+                                <option value="{{ $b }}" @selected(old('bank_name') === $b)>{{ $b }}</option>
+                            @endforeach
+                        </optgroup>
+                    </select>
                     @error('bank_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                 </div>
-                <div x-show="method === 'bank'" class="grid grid-cols-2 gap-3">
-                    <div>
+                <div x-show="method === 'mobile_money'">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Money Provider</label>
+                    <select name="bank_name" :disabled="method !== 'mobile_money'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="">Select provider…</option>
+                        @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)
+                            <option value="{{ $p['label'] }}" @selected(old('bank_name') === $p['label'])>{{ $p['label'] }}</option>
+                        @endforeach
+                    </select>
+                    @error('bank_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                </div>
+                <div x-show="method === 'bank'" class="flex flex-col sm:grid sm:grid-cols-2 gap-3">
+                    <div class="min-w-0">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Branch</label>
-                        <input name="bank_branch" value="{{ old('bank_branch') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                        <input name="bank_branch" value="{{ old('bank_branch') }}" placeholder="Search branch or type custom…" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Sort code</label>
-                        <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code') }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                        <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code') }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                     </div>
                 </div>
                 <div>
