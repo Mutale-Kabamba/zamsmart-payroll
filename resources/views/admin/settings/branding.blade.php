@@ -87,34 +87,47 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-12 border border-slate-200 overflow-hidden" :style="'border-radius:' + currentRadius.card + '; font-family:' + currentFont.css">
-                {{-- Mini Sidebar --}}
-                <div class="md:col-span-3 p-4 space-y-2 border-b md:border-b-0 md:border-r"
-                     :style="'background:' + sidebarBg + '; color:' + sidebarText + '; border-color:' + sidebarBorder">
-                    <div class="font-bold text-sm truncate" x-text="companyName"></div>
-                    <div class="px-2.5 py-1.5 text-xs font-semibold flex items-center justify-between"
-                         :style="'background:' + sidebarActiveBg + '; border-radius:' + currentRadius.btn + '; border-left:2px solid ' + accent">
-                        <span>Payroll Runs</span>
-                        <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full" :style="'background:' + accent + '; color:' + onAccent">2</span>
+                {{-- Mini Sidebar (adapts live to selected portalTheme!) --}}
+                <div class="md:col-span-3 p-4 flex flex-col justify-between gap-3 border-b md:border-b-0 md:border-r"
+                     :style="previewSidebarStyle">
+                    <div class="space-y-2">
+                        <div class="font-bold text-sm truncate" x-text="companyName"></div>
+                        <div class="px-2.5 py-1.5 text-xs font-semibold flex items-center justify-between transition"
+                             :style="previewActiveItemStyle">
+                            <span>Payroll Runs</span>
+                            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full" :style="'background:' + accent + '; color:' + onAccent">2</span>
+                        </div>
+                        <div class="px-2.5 py-1 text-xs" :style="'color:' + previewSidebarMuted">Employees</div>
+                        <div class="px-2.5 py-1 text-xs" :style="'color:' + previewSidebarMuted">Reports</div>
                     </div>
-                    <div class="px-2.5 py-1 text-xs" :style="'color:' + sidebarMuted">Employees</div>
-                    <div class="px-2.5 py-1 text-xs" :style="'color:' + sidebarMuted">Reports</div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider opacity-60" x-text="'Theme: ' + portalTheme"></div>
                 </div>
-                {{-- Mini Content Canvas --}}
-                <div class="md:col-span-9 bg-slate-50 p-4 flex flex-col justify-between gap-3">
+                {{-- Mini Content Canvas (adapts live to selected portalTheme!) --}}
+                <div class="md:col-span-9 p-4 flex flex-col justify-between gap-3 transition" :style="previewCanvasStyle">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <div class="text-[10px] font-bold uppercase tracking-widest" :style="'color:' + primary">Employee Portal</div>
                             <div class="text-sm font-bold text-slate-900" x-text="portalGreeting || ('Welcome to ' + companyName)"></div>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <span class="px-3 py-1.5 text-xs font-semibold" :style="'background:' + primary + '; color:' + onPrimary + '; border-radius:' + currentRadius.btn">Primary Button</span>
-                            <span class="px-3 py-1.5 text-xs font-semibold" :style="'background:' + accent + '; color:' + onAccent + '; border-radius:' + currentRadius.btn">Accent Button</span>
-                            <span class="px-3 py-1.5 text-xs font-semibold bg-white border" :style="'color:' + primary + '; border-color:' + primaryBorder + '; border-radius:' + currentRadius.btn">Outline</span>
+                            <span class="px-3 py-1.5 text-xs font-semibold transition" :style="previewPrimaryBtnStyle">Primary</span>
+                            <span class="px-3 py-1.5 text-xs font-semibold transition" :style="previewAccentBtnStyle">Accent</span>
                         </div>
                     </div>
-                    <div class="text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
-                        <span class="px-2 py-0.5 font-semibold" :style="'background:' + primarySoft + '; color:' + primary + '; border-radius:' + currentRadius.btn">Adaptive Tint Badge</span>
-                        <span x-text="supportEmail ? ('Support: ' + supportEmail) : 'No custom support email set'"></span>
+                    {{-- Mini KPI Tiles showing theme style --}}
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <div class="p-2.5 text-xs" :style="previewKpiStyle(0)">
+                            <div class="text-[10px] opacity-75">Employees</div>
+                            <div class="font-bold text-sm">24</div>
+                        </div>
+                        <div class="p-2.5 text-xs" :style="previewKpiStyle(1)">
+                            <div class="text-[10px] opacity-75">Net Pay</div>
+                            <div class="font-bold text-sm">K 84,500</div>
+                        </div>
+                        <div class="p-2.5 text-xs" :style="previewKpiStyle(2)">
+                            <div class="text-[10px] opacity-75">Status</div>
+                            <div class="font-bold text-sm">Ready</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -158,13 +171,18 @@
                 @endforeach
             </div>
 
-            <div class="max-w-sm text-xs pt-2 border-t border-slate-100">
-                <label class="block font-semibold text-slate-700 mb-1">Custom Login URL Slug (lowercase, hyphens)</label>
-                <div class="flex items-center gap-1.5">
-                    <span class="text-slate-400">/login/</span>
-                    <input name="brand_slug" x-model="brandSlug" pattern="[a-z0-9-]+" placeholder="acme-zambia"
-                           class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs">
+            <div class="flex flex-wrap items-end justify-between gap-4 pt-3 border-t border-slate-100">
+                <div class="max-w-sm flex-1 text-xs">
+                    <label class="block font-semibold text-slate-700 mb-1">Custom Login URL Slug (lowercase, hyphens)</label>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-400">/login/</span>
+                        <input name="brand_slug" x-model="brandSlug" pattern="[a-z0-9-]+" placeholder="acme-zambia"
+                               class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs">
+                    </div>
                 </div>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 hover:bg-navy-700 text-white text-xs font-semibold transition">
+                    Save Theme &amp; Colors
+                </button>
             </div>
         </div>
 
@@ -380,6 +398,57 @@
             get currentFont() { return this.fonts[this.font] || this.fonts.titillium; },
             get previewUrl() {
                 return cfg.basePreviewUrl + '/' + this.template + '?primary=' + encodeURIComponent(this.primary) + '&accent=' + encodeURIComponent(this.accent);
+            },
+            get previewSidebarStyle() {
+                if (this.portalTheme === 'hub' || this.portalTheme === 'minimal') {
+                    return 'background:#ffffff;color:#0f172a;border-color:#e2e8f0';
+                }
+                if (this.portalTheme === 'curved') {
+                    return 'background:' + this.primary + ';color:' + this.onPrimary + ';border-color:transparent';
+                }
+                return 'background:' + this.sidebarBg + ';color:' + this.sidebarText + ';border-color:' + this.sidebarBorder;
+            },
+            get previewSidebarMuted() {
+                if (this.portalTheme === 'hub' || this.portalTheme === 'minimal') return '#64748b';
+                return this.sidebarMuted;
+            },
+            get previewActiveItemStyle() {
+                if (this.portalTheme === 'curved') {
+                    return 'background:#f4f7fb;color:' + this.primary + ';border-radius:999px 0 0 999px;margin-right:-16px';
+                }
+                if (this.portalTheme === 'minimal') {
+                    return 'background:' + this.accent + ';color:' + this.onAccent + ';border-radius:12px';
+                }
+                if (this.portalTheme === 'hub') {
+                    return 'background:' + this.primarySoft + ';color:' + this.primary + ';border-left:3px solid ' + this.primary + ';border-radius:4px';
+                }
+                return 'background:' + this.sidebarActiveBg + ';border-radius:' + this.currentRadius.btn;
+            },
+            get previewCanvasStyle() {
+                if (this.portalTheme === 'curved') return 'background:#f4f7fb';
+                if (this.portalTheme === 'hub') return 'background:#f5f7fb';
+                if (this.portalTheme === 'minimal') return 'background:#f6f7f9';
+                return 'background:#f8fafc';
+            },
+            get previewPrimaryBtnStyle() {
+                if (this.portalTheme === 'curved') return 'background:' + this.primary + ';color:' + this.onPrimary + ';border-radius:999px';
+                if (this.portalTheme === 'minimal') return 'background:' + this.accent + ';color:' + this.onAccent + ';border-radius:999px';
+                if (this.portalTheme === 'hub') return 'background:' + this.primary + ';color:' + this.onPrimary + ';border-radius:6px';
+                return 'background:' + this.primary + ';color:' + this.onPrimary + ';border-radius:' + this.currentRadius.btn;
+            },
+            get previewAccentBtnStyle() {
+                if (this.portalTheme === 'hub') return 'background:' + this.accent + ';color:' + this.onAccent + ';border-radius:6px';
+                return 'background:' + this.accent + ';color:' + this.onAccent + ';border-radius:999px';
+            },
+            previewKpiStyle(idx) {
+                if (this.portalTheme === 'hub') {
+                    const colors = [this.primary, this.accent, '#0f766e'];
+                    const texts = [this.onPrimary, this.onAccent, '#ffffff'];
+                    return 'background:' + colors[idx] + ';color:' + texts[idx] + ';border-radius:12px';
+                }
+                const softs = [this.primarySoft, mixWhite(this.accent, 0.86), '#dcfce7'];
+                const rad = this.portalTheme === 'minimal' ? '16px' : (this.portalTheme === 'curved' ? '14px' : this.currentRadius.card);
+                return 'background:' + softs[idx] + ';color:#0f172a;border-radius:' + rad;
             },
         };
     }
