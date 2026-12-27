@@ -1,6 +1,6 @@
 @php
     $pal = $brand['palette'];
-    $greeting = $brand['portal_greeting'] ?: ('Welcome to '.$company->name);
+    $greeting = $brand['portal_greeting'] ?: "Back to\nwhat's next.";
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -11,72 +11,77 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>body { font-family: {!! $brand['font']['css'] !!}; }</style>
 </head>
-<body class="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-8">
-    <div class="w-full max-w-4xl bg-white border border-slate-200 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
-        {{-- Left: Clean Minimal Form --}}
-        <div class="p-8 sm:p-12 flex flex-col justify-center space-y-6">
-            <div class="flex items-center gap-2.5">
-                <span class="h-8 w-8 rounded-xl inline-flex items-center justify-center font-bold text-sm" style="background:{{ $brand['accent'] }};color:{{ $pal['on_accent'] }};">{{ strtoupper(substr($company->name, 0, 1)) }}</span>
-                <span class="text-lg font-bold text-slate-900">{{ $company->name }}</span>
-            </div>
+<body class="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-[#16181d] text-white">
 
+    {{-- Left: Sleek Dark Editorial Sign-In Panel (Image 5 inspiration) --}}
+    <main class="px-8 py-10 sm:px-14 flex flex-col justify-between bg-[#16181d]">
+        <div class="flex items-center gap-2.5">
+            <span class="h-7 w-7 rounded-md inline-flex items-center justify-center font-bold text-xs"
+                  style="background: {{ $brand['accent'] }}; color: {{ $pal['on_accent'] }};">{{ strtoupper(substr($company->name, 0, 1)) }}</span>
+            <span class="text-sm font-bold tracking-tight text-white">{{ $company->name }}</span>
+        </div>
+
+        <div class="my-12 max-w-md w-full mx-auto rounded-2xl border border-white/10 bg-[#1f2229] p-8 sm:p-10 space-y-6">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">Sign in</h1>
-                <p class="text-xs text-slate-500 mt-1">Access your employee &amp; payroll workspace.</p>
+                <h1 class="text-3xl font-bold tracking-tight text-white">Welcome back</h1>
+                <p class="text-xs text-slate-400 mt-1">Sign in to continue to your account.</p>
             </div>
 
             @if($errors->any())
-                <div class="border-l-4 border-rose-500 bg-rose-50 px-3 py-2 text-xs text-rose-700">{{ $errors->first() }}</div>
+                <div class="border-l-4 border-rose-500 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">{{ $errors->first() }}</div>
             @endif
 
             <form method="POST" action="{{ $isPreview ? '#' : route('login.post') }}" @if($isPreview) onsubmit="return false;" @endif class="space-y-4">
                 @csrf
                 <div>
-                    <label for="email" class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
-                    <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email"
-                           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:bg-white focus:outline-none">
+                    <label for="email" class="block text-xs font-semibold text-slate-300 mb-1.5">Email address</label>
+                    <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email" placeholder="you@company.co.zm"
+                           class="w-full rounded-lg border border-white/15 bg-[#16181d] px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-white/40">
                 </div>
                 <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <label for="password" class="block text-xs font-semibold text-slate-600">Password</label>
-                        <a href="{{ route('password.request') }}" class="text-xs font-semibold hover:underline" style="color:{{ $brand['primary'] }};">Forgot?</a>
-                    </div>
-                    <input id="password" name="password" type="password" required autocomplete="current-password"
-                           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:bg-white focus:outline-none">
+                    <label for="password" class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+                    <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password"
+                           class="w-full rounded-lg border border-white/15 bg-[#16181d] px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-white/40">
                 </div>
-                <button type="submit" class="w-full py-3 rounded-full text-sm font-bold transition"
-                        style="background:{{ $brand['accent'] }};color:{{ $pal['on_accent'] }};">
-                    Continue
+
+                <div class="flex items-center justify-between text-xs pt-1">
+                    <label class="inline-flex items-center gap-2 text-slate-400 cursor-pointer">
+                        <input type="checkbox" name="remember" value="1" class="rounded border-white/20 bg-transparent"> Remember me
+                    </label>
+                    <a href="{{ route('password.request') }}" class="font-semibold hover:underline" style="color: {{ $brand['accent'] }};">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-lg text-sm font-bold transition"
+                        style="background: {{ $brand['accent'] }}; color: {{ $pal['on_accent'] }};">
+                    Sign in
                 </button>
             </form>
-
-            @if($brand['support_email'])
-                <p class="text-[11px] text-slate-400">HR Helpdesk: {{ $brand['support_email'] }}</p>
-            @endif
         </div>
 
-        {{-- Right: Soft-Tinted Showcase Panel --}}
-        <div class="hidden md:flex flex-col justify-between p-10" style="background:{{ $pal['primary_soft'] }};">
-            <div class="text-right">
-                <span class="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white border border-slate-200" style="color:{{ $brand['primary'] }};">Soft Minimal</span>
+        <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <span>{{ $brand['support_email'] ? 'Support: '.$brand['support_email'] : 'Powered by ZamSmart Payroll' }}</span>
+            <div class="flex gap-4">
+                <a href="{{ route('legal.privacy') }}" class="hover:text-slate-300">Privacy policy</a>
+                <a href="{{ route('legal.terms') }}" class="hover:text-slate-300">Terms</a>
             </div>
-            <div class="space-y-4">
-                <h2 class="text-3xl font-bold leading-tight" style="color:{{ $brand['primary'] }};">{{ $greeting }}</h2>
-                <p class="text-sm text-slate-600 leading-relaxed">Clean, effortless payroll, payslips, leave requests, and tax summaries — all in one calm workspace.</p>
-                <div class="grid grid-cols-2 gap-3 pt-2">
-                    <div class="bg-white border border-slate-200 rounded-2xl p-3.5">
-                        <div class="text-[10px] uppercase text-slate-400 font-bold">Payslips</div>
-                        <div class="text-sm font-bold text-slate-900 mt-1">Instant PDF</div>
-                    </div>
-                    <div class="bg-white border border-slate-200 rounded-2xl p-3.5">
-                        <div class="text-[10px] uppercase text-slate-400 font-bold">Leave</div>
-                        <div class="text-sm font-bold text-slate-900 mt-1">Live Balances</div>
-                    </div>
-                </div>
-            </div>
-            <div class="text-[11px] text-slate-500">Powered by ZamSmart Payroll</div>
         </div>
-    </div>
+    </main>
+
+    {{-- Right: Bold Full-Height Accent Editorial Panel --}}
+    <aside class="hidden lg:flex flex-col justify-center px-16 relative overflow-hidden"
+           style="background: {{ $brand['accent'] }}; color: {{ $pal['on_accent'] }};">
+        <svg class="absolute inset-0 w-full h-full opacity-15 pointer-events-none" viewBox="0 0 500 600" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="180,0 500,0 320,600 0,600" fill="#ffffff"/>
+            <polygon points="340,0 500,0 500,420" fill="#000000" opacity="0.25"/>
+        </svg>
+        <div class="relative z-10 max-w-md space-y-4">
+            <p class="text-[11px] font-bold uppercase tracking-[0.25em] opacity-75">Your Space. Your Pace.</p>
+            <h2 class="text-6xl font-bold tracking-tight leading-[1.02] whitespace-pre-line">{{ $greeting }}</h2>
+            <p class="text-sm opacity-80 pt-3 max-w-xs leading-relaxed">
+                Payslips, tax certificates, leave balances, and team approvals in one refined workspace.
+            </p>
+        </div>
+    </aside>
     @include('partials._password-toggle')
 </body>
 </html>
