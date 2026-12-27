@@ -279,7 +279,10 @@
              @click="sidebarOpen = false"
              class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] md:hidden"></div>
 
-        {{-- Fixed Left Sidebar Navigation (flat solid color, zero shadows) --}}
+        {{-- Fixed Left Sidebar Navigation (dedicated design per portal theme) --}}
+        @if($__layoutBrand['portal_theme'] === 'minimal')
+            @include('layouts.sidebars.minimal')
+        @else
         <aside data-zs-sidebar :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
                class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-navy-900 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
 
@@ -450,6 +453,7 @@
                 </form>
             </div>
         </aside>
+        @endif
 
         {{-- Right Main Workspace Column --}}
         <div class="flex-1 flex flex-col min-w-0">
