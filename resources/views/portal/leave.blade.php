@@ -31,14 +31,14 @@
                     @endforeach
                 </select>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">First day</label>
-                    <input type="date" name="start_date" x-model="start" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="min-w-0">
+                    <label for="portal-start-date" class="block text-xs font-semibold text-slate-700 mb-1">First day</label>
+                    <input id="portal-start-date" type="date" name="start_date" x-model="start" required class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900">
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Last day</label>
-                    <input type="date" name="end_date" x-model="end" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                <div class="min-w-0">
+                    <label for="portal-end-date" class="block text-xs font-semibold text-slate-700 mb-1">Last day</label>
+                    <input id="portal-end-date" type="date" name="end_date" x-model="end" required class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900">
                 </div>
             </div>
             <label class="flex items-center gap-2 text-xs text-slate-700" x-show="start && start === end"><input type="checkbox" name="half_day" value="1" x-model="half"> Half day only</label>

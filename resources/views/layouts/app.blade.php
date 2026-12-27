@@ -308,6 +308,16 @@
             main select,
             main textarea {
                 font-size: 16px !important; /* Prevents iOS Safari auto-zoom on focus */
+                max-width: 100%;
+                min-width: 0;
+            }
+            main input[type="date"],
+            main input[type="month"],
+            main input[type="time"] {
+                width: 100% !important;
+                min-height: 44px;
+                display: block;
+                box-sizing: border-box;
             }
             main button:not([role="switch"]),
             main a[class*="px-"][class*="py-"] {
