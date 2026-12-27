@@ -25,20 +25,21 @@
             'approverOptions' => $allowedApprovers,
         ]];
     })->all();
-    $planNote = match ($limits['max_steps']) {
-        1 => 'Up to 1 step per chain on your plan.',
-        2 => 'Up to 2 steps and line managers on your plan.',
-        default => 'Up to 3 steps, amount limits, and named approvers enabled.',
-    };
+    $planNote = 'Up to 4 workflow stages (Initiate, Prepare, Check, Approve), custom org roles, amount limits, and named approvers enabled on all plans.';
 @endphp
 
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
         <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Settings</p>
-        <h1 class="text-2xl font-bold text-slate-900">Approval Chains</h1>
-        <p class="text-sm text-slate-500">Custom-build who approves each request type at your company in 3 simple steps. <span class="text-slate-400">{{ $planNote }}</span></p>
+        <h1 class="text-2xl font-bold text-slate-900">Approval Chains &amp; Workflow Matrix</h1>
+        <p class="text-sm text-slate-500">Choose who initiates, prepares, checks, and approves each action. <span class="text-slate-400">{{ $planNote }}</span></p>
     </div>
-    <a href="{{ route('settings.company') }}" class="text-xs font-semibold text-slate-600 hover:text-navy-900">← Company Profile</a>
+    <div class="flex flex-wrap items-center gap-3">
+        @can('manage-team')
+            <a href="{{ route('settings.roles.index') }}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-navy-900 hover:bg-slate-50">Roles &amp; Permissions →</a>
+        @endcan
+        <a href="{{ route('settings.company') }}" class="text-xs font-semibold text-slate-600 hover:text-navy-900">← Company Profile</a>
+    </div>
 </div>
 
 @if($errors->any())
@@ -166,13 +167,34 @@
                                     </div>
                                 </div>
 
-                                <div class="sm:col-span-4">
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Who Approves *</label>
+                                <div class="sm:col-span-3">
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Workflow Stage</label>
+                                    <select :name="`steps[${i}][stage]`" x-model="s.stage" :disabled="!canEdit"
+                                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                        @foreach($stages as $stKey => $stLabel)
+                                            <option value="{{ $stKey }}">{{ $stLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="sm:col-span-3">
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Who Acts *</label>
                                     <select :name="`steps[${i}][approver]`" x-model="s.approver" :disabled="!canEdit"
                                             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                                         <template x-for="(label, key) in active.approverOptions" :key="key">
                                             <option :value="key" x-text="label"></option>
                                         </template>
+                                    </select>
+                                </div>
+
+                                <div class="sm:col-span-3" x-show="s.approver === 'org_role'">
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Custom Org Role *</label>
+                                    <select :name="`steps[${i}][org_role_id]`" x-model="s.org_role_id" :disabled="!canEdit"
+                                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                        <option value="">Select role…</option>
+                                        @foreach($orgRoles as $r)
+                                            <option value="{{ $r->id }}">{{ $r->name }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
 

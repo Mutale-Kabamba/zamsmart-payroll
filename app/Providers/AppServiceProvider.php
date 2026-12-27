@@ -49,23 +49,25 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Employer roles:
-     *  - admin (Director / Manager / Founder): everything.
-     *  - hr (HR / Accountant): people, documents, leave, loans, imports, preparing payroll and exports.
-     * Approving money movements and changing company settings or the team stays with admins.
+     * Employer abilities backed by built-in roles + customizable OrgRole permissions.
+     * Existing `admin` and `hr` users keep 100% of their previous access.
      */
     private function defineEmployerAbilities(): void
     {
-        $staff = fn (User $user) => $user->isEmployerStaff();
-        $admin = fn (User $user) => $user->isAdmin();
-
-        foreach (['manage-people', 'prepare-payroll', 'export-payroll'] as $ability) {
-            Gate::define($ability, $staff);
+        // Granular permission keys (e.g. employees.view, payroll.approve, audit.view…)
+        foreach (\App\Models\OrgRole::allPermissionKeys() as $permission) {
+            Gate::define($permission, fn (User $user) => $user->hasOrgPermission($permission));
         }
 
-        foreach (['approve-payroll', 'approve-bank-changes', 'approve-loans', 'manage-settings', 'manage-team'] as $ability) {
-            Gate::define($ability, $admin);
-        }
+        // Legacy ability names mapped cleanly to granular permissions
+        Gate::define('manage-people', fn (User $user) => $user->hasOrgPermission('employees.manage') || $user->hasOrgPermission('employees.view'));
+        Gate::define('prepare-payroll', fn (User $user) => $user->hasOrgPermission('payroll.prepare'));
+        Gate::define('export-payroll', fn (User $user) => $user->hasOrgPermission('payroll.export'));
+        Gate::define('approve-payroll', fn (User $user) => $user->hasOrgPermission('payroll.approve'));
+        Gate::define('approve-bank-changes', fn (User $user) => $user->hasOrgPermission('bank_changes.approve'));
+        Gate::define('approve-loans', fn (User $user) => $user->hasOrgPermission('loans.approve'));
+        Gate::define('manage-settings', fn (User $user) => $user->hasOrgPermission('settings.manage'));
+        Gate::define('manage-team', fn (User $user) => $user->hasOrgPermission('team.manage'));
 
         // Optional module: only when the employer switched attendance on AND their plan allows it (all free until 1 Apr 2027).
         Gate::define('use-attendance', fn (User $user) => ! $user->isSuperAdmin()

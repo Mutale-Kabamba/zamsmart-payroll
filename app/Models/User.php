@@ -30,11 +30,39 @@ class User extends Authenticatable implements MustVerifyEmail
     /** Employer leadership (Director, Manager, Founder…): full access, approves and locks payroll. */
     public const ROLE_ADMIN = 'admin';
 
-    /** Employer HR / Accountant: people, documents, leave and preparing payroll; cannot approve or change settings. */
+    /** Employer HR / Accountant (legacy alias inheriting HR Manager + Payroll Officer). */
     public const ROLE_HR = 'hr';
 
+    /** Employer HR Manager: people, contracts, documents, leave, attendance. */
+    public const ROLE_HR_MANAGER = 'hr_manager';
+
+    /** Employer Payroll / Finance Officer: payroll prep, adjustments, loans, statutory returns. */
+    public const ROLE_PAYROLL_OFFICER = 'payroll_officer';
+
+    /** Employer Approver / Executive: views reports and acts on Check / Approve steps. */
+    public const ROLE_APPROVER = 'approver';
+
+    /** Employer Viewer / Auditor: read-only access across payroll, reports, and audit logs. */
+    public const ROLE_VIEWER = 'viewer';
+
+    public const STAFF_ROLES = [
+        self::ROLE_ADMIN,
+        self::ROLE_HR,
+        self::ROLE_HR_MANAGER,
+        self::ROLE_PAYROLL_OFFICER,
+        self::ROLE_APPROVER,
+        self::ROLE_VIEWER,
+    ];
+
     /** Roles an employer admin can give team members. */
-    public const TEAM_ROLES = [self::ROLE_ADMIN => 'Admin (Director / Manager)', self::ROLE_HR => 'HR / Accountant'];
+    public const TEAM_ROLES = [
+        self::ROLE_ADMIN => 'Admin (Director / MD)',
+        self::ROLE_HR_MANAGER => 'HR Manager',
+        self::ROLE_PAYROLL_OFFICER => 'Payroll / Finance Officer',
+        self::ROLE_APPROVER => 'Approver / Executive',
+        self::ROLE_VIEWER => 'Viewer / Auditor (Read-only)',
+        self::ROLE_HR => 'HR / Accountant (Combined)',
+    ];
 
     public const ROLE_EMPLOYEE = 'employee';
 
@@ -128,10 +156,54 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === self::ROLE_HR;
     }
 
-    /** Employer back-office user: an admin or HR / Accountant (not an employee, not the super admin). */
+    /** Employer back-office user (not an employee, not the super admin). */
     public function isEmployerStaff(): bool
     {
-        return $this->isAdmin() || $this->isHr();
+        return in_array($this->role, self::STAFF_ROLES, true);
+    }
+
+    /** Active custom OrgRole attached to this user's membership in the given (or active) company. */
+    public function activeOrgRole(?int $companyId = null): ?OrgRole
+    {
+        $companyId ??= $this->company_profile_id;
+        if (! $companyId) {
+            return null;
+        }
+
+        $membership = $this->memberships()
+            ->where('company_profile_id', $companyId)
+            ->whereNull('deactivated_at')
+            ->first();
+
+        return $membership?->org_role_id
+            ? OrgRole::withoutGlobalScopes()->find($membership->org_role_id)
+            : null;
+    }
+
+    /** Check a granular org permission, honoring custom OrgRole first, then built-in role defaults. */
+    public function hasOrgPermission(string $permission): bool
+    {
+        if ($this->isSuperAdmin() || $this->isAdmin()) {
+            return true;
+        }
+
+        if ($orgRole = $this->activeOrgRole()) {
+            return $orgRole->hasPermission($permission);
+        }
+
+        $perms = match ($this->role) {
+            self::ROLE_HR => array_values(array_unique(array_merge(
+                OrgRole::BUILT_IN_DEFAULTS['hr_manager']['permissions'],
+                OrgRole::BUILT_IN_DEFAULTS['payroll_officer']['permissions'],
+            ))),
+            self::ROLE_HR_MANAGER => OrgRole::BUILT_IN_DEFAULTS['hr_manager']['permissions'],
+            self::ROLE_PAYROLL_OFFICER => OrgRole::BUILT_IN_DEFAULTS['payroll_officer']['permissions'],
+            self::ROLE_APPROVER => OrgRole::BUILT_IN_DEFAULTS['approver']['permissions'],
+            self::ROLE_VIEWER => OrgRole::BUILT_IN_DEFAULTS['viewer']['permissions'],
+            default => [],
+        };
+
+        return in_array('*', $perms, true) || in_array($permission, $perms, true);
     }
 
     public function company(): BelongsTo
@@ -210,9 +282,17 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function roleLabel(): string
     {
+        if ($this->isEmployerStaff() && ($orgRole = $this->activeOrgRole())) {
+            return $orgRole->name;
+        }
+
         return match ($this->role) {
             self::ROLE_SUPER_ADMIN => 'Super Admin',
             self::ROLE_ADMIN => 'Employer Admin',
+            self::ROLE_HR_MANAGER => 'HR Manager',
+            self::ROLE_PAYROLL_OFFICER => 'Payroll / Finance',
+            self::ROLE_APPROVER => 'Approver / Executive',
+            self::ROLE_VIEWER => 'Viewer / Auditor',
             self::ROLE_HR => 'HR / Accountant',
             default => 'Employee',
         };

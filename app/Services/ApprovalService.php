@@ -77,24 +77,18 @@ class ApprovalService
     }
 
     /**
-     * What the employer's plan allows. Starter: one approver. Growth: two steps and line managers.
-     * Enterprise / Custom: three steps, amount thresholds and named approvers.
+     * Workflow matrix & multi-step approval chains are open to ALL plans.
      *
      * @return array{max_steps: int, line_manager: bool, thresholds: bool, named: bool}
      */
     public function limits(?CompanyProfile $company): array
     {
-        $plans = app(PlanGateService::class);
-
-        if ($company && $plans->hasFeature($company, 'approval_chains_advanced')) {
-            return ['max_steps' => (int) config('approvals.max_steps', 3), 'line_manager' => true, 'thresholds' => true, 'named' => true];
-        }
-
-        if ($company && $plans->hasFeature($company, 'approval_chains')) {
-            return ['max_steps' => 2, 'line_manager' => true, 'thresholds' => false, 'named' => false];
-        }
-
-        return ['max_steps' => 1, 'line_manager' => false, 'thresholds' => false, 'named' => false];
+        return [
+            'max_steps' => (int) config('approvals.max_steps', 4),
+            'line_manager' => true,
+            'thresholds' => true,
+            'named' => true,
+        ];
     }
 
     /**
@@ -111,13 +105,23 @@ class ApprovalService
             return [
                 'steps' => $policy->steps->map(fn ($s) => [
                     'label' => $s->label,
+                    'stage' => $s->stage ?: 'approve',
+                    'is_optional' => (bool) ($s->is_optional ?? false),
                     'approver' => $s->approver_type,
+                    'org_role_id' => $s->org_role_id ? (int) $s->org_role_id : null,
                     'user_ids' => array_map('intval', $s->approver_user_ids ?? []),
                     'min_amount' => $s->min_amount,
                 ])->all(),
                 'block_self' => (bool) $policy->block_self_approval,
                 'configured' => true,
                 'preset' => $policy->preset,
+                'matrix' => [
+                    'initiate' => $policy->initiator_roles ?? [],
+                    'prepare' => $policy->preparer_roles ?? [],
+                    'check' => $policy->checker_roles ?? [],
+                    'approve' => $policy->approver_roles ?? [],
+                    'require_checker' => (bool) $policy->require_checker,
+                ],
             ];
         }
 
@@ -126,6 +130,13 @@ class ApprovalService
             'block_self' => $this->defaultBlockSelf($type, $company),
             'configured' => false,
             'preset' => null,
+            'matrix' => [
+                'initiate' => [],
+                'prepare' => [],
+                'check' => [],
+                'approve' => ['admin'],
+                'require_checker' => false,
+            ],
         ];
     }
 
@@ -139,12 +150,15 @@ class ApprovalService
         };
     }
 
-    /** @return array<int, array{label: string, approver: string, user_ids: array<int,int>, min_amount: ?float}> */
+    /** @return array<int, array{label: string, stage: string, is_optional: bool, approver: string, org_role_id: ?int, user_ids: array<int,int>, min_amount: ?float}> */
     public function normalise(array $steps): array
     {
         return array_values(array_map(fn ($s) => [
             'label' => (string) ($s['label'] ?? 'Approval'),
+            'stage' => in_array($s['stage'] ?? 'approve', ['initiate', 'prepare', 'check', 'approve'], true) ? $s['stage'] : 'approve',
+            'is_optional' => (bool) ($s['is_optional'] ?? false),
             'approver' => (string) ($s['approver'] ?? 'admin'),
+            'org_role_id' => ! empty($s['org_role_id']) ? (int) $s['org_role_id'] : null,
             'user_ids' => array_values(array_map('intval', $s['user_ids'] ?? [])),
             'min_amount' => isset($s['min_amount']) && $s['min_amount'] !== '' ? (float) $s['min_amount'] : null,
         ], $steps));
@@ -325,7 +339,20 @@ class ApprovalService
                 'line_manager' => collect([$request->aboutEmployee?->reportsTo?->user])
                     ->filter(fn ($u) => $u && $u->deactivated_at === null && $u->id !== $request->aboutEmployee?->user_id)->values(),
                 'hr' => User::query()->staffOf($companyId, User::ROLE_HR)->get(),
+                'hr_manager' => User::query()->staffOf($companyId, User::ROLE_HR_MANAGER)->get(),
+                'payroll_officer' => User::query()->staffOf($companyId, User::ROLE_PAYROLL_OFFICER)->get(),
+                'approver' => User::query()->staffOf($companyId, User::ROLE_APPROVER)->get(),
+                'viewer' => User::query()->staffOf($companyId, User::ROLE_VIEWER)->get(),
                 'admin' => User::query()->staffOf($companyId, User::ROLE_ADMIN)->get(),
+                'org_role' => ! empty($step['org_role_id'])
+                    ? User::query()
+                        ->whereNull('users.deactivated_at')
+                        ->whereHas('memberships', fn ($m) => $m
+                            ->where('company_profile_id', $companyId)
+                            ->where('org_role_id', (int) $step['org_role_id'])
+                            ->whereNull('deactivated_at'))
+                        ->get()
+                    : collect(),
                 'staff' => User::query()->staffOf($companyId)->get(),
                 'users' => User::query()->staffOf($companyId)->whereIn('users.id', $step['user_ids'] ?: [0])->get(),
                 default => collect(),
@@ -412,6 +439,9 @@ class ApprovalService
 
         return match ($step['approver']) {
             'line_manager' => 'the line manager'.(($m = $request->aboutEmployee?->reportsTo) ? " ({$m->full_name})" : ''),
+            'org_role' => ! empty($step['org_role_id'])
+                ? (\App\Models\OrgRole::withoutGlobalScopes()->find((int) $step['org_role_id'])?->name ?? 'Custom org role')
+                : 'Custom org role',
             'users' => $this->candidates($request, $stepNumber)->pluck('name')->join(', ', ' or ') ?: 'the named approvers',
             default => config("approvals.approvers.{$step['approver']}", 'an approver'),
         };
@@ -447,6 +477,24 @@ class ApprovalService
                 $this->notifyDecided($request, $user, false, $note);
 
                 return 'Rejected.';
+            }
+
+            if ($decision === 'send_back') {
+                ApprovalAction::create([
+                    'approval_request_id' => $request->id,
+                    'step' => $request->current_step,
+                    'user_id' => $user->id,
+                    'decision' => 'sent_back',
+                    'note' => $note,
+                ]);
+                // Return to the earliest active prepare step (or step 1) so the preparer can revise and re-submit.
+                $prepareIdx = collect($request->steps)->search(fn ($s) => ($s['stage'] ?? 'approve') === 'prepare' && empty($s['skipped']));
+                $returnStep = $prepareIdx !== false ? ($prepareIdx + 1) : 1;
+                $request->update(['current_step' => $returnStep]);
+                $this->log($request, "Sent back to step {$returnStep}: {$this->summary($request)}");
+                $this->notifyApprovers($request, $user);
+
+                return "Sent back to step {$returnStep} (".$this->approverLabel($request, $returnStep).') with your note.';
             }
 
             $this->approveStep($request, $user, $note);

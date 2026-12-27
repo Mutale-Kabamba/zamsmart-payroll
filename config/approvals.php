@@ -17,7 +17,14 @@
 
 return [
 
-    'max_steps' => 3,
+    'max_steps' => 4,
+
+    'stages' => [
+        'initiate' => 'Initiate',
+        'prepare' => 'Prepare',
+        'check' => 'Check',
+        'approve' => 'Approve',
+    ],
 
     'types' => [
         'payroll_run' => [
@@ -62,9 +69,13 @@ return [
 
     'approvers' => [
         'line_manager' => 'Line manager',
-        'hr' => 'HR / Accountant',
-        'admin' => 'Admin (Director / Manager)',
-        'staff' => 'Any Admin or HR',
+        'hr_manager' => 'HR Manager',
+        'payroll_officer' => 'Payroll / Finance Officer',
+        'approver' => 'Approver / Executive',
+        'hr' => 'HR / Accountant (Combined)',
+        'admin' => 'Admin (Director / MD)',
+        'staff' => 'Any staff member',
+        'org_role' => 'Custom org role',
         'users' => 'Specific people',
     ],
 

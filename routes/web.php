@@ -486,7 +486,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/invoices/{invoice}/lenco/checkout', [\App\Http\Controllers\LencoPaymentController::class, 'checkout'])->middleware('throttle:payment-init')->name('lenco.checkout');
             Route::get('/lenco/payments/{payment}', [\App\Http\Controllers\LencoPaymentController::class, 'status'])->middleware('throttle:30,1')->name('lenco.status');
         });
-        Route::middleware(['can:manage-team', 'plan.feature:team_roles'])->prefix('settings/team')->name('settings.team.')->group(function () {
+        Route::middleware(['can:manage-team'])->prefix('settings/team')->name('settings.team.')->group(function () {
             Route::get('/', [TeamController::class, 'index'])->name('index');
             Route::post('/', [TeamController::class, 'store'])->name('store');
             Route::patch('/{member}', [TeamController::class, 'update'])->name('update');
@@ -494,6 +494,13 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/{member}/reactivate', [TeamController::class, 'reactivate'])->name('reactivate');
             Route::post('/{member}/resend', [TeamController::class, 'resendInvite'])->middleware('throttle:6,1')->name('resend');
             Route::post('/{member}/reset-two-factor', [TeamController::class, 'resetTwoFactor'])->middleware('throttle:6,1')->name('reset-two-factor');
+        });
+        Route::middleware(['can:manage-team'])->prefix('settings/roles')->name('settings.roles.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\OrgRoleController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\OrgRoleController::class, 'store'])->name('store');
+            Route::put('/{orgRole}', [\App\Http\Controllers\OrgRoleController::class, 'update'])->name('update');
+            Route::post('/{orgRole}/clone', [\App\Http\Controllers\OrgRoleController::class, 'cloneRole'])->name('clone');
+            Route::delete('/{orgRole}', [\App\Http\Controllers\OrgRoleController::class, 'destroy'])->name('destroy');
         });
         Route::post('/settings/company', [SettingsController::class, 'updateCompany'])->middleware('can:manage-settings')->name('settings.company.update');
         Route::post('/settings/components', [SettingsController::class, 'storeComponent'])->name('settings.components.store');

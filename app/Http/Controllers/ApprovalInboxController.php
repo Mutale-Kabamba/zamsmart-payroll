@@ -45,8 +45,8 @@ class ApprovalInboxController extends Controller
     {
         $noteRequired = in_array($approvalRequest->type, ['loan', 'bank_change', 'payroll_run'], true);
         $data = $request->validate([
-            'decision' => ['required', 'in:approve,reject'],
-            'note' => [$noteRequired ? 'required_if:decision,reject' : 'nullable', 'nullable', 'string', 'max:500'],
+            'decision' => ['required', 'in:approve,reject,send_back'],
+            'note' => [($noteRequired ? 'required_if:decision,reject,send_back' : 'required_if:decision,send_back'), 'nullable', 'string', 'max:500'],
         ], ['note.required_if' => 'Add a short note saying why.']);
 
         $subject = $approvalRequest->subject ?? abort(404);

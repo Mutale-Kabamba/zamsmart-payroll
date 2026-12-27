@@ -426,6 +426,7 @@
                     ['route' => 'settings.leave-types.index', 'pattern' => 'settings.leave-types.*', 'label' => 'Leave Types'],
                     ['route' => 'settings.document-requirements.index', 'pattern' => 'settings.document-requirements.*', 'label' => 'Document Setup'],
                     ['route' => 'settings.approvals.index', 'pattern' => 'settings.approvals.*', 'label' => 'Approval Chains'],
+                    ...($user->can('manage-team') ? [['route' => 'settings.roles.index', 'pattern' => 'settings.roles.*', 'label' => 'Roles & Permissions']] : []),
                     ...($user->can('manage-settings') ? [['route' => 'settings.branding.index', 'pattern' => 'settings.branding.*', 'label' => 'Branding']] : []),
                     ...($user->can('manage-settings') ? [['route' => 'settings.billing.index', 'pattern' => 'settings.billing.*', 'label' => 'Plan & Billing']] : []),
                 ],
