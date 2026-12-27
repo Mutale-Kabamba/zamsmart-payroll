@@ -269,4 +269,81 @@ class CustomBrandingTest extends TestCase
         $this->assertEquals(route('login.branded', 'acme-login'), CompanyBrand::loginUrl($enterprise->fresh('subscription')));
         $this->assertEquals(route('login'), CompanyBrand::loginUrl($otherCompany->fresh('subscription')));
     }
+
+    public function test_uploaded_logo_and_themed_two_factor_challenge_apply_everywhere(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake();
+
+        [$enterprise, $entAdmin] = $this->makeCompanyWithPlan('enterprise');
+        $logoPath = $enterprise->storagePath('branding/logo.png');
+        \Illuminate\Support\Facades\Storage::disk()->put($logoPath, 'fake-png-bytes');
+
+        $enterprise->update([
+            'brand_slug' => 'logo-co',
+            'brand_portal_theme' => 'minimal',
+            'brand_primary_color' => '#064e3b',
+            'brand_accent_color' => '#10b981',
+            'brand_logo_path' => $logoPath,
+        ]);
+
+        // Public logo endpoint works for both light and dark (falls back to light)
+        $this->get(route('brand.logo.public', ['slug' => 'logo-co', 'variant' => 'light']))
+            ->assertOk()
+            ->assertSee('fake-png-bytes', false);
+        $this->get(route('brand.logo.public', ['slug' => 'logo-co', 'variant' => 'dark']))
+            ->assertOk()
+            ->assertSee('fake-png-bytes', false);
+
+        // Branded login displays the uploaded logo
+        $this->get(route('login.branded', 'logo-co'))
+            ->assertOk()
+            ->assertSee('/brand-logo/logo-co/', false);
+
+        // Employee portal displays the uploaded logo (no 403!)
+        $employeeUser = User::create([
+            'name' => 'Portal Employee',
+            'email' => 'emp@logoco.test',
+            'password' => bcrypt('password'),
+            'role' => User::ROLE_EMPLOYEE,
+            'company_profile_id' => $enterprise->id,
+        ]);
+        $employeeUser->forceFill(['email_verified_at' => now()])->save();
+
+        \App\Models\Employee::create([
+            'company_profile_id' => $enterprise->id,
+            'user_id' => $employeeUser->id,
+            'staff_no' => 'EMP-LOGO-1',
+            'first_name' => 'Portal',
+            'last_name' => 'Employee',
+            'job_title' => 'Officer',
+            'hire_date' => '2026-01-01',
+            'email' => 'emp@logoco.test',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($employeeUser->fresh('company.subscription'))
+            ->get(route('portal.index'))
+            ->assertOk()
+            ->assertSee('/brand-logo/logo-co/', false);
+
+        // Themed 2FA challenge renders company theme, logo, and back link to /login/logo-co
+        auth()->logout();
+        $this->withSession([
+            \App\Http\Controllers\TwoFactorChallengeController::SESSION_KEY => [
+                'id' => $entAdmin->id,
+                'remember' => false,
+                'expires' => now()->addMinutes(5)->timestamp,
+            ],
+        ])
+            ->get(route('two-factor.challenge'))
+            ->assertOk()
+            ->assertSee('/brand-logo/logo-co/', false)
+            ->assertSee('#10b981', false)
+            ->assertSee(route('login.branded', 'logo-co'), false);
+
+        // Non-enterprise company logo endpoint returns 404
+        [$growth] = $this->makeCompanyWithPlan('growth');
+        $growth->update(['brand_slug' => 'growth-logo', 'brand_logo_path' => $logoPath]);
+        $this->get(route('brand.logo.public', ['slug' => 'growth-logo', 'variant' => 'light']))->assertNotFound();
+    }
 }

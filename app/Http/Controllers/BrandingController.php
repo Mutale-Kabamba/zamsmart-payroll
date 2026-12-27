@@ -172,6 +172,24 @@ class BrandingController extends Controller
         ]);
     }
 
+    /** Public company logo route so employees, branded login, and 2FA challenge can display it. */
+    public function publicLogo(string $slug, string $variant = 'light'): Response
+    {
+        $company = \App\Models\CompanyProfile::where('brand_slug', strtolower(trim($slug)))->firstOrFail();
+        abort_unless(CompanyBrand::isAllowed($company), 404);
+
+        $path = $variant === 'dark'
+            ? ($company->brand_logo_dark_path ?: $company->brand_logo_path)
+            : ($company->brand_logo_path ?: $company->brand_logo_dark_path);
+
+        abort_unless($path && Storage::disk()->exists($path), 404);
+
+        return response(Storage::disk()->get($path), 200, [
+            'Content-Type' => Storage::disk()->mimeType($path) ?: 'image/png',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
     /** Public branded company login page at /login/{slug}. */
     public function brandedLogin(string $slug): Response|RedirectResponse
     {

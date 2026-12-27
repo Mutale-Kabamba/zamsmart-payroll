@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\CompanyBrand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,8 +19,20 @@ class TwoFactorChallengeController extends Controller
 
     public function show(Request $request): View|RedirectResponse
     {
-        if (! $this->pendingUser($request)) {
+        $user = $this->pendingUser($request);
+        if (! $user) {
             return redirect()->route('login')->withErrors(['email' => 'Please sign in again.']);
+        }
+
+        $company = $user->isSuperAdmin() ? null : $user->company;
+        $brand = CompanyBrand::for($company);
+
+        if ($company && $brand['allowed']) {
+            return view('auth.branded.two-factor', [
+                'company' => $company,
+                'brand' => $brand,
+                'backUrl' => CompanyBrand::loginUrl($company),
+            ]);
         }
 
         return view('auth.two-factor-challenge');
@@ -53,7 +66,10 @@ class TwoFactorChallengeController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
 
-        return redirect()->intended($user->homeRoute());
+        $brandSlug = $user->isSuperAdmin() ? null : CompanyBrand::loginSlug($user->company);
+        $redirect = redirect()->intended($user->homeRoute());
+
+        return $brandSlug ? $redirect->withCookie(AuthController::brandCookie($brandSlug)) : $redirect;
     }
 
     private function pendingUser(Request $request): ?User

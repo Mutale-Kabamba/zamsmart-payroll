@@ -3,14 +3,19 @@
        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
        class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-white text-slate-800 border-r border-slate-200/80 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
 
-    {{-- Clean Brand Mark (no heavy divider bar) --}}
+    {{-- Uploaded Brand Logo or Clean Monogram (no heavy divider bar) --}}
+    @php $__minimalLogo = \App\Support\CompanyBrand::logoUrl($user->company, 'light'); @endphp
     <div class="px-6 pt-7 pb-5 flex items-center justify-between shrink-0">
-        <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-extrabold text-xl text-slate-900 tracking-tight">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl text-xs font-black shrink-0"
-                  style="background: {{ $__layoutBrand['accent'] }}; color: {{ $__pal['on_accent'] }};">
-                {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 2)) }}
-            </span>
-            <span class="truncate">{{ $user->company?->name ?? 'ZamSmart' }}</span>
+        <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-extrabold text-xl text-slate-900 tracking-tight min-w-0">
+            @if($__minimalLogo)
+                <img src="{{ $__minimalLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-8 max-w-[170px] object-contain">
+            @else
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl text-xs font-black shrink-0"
+                      style="background: {{ $__layoutBrand['accent'] }}; color: {{ $__pal['on_accent'] }};">
+                    {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 2)) }}
+                </span>
+                <span class="truncate">{{ $user->company?->name ?? 'ZamSmart' }}</span>
+            @endif
         </a>
         <button type="button" @click="sidebarOpen = false" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Close menu">✕</button>
     </div>

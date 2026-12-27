@@ -273,4 +273,35 @@ class CompanyBrand
 
         return $slug ? route('login.branded', $slug) : route('login');
     }
+
+    /**
+     * Returns the URL for the company's uploaded logo (with automatic fallback to the other variant
+     * if only one logo was uploaded), or null if no logo is set or plan is ineligible.
+     */
+    public static function logoUrl(?CompanyProfile $company, string $variant = 'light'): ?string
+    {
+        if (! self::isAllowed($company)) {
+            return null;
+        }
+
+        $primaryPath = $variant === 'dark' ? $company?->brand_logo_dark_path : $company?->brand_logo_path;
+        $fallbackPath = $variant === 'dark' ? $company?->brand_logo_path : $company?->brand_logo_dark_path;
+        $chosenVariant = $primaryPath ? $variant : ($fallbackPath ? ($variant === 'dark' ? 'light' : 'dark') : null);
+
+        if (! $chosenVariant) {
+            return null;
+        }
+
+        $slug = self::loginSlug($company);
+        $v = $company?->updated_at?->timestamp ?? 1;
+
+        if ($slug) {
+            return route('brand.logo.public', ['slug' => $slug, 'variant' => $chosenVariant]).'?v='.$v;
+        }
+
+        // If no slug is set yet, fall back to authenticated route for staff viewing their own branding
+        return auth()->check() && auth()->user()->can('manage-settings')
+            ? route('settings.branding.logo', $chosenVariant).'?v='.$v
+            : null;
+    }
 }

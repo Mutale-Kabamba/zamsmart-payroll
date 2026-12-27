@@ -3,14 +3,19 @@
        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
        class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-white text-slate-800 border-r border-slate-200 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
 
-    {{-- Crisp Top Brand Header with Geometric Monogram --}}
+    {{-- Uploaded Brand Logo or Crisp Geometric Monogram --}}
+    @php $__hubLogo = \App\Support\CompanyBrand::logoUrl($user->company, 'light'); @endphp
     <div class="px-5 h-16 flex items-center justify-between border-b border-slate-200 shrink-0">
         <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-extrabold text-lg text-slate-900 tracking-tight min-w-0">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 text-xs font-black shrink-0"
-                  style="border-color: {{ $__layoutBrand['accent'] }}; color: {{ $__layoutBrand['primary'] }}; background: {{ $__pal['accent_soft'] }};">
-                {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 1)) }}
-            </span>
-            <span class="truncate">{{ $user->company?->name ?? 'ZamSmart' }}</span>
+            @if($__hubLogo)
+                <img src="{{ $__hubLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-8 max-w-[170px] object-contain">
+            @else
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 text-xs font-black shrink-0"
+                      style="border-color: {{ $__layoutBrand['accent'] }}; color: {{ $__layoutBrand['primary'] }}; background: {{ $__pal['accent_soft'] }};">
+                    {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 1)) }}
+                </span>
+                <span class="truncate">{{ $user->company?->name ?? 'ZamSmart' }}</span>
+            @endif
         </a>
         <button type="button" @click="sidebarOpen = false" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Close menu">✕</button>
     </div>

@@ -32,10 +32,15 @@
                 <circle cx="430" cy="420" r="7" fill="currentColor" opacity="0.5"/>
             </svg>
 
+            @php $curvedLoginLogo = \App\Support\CompanyBrand::logoUrl($company, 'dark'); @endphp
             <div class="relative z-10 flex items-center gap-3">
-                <span class="h-9 w-9 rounded-full inline-flex items-center justify-center font-bold text-sm border border-white/40"
-                      style="background: {{ $brand['accent'] }}; color: {{ $pal['on_accent'] }};">{{ strtoupper(substr($company->name, 0, 1)) }}</span>
-                <span class="text-sm font-bold uppercase tracking-widest">{{ $company->name }}</span>
+                @if($curvedLoginLogo)
+                    <img src="{{ $curvedLoginLogo }}" alt="{{ $company->name }}" class="h-9 max-w-[180px] object-contain">
+                @else
+                    <span class="h-9 w-9 rounded-full inline-flex items-center justify-center font-bold text-sm border border-white/40"
+                          style="background: {{ $brand['accent'] }}; color: {{ $pal['on_accent'] }};">{{ strtoupper(substr($company->name, 0, 1)) }}</span>
+                    <span class="text-sm font-bold uppercase tracking-widest">{{ $company->name }}</span>
+                @endif
             </div>
 
             <div class="relative z-10 my-auto text-center px-2 space-y-4">

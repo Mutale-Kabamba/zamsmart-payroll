@@ -297,10 +297,15 @@
 
     <div class="min-h-screen flex flex-col md:flex-row {{ $user->isEmployerStaff() ? '' : 'pb-16 md:pb-0' }}">
         {{-- Mobile Top Bar (opens left sidebar drawer) --}}
+        @php $__mobileLogo = \App\Support\CompanyBrand::logoUrl($user->company, $__layoutBrand['palette']['sidebar_is_light'] ? 'light' : 'dark'); @endphp
         <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center">
             <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
-                <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
-                <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
+                @if($__mobileLogo)
+                    <img src="{{ $__mobileLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-8 max-w-[160px] object-contain">
+                @else
+                    <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
+                    <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
+                @endif
             </a>
             <button type="button" @click="sidebarOpen = true"
                 class="absolute left-4 inline-flex items-center justify-center p-2 rounded-lg border border-white/25 text-white hover:bg-white/10"
@@ -337,10 +342,15 @@
                class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-navy-900 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
 
             {{-- Brand Header --}}
+            @php $__defaultLogo = \App\Support\CompanyBrand::logoUrl($user->company, $__layoutBrand['palette']['sidebar_is_light'] ? 'light' : 'dark'); @endphp
             <div class="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
-                <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
-                    <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
-                    <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
+                <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight min-w-0">
+                    @if($__defaultLogo)
+                        <img src="{{ $__defaultLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-8 max-w-[170px] object-contain">
+                    @else
+                        <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
+                        <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
+                    @endif
                 </a>
                 <button type="button" @click="sidebarOpen = false" class="md:hidden p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10" aria-label="Close menu">✕</button>
             </div>
