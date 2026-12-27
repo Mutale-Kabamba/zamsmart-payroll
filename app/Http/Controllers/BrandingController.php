@@ -173,21 +173,25 @@ class BrandingController extends Controller
     }
 
     /** Public branded company login page at /login/{slug}. */
-    public function brandedLogin(string $slug): View
+    public function brandedLogin(string $slug): Response|RedirectResponse
     {
-        $company = \App\Models\CompanyProfile::where('brand_slug', $slug)->firstOrFail();
+        $company = \App\Models\CompanyProfile::where('brand_slug', strtolower(trim($slug)))->firstOrFail();
         $brand = CompanyBrand::for($company);
         abort_unless($brand['allowed'], 404);
+
+        if (\Illuminate\Support\Facades\Auth::check()) {
+            return redirect(\Illuminate\Support\Facades\Auth::user()->homeRoute());
+        }
 
         $theme = in_array($brand['portal_theme'], ['curved', 'hub', 'minimal'], true)
             ? $brand['portal_theme']
             : 'curved';
 
-        return view("auth.branded.{$theme}", [
+        return response(view("auth.branded.{$theme}", [
             'company' => $company,
             'brand' => $brand,
             'isPreview' => false,
-        ]);
+        ]))->withCookie(AuthController::brandCookie($company->brand_slug));
     }
 
     /** Live login page preview inside Settings -> Branding. */

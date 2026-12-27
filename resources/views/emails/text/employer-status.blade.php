@@ -16,7 +16,7 @@ Check status: {{ route('account.status') }}
 @case('approved')
 {{ $employer->name }} has been verified. Your account is ready.
 
-Sign in: {{ route('login') }}
+Sign in: {{ \App\Support\CompanyBrand::loginUrl($employer) }}
 @break
 @case('rejected')
 We were unable to verify {{ $employer->name }} with the information provided.
@@ -35,7 +35,7 @@ To resolve this, reply to this email.
 @case('reactivated')
 Access for {{ $employer->name }} has been restored.
 
-Sign in: {{ route('login') }}
+Sign in: {{ \App\Support\CompanyBrand::loginUrl($employer) }}
 @break
 @endswitch
 

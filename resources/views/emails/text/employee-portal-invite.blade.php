@@ -13,7 +13,7 @@ First, confirm your email address (link expires in {{ $expiry }}):
 
 If the link has expired, sign in with the details above and request a new one.
 @else
-Sign in: {{ route('login') }}
+Sign in: {{ \App\Support\CompanyBrand::loginUrl($employer) }}
 @endif
 
 You'll be asked to choose your own password the first time you sign in. Keep this email private, and delete it once you've changed your password.

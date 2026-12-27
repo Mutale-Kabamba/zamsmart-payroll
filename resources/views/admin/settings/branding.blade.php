@@ -140,9 +140,20 @@
                     <h2 class="text-base font-bold text-slate-900">Full Portal &amp; Login Page UI Theme</h2>
                     <p class="text-xs text-slate-500">Pick how both your workspace (Admin + Employee Portal) and your dedicated branded login page look.</p>
                 </div>
-                <div class="flex items-center gap-2 text-xs">
-                    <span class="text-slate-500 font-semibold">Branded Login URL:</span>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="text-slate-500 font-semibold">Live Login URL:</span>
                     <code class="px-2 py-1 rounded bg-slate-100 border border-slate-200 text-navy-900" x-text="'/login/' + (brandSlug || 'your-company')"></code>
+                    @if($company->brand_slug && $brand['allowed'])
+                        <a href="{{ route('login.branded', $company->brand_slug) }}" target="_blank"
+                           class="px-2.5 py-1 rounded border border-navy-900 text-navy-900 font-semibold hover:bg-navy-900 hover:text-white transition">
+                            Open Live Login ↗
+                        </a>
+                        <button type="button"
+                                @click="navigator.clipboard.writeText('{{ route('login.branded', $company->brand_slug) }}'); $el.textContent = 'Copied!'; setTimeout(() => $el.textContent = 'Copy URL', 1500)"
+                                class="px-2.5 py-1 rounded border border-slate-300 text-slate-700 font-semibold hover:bg-slate-100 transition">
+                            Copy URL
+                        </button>
+                    @endif
                 </div>
             </div>
 

@@ -23,7 +23,7 @@
         @include('emails.partials.button', ['url' => $verifyUrl, 'label' => 'Confirm my email'])
         <p style="margin:20px 0 0 0; font-size:14px; color:#64748b;">The confirmation link expires in {{ $expiry }}. If it has expired, just sign in with the details above and request a new link.</p>
     @else
-        @include('emails.partials.button', ['url' => route('login'), 'label' => 'Sign in'])
+        @include('emails.partials.button', ['url' => \App\Support\CompanyBrand::loginUrl($employer), 'label' => 'Sign in'])
     @endif
 
     <p style="margin:16px 0 0 0; font-size:14px; color:#64748b;">You'll be asked to choose your own password the first time you sign in. Keep this email private, and delete it once you've changed your password.</p>

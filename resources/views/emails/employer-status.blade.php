@@ -30,7 +30,7 @@
 
         @case('approved')
             <p style="margin:0 0 24px 0;"><strong style="color:#05214f;">{{ $employer->name }}</strong> has been verified. Your account is ready: add your employees, review your pay components and run your first payroll.</p>
-            @include('emails.partials.button', ['url' => route('login'), 'label' => 'Sign in to get started'])
+            @include('emails.partials.button', ['url' => \App\Support\CompanyBrand::loginUrl($employer), 'label' => 'Sign in to get started'])
             @break
 
         @case('rejected')
@@ -48,7 +48,7 @@
 
         @case('reactivated')
             <p style="margin:0 0 24px 0;">Access for <strong style="color:#05214f;">{{ $employer->name }}</strong> has been restored. Everything is just as you left it.</p>
-            @include('emails.partials.button', ['url' => route('login'), 'label' => 'Sign in'])
+            @include('emails.partials.button', ['url' => \App\Support\CompanyBrand::loginUrl($employer), 'label' => 'Sign in'])
             @break
     @endswitch
 @endsection

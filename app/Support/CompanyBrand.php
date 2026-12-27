@@ -19,6 +19,8 @@ class CompanyBrand
 
     public const DEFAULT_EMAIL_TEMPLATE = 'classic_navy';
 
+    public const BRAND_COOKIE = 'zs_brand_slug';
+
     public const ZAMSMART_SLOGAN = 'Payroll made easy, compliant & smart.';
 
     /** @var array<string, array{name: string, desc: string}> */
@@ -250,5 +252,25 @@ class CompanyBrand
         $hex = trim((string) $hex);
 
         return preg_match('/^#[0-9a-fA-F]{6}$/', $hex) ? strtolower($hex) : $fallback;
+    }
+
+    /** Returns the company's custom login slug when eligible for Custom Branding, else null. */
+    public static function loginSlug(?CompanyProfile $company): ?string
+    {
+        if (! self::isAllowed($company)) {
+            return null;
+        }
+
+        $slug = strtolower(trim((string) ($company?->brand_slug ?? '')));
+
+        return $slug !== '' && preg_match('/^[a-z0-9-]+$/', $slug) ? $slug : null;
+    }
+
+    /** Returns the company's branded login URL when eligible, else the standard ZamSmart login URL. */
+    public static function loginUrl(?CompanyProfile $company): string
+    {
+        $slug = self::loginSlug($company);
+
+        return $slug ? route('login.branded', $slug) : route('login');
     }
 }

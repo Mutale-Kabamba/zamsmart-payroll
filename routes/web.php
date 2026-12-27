@@ -92,6 +92,7 @@ Route::get('/dpa', [MarketingController::class, 'dpa'])->name('legal.dpa');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::get('/login/{slug}', [\App\Http\Controllers\BrandingController::class, 'brandedLogin'])->name('login.branded');
+Route::post('/login/{slug}', [AuthController::class, 'login'])->name('login.branded.post');
 
 // Forgot / Reset password flow
 Route::get('/forgot-password', [\App\Http\Controllers\PasswordResetController::class, 'showLinkRequestForm'])->name('password.request');

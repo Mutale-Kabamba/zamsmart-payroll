@@ -189,7 +189,8 @@ class CustomBrandingTest extends TestCase
                 ->assertSee('Hello Acme Team', false);
         }
 
-        // Public branded login page works for Enterprise slug
+        // Public branded login page works for Enterprise slug (when signed out)
+        auth()->logout();
         $this->get(route('login.branded', 'acme-zambia'))
             ->assertOk()
             ->assertSee('Hello Acme Team', false)
@@ -206,5 +207,66 @@ class CustomBrandingTest extends TestCase
         [$growth] = $this->makeCompanyWithPlan('growth');
         $growth->update(['brand_slug' => 'growth-co', 'brand_portal_theme' => 'hub']);
         $this->get(route('login.branded', 'growth-co'))->assertNotFound();
+    }
+
+    public function test_branded_login_authentication_tenant_isolation_and_auto_routing(): void
+    {
+        [$enterprise, $entAdmin] = $this->makeCompanyWithPlan('enterprise');
+        $enterprise->update(['brand_slug' => 'acme-login', 'brand_portal_theme' => 'hub']);
+
+        [$otherCompany, $otherAdmin] = $this->makeCompanyWithPlan('growth');
+
+        // Form posts to login.branded.post and sets remembered company cookie
+        $this->get(route('login.branded', 'acme-login'))
+            ->assertOk()
+            ->assertSee(route('login.branded.post', 'acme-login'), false)
+            ->assertCookie(CompanyBrand::BRAND_COOKIE, 'acme-login');
+
+        // Member of ANOTHER company is blocked from signing in at /login/acme-login
+        $this->from(route('login.branded', 'acme-login'))
+            ->post(route('login.branded.post', 'acme-login'), [
+                'email' => $otherAdmin->email,
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('login.branded', 'acme-login'))
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Member of the matching company signs in cleanly and gets the cookie
+        $this->post(route('login.branded.post', 'acme-login'), [
+            'email' => $entAdmin->email,
+            'password' => 'password',
+        ])
+            ->assertRedirect()
+            ->assertCookie(CompanyBrand::BRAND_COOKIE, 'acme-login');
+        $this->assertAuthenticatedAs($entAdmin);
+
+        // Already-authenticated user visiting /login/acme-login is redirected home
+        $this->get(route('login.branded', 'acme-login'))->assertRedirect();
+
+        // Logout sends Enterprise user straight back to /login/acme-login
+        $this->post(route('logout'))
+            ->assertRedirect(route('login.branded', 'acme-login'))
+            ->assertCookie(CompanyBrand::BRAND_COOKIE, 'acme-login');
+        $this->assertGuest();
+
+        // /login with cookie auto-routes to /login/acme-login
+        $this->withCookie(CompanyBrand::BRAND_COOKIE, 'acme-login')
+            ->get(route('login'))
+            ->assertRedirect(route('login.branded', 'acme-login'));
+
+        // /login?company=acme-login redirects to /login/acme-login
+        $this->get(route('login', ['company' => 'acme-login']))
+            ->assertRedirect(route('login.branded', 'acme-login'));
+
+        // /login?standard=1 clears cookie and shows standard login
+        $this->withCookie(CompanyBrand::BRAND_COOKIE, 'acme-login')
+            ->get(route('login', ['standard' => 1]))
+            ->assertOk()
+            ->assertCookieExpired(CompanyBrand::BRAND_COOKIE);
+
+        // Branded login URL helper resolves correctly per plan
+        $this->assertEquals(route('login.branded', 'acme-login'), CompanyBrand::loginUrl($enterprise->fresh('subscription')));
+        $this->assertEquals(route('login'), CompanyBrand::loginUrl($otherCompany->fresh('subscription')));
     }
 }

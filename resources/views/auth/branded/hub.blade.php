@@ -27,11 +27,17 @@
                     <h2 class="text-4xl font-extrabold leading-tight mt-1" style="color: {{ $brand['primary'] }};">{{ $greeting }}</h2>
                 </div>
 
+                @if($isPreview)
+                    <div class="bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs text-amber-800">
+                        Preview mode — sign-in is disabled here. Use your live <strong>/login/{{ $company->brand_slug ?: 'your-company' }}</strong> URL to sign in.
+                    </div>
+                @endif
+
                 @if($errors->any())
                     <div class="border-l-4 border-rose-500 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">{{ $errors->first() }}</div>
                 @endif
 
-                <form method="POST" action="{{ $isPreview ? '#' : route('login.post') }}" @if($isPreview) onsubmit="return false;" @endif class="space-y-4">
+                <form method="POST" action="{{ $isPreview ? '#' : route('login.branded.post', $company->brand_slug) }}" @if($isPreview) onsubmit="return false;" @endif class="space-y-4">
                     @csrf
                     <div class="border border-slate-200 divide-y divide-slate-200" style="border-left: 4px solid {{ $brand['accent'] }};">
                         <div class="px-3.5 py-2.5">
@@ -66,9 +72,13 @@
                 </form>
             </div>
 
-            <div class="text-[11px] text-slate-400 flex items-center justify-between">
+            <div class="text-[11px] text-slate-400 flex items-center justify-between gap-2">
                 <span>{{ $brand['support_email'] ? 'Help: '.$brand['support_email'] : 'Employee & Payroll Hub' }}</span>
-                <span>ZamSmart</span>
+                @if(!$isPreview)
+                    <a href="{{ route('login', ['standard' => 1]) }}" class="font-semibold text-slate-500 hover:underline">Standard login</a>
+                @else
+                    <span>ZamSmart</span>
+                @endif
             </div>
         </main>
 
