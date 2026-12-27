@@ -19,7 +19,7 @@
 
         <div x-show="clearOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" aria-modal="true" role="dialog">
             <div @click="clearOpen = false" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"></div>
-            <div class="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 text-left">
+            <div class="relative z-10 w-full max-w-md rounded-2xl bg-white p-6  border border-slate-200 text-left">
                 <h2 class="text-lg font-bold text-slate-900">Clear All Employees?</h2>
                 <p class="text-xs text-slate-600 mt-1 leading-relaxed">
                     This permanently deletes all employees who have <strong>no approved/paid payroll history</strong>. Anyone who already appears in a locked payroll run will be safely <strong>archived</strong> instead to keep statutory records intact.

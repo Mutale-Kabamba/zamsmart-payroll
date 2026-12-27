@@ -51,37 +51,22 @@
         .tabular-nums { font-variant-numeric: tabular-nums; }
         [x-cloak] { display: none !important; }
         @media (prefers-reduced-motion: no-preference) {
-            a, button {
-                transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                            background-color 180ms ease,
-                            border-color 180ms ease,
-                            color 180ms ease,
-                            box-shadow 200ms ease,
-                            opacity 180ms ease;
-            }
-            main button:not(:disabled):hover,
-            main a[class*="px-"][class*="py-"]:hover {
-                transform: translateY(-1px);
-                box-shadow: 0 6px 14px -4px rgba(5, 33, 79, 0.22);
+            a, button, input, select, textarea {
+                transition: background-color 150ms ease,
+                            border-color 150ms ease,
+                            color 150ms ease,
+                            opacity 150ms ease;
             }
             main button:not(:disabled):active,
             main a[class*="px-"][class*="py-"]:active {
-                transform: translateY(0) scale(0.98);
-            }
-            main .grid > .rounded-xl,
-            main .grid > a.rounded-xl {
-                transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                            box-shadow 220ms ease,
-                            border-color 200ms ease;
+                opacity: 0.9;
             }
             main .grid > .rounded-xl:hover,
             main .grid > a.rounded-xl:hover {
-                transform: translateY(-3px);
-                box-shadow: 0 12px 24px -8px rgba(5, 33, 79, 0.14);
-                border-color: #7cc0ff;
+                border-color: #94a3b8;
             }
             main tbody tr {
-                transition: background-color 150ms ease;
+                transition: background-color 120ms ease;
             }
         }
         @media (max-width: 767px) {
@@ -132,6 +117,21 @@
 
         $staffGroups = $user->isEmployerStaff() ? [
             [
+                'key' => 'payroll',
+                'label' => 'Payroll & Operations',
+                'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
+                'patterns' => ['payroll.*', 'leave.*', 'attendance.*', 'loans.*', 'contractors.*', 'compliance.*'],
+                'items' => [
+                    ['route' => 'payroll.index', 'pattern' => ['payroll.index', 'payroll.show', 'payroll.wage-bill*'], 'label' => 'Payroll Runs'],
+                    ['route' => 'leave.index', 'pattern' => 'leave.*', 'label' => 'Leave'],
+                    ...($user->can('use-attendance') ? [['route' => 'attendance.index', 'pattern' => 'attendance.*', 'label' => 'Attendance']] : []),
+                    ['route' => 'loans.index', 'pattern' => 'loans.*', 'label' => 'Loans & Advances', 'badge' => $loanPendingCount],
+                    ['route' => 'payroll.adjustments.index', 'pattern' => 'payroll.adjustments.*', 'label' => 'Pay Adjustments'],
+                    ['route' => 'contractors.index', 'pattern' => 'contractors.*', 'label' => 'Contractors'],
+                    ['route' => 'compliance.index', 'pattern' => 'compliance.*', 'label' => 'Statutory Returns'],
+                ],
+            ],
+            [
                 'key' => 'people',
                 'label' => 'People',
                 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
@@ -140,23 +140,8 @@
                     ['route' => 'employees.index', 'pattern' => ['employees.index', 'employees.create', 'employees.edit', 'employees.documents*'], 'label' => 'Employees'],
                     ['route' => 'employees.import.create', 'pattern' => 'employees.import.*', 'label' => 'Bulk Import'],
                     ['route' => 'documents.index', 'pattern' => 'documents.*', 'label' => 'Documents'],
-                    ['route' => 'bank-changes.index', 'pattern' => 'bank-changes.*', 'label' => 'Bank Detail Changes', 'badge' => $bankPendingCount],
+                    ['route' => 'bank-changes.index', 'pattern' => 'bank-changes.*', 'label' => 'Bank Changes', 'badge' => $bankPendingCount],
                     ['route' => 'settings.onboarding.index', 'pattern' => 'settings.onboarding.*', 'label' => 'Data & Templates'],
-                ],
-            ],
-            [
-                'key' => 'payroll',
-                'label' => 'Payroll & Time',
-                'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
-                'patterns' => ['payroll.*', 'leave.*', 'loans.*', 'attendance.*', 'contractors.*', 'compliance.*'],
-                'items' => [
-                    ['route' => 'payroll.index', 'pattern' => ['payroll.index', 'payroll.show', 'payroll.wage-bill*'], 'label' => 'Payroll Runs'],
-                    ['route' => 'payroll.adjustments.index', 'pattern' => 'payroll.adjustments.*', 'label' => 'Pay Adjustments Wizard'],
-                    ['route' => 'leave.index', 'pattern' => 'leave.*', 'label' => 'Leave'],
-                    ['route' => 'loans.index', 'pattern' => 'loans.*', 'label' => 'Loans & Advances', 'badge' => $loanPendingCount],
-                    ...($user->can('use-attendance') ? [['route' => 'attendance.index', 'pattern' => 'attendance.*', 'label' => 'Attendance']] : []),
-                    ['route' => 'contractors.index', 'pattern' => 'contractors.*', 'label' => 'Contractors'],
-                    ['route' => 'compliance.index', 'pattern' => 'compliance.*', 'label' => 'Statutory Returns'],
                 ],
             ],
             [
@@ -166,14 +151,14 @@
                 'patterns' => ['settings.index', 'settings.company', 'settings.statutory', 'settings.components.*', 'settings.benefits.*', 'settings.document-requirements.*', 'settings.leave-types.*', 'settings.working-hours.*', 'settings.approvals.*', 'settings.team.*', 'settings.branding.*', 'settings.billing.*'],
                 'items' => [
                     ['route' => 'settings.company', 'pattern' => ['settings.index', 'settings.company'], 'label' => 'Company Profile'],
-                    ['route' => 'settings.statutory', 'pattern' => 'settings.statutory', 'label' => 'Statutory Rules & Wages'],
+                    ...($user->can('manage-team') ? [['route' => 'settings.team.index', 'pattern' => 'settings.team.*', 'label' => 'Team & Access']] : []),
+                    ['route' => 'settings.statutory', 'pattern' => 'settings.statutory', 'label' => 'Statutory & Wages'],
                     ['route' => 'settings.components.index', 'pattern' => 'settings.components.*', 'label' => 'Pay Components'],
                     ...($user->can('manage-settings') ? [['route' => 'settings.benefits.index', 'pattern' => 'settings.benefits.*', 'label' => 'Health & Pension']] : []),
-                    ['route' => 'settings.document-requirements.index', 'pattern' => 'settings.document-requirements.*', 'label' => 'Document Requirements'],
+                    ['route' => 'settings.working-hours.index', 'pattern' => 'settings.working-hours.*', 'label' => 'Working Hours'],
                     ['route' => 'settings.leave-types.index', 'pattern' => 'settings.leave-types.*', 'label' => 'Leave Types'],
-                    ['route' => 'settings.working-hours.index', 'pattern' => 'settings.working-hours.*', 'label' => 'Working Hours & Shifts'],
+                    ['route' => 'settings.document-requirements.index', 'pattern' => 'settings.document-requirements.*', 'label' => 'Document Setup'],
                     ['route' => 'settings.approvals.index', 'pattern' => 'settings.approvals.*', 'label' => 'Approval Chains'],
-                    ...($user->can('manage-team') ? [['route' => 'settings.team.index', 'pattern' => 'settings.team.*', 'label' => 'Team & Access']] : []),
                     ...($user->can('manage-settings') ? [['route' => 'settings.branding.index', 'pattern' => 'settings.branding.*', 'label' => 'Branding']] : []),
                     ...($user->can('manage-settings') ? [['route' => 'settings.billing.index', 'pattern' => 'settings.billing.*', 'label' => 'Plan & Billing']] : []),
                 ],
@@ -193,7 +178,7 @@
 
     <div class="min-h-screen flex flex-col md:flex-row {{ $user->isEmployerStaff() ? '' : 'pb-16 md:pb-0' }}">
         {{-- Mobile Top Bar (opens left sidebar drawer) --}}
-        <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center shadow-md shadow-navy-950/20">
+        <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center">
             <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
                 <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
                 <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
@@ -221,9 +206,9 @@
              @click="sidebarOpen = false"
              class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] md:hidden"></div>
 
-        {{-- Fixed Left Sidebar Navigation --}}
+        {{-- Fixed Left Sidebar Navigation (flat solid color, zero shadows) --}}
         <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
-               class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-gradient-to-b from-navy-950 via-navy-900 to-navy-950 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
+               class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-navy-900 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
 
             {{-- Brand Header --}}
             <div class="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
@@ -246,7 +231,7 @@
                         </span>
                         <svg class="w-4 h-4 text-white/50 shrink-0 transition" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                     </button>
-                    <div x-show="open" x-cloak x-transition class="absolute left-3 right-3 top-full z-20 mt-1 rounded-xl bg-white text-slate-800 shadow-xl ring-1 ring-slate-200 py-1.5 max-h-80 overflow-y-auto">
+                    <div x-show="open" x-cloak x-transition class="absolute left-3 right-3 top-full z-20 mt-1 rounded-lg bg-white text-slate-800 border border-slate-200 py-1.5 max-h-80 overflow-y-auto">
                         @foreach($workspaces as $ws)
                             @if($ws->company_profile_id === $user->company_profile_id)
                                 <div class="px-3 py-2 flex items-center gap-2 text-sm font-semibold text-navy" aria-current="true">
@@ -276,10 +261,10 @@
             @endif
 
             @if($user->isEmployerStaff())
-                <div class="px-3 pt-4">
+                <div class="px-3 pt-3">
                     <button type="button" x-data @click="$dispatch('open-palette')"
-                            class="w-full flex items-center gap-2 rounded-lg bg-white/10 hover:bg-white/15 px-3 py-2 text-sm text-white/70">
-                        <svg class="w-4 h-4 text-white/50" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                            class="w-full flex items-center gap-2 rounded-lg border border-white/15 bg-transparent hover:bg-white/10 px-3 py-1.5 text-xs text-white/70">
+                        <svg class="w-3.5 h-3.5 text-white/50" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
                         <span class="flex-1 text-left">Search…</span>
                         <kbd class="hidden md:inline rounded border border-white/20 px-1.5 text-[10px] font-semibold text-white/50">Ctrl K</kbd>
                     </button>
@@ -304,28 +289,31 @@
                         </a>
                     @endforeach
 
-                    <div class="pt-3 space-y-1">
+                    @php
+                        $activeGroupKey = collect($staffGroups)->first(fn ($g) => request()->routeIs(...$g['patterns']))['key'] ?? null;
+                    @endphp
+                    <div class="pt-3 space-y-1" x-data="{ openGroup: @js($activeGroupKey) }">
                         @foreach($staffGroups as $group)
                             @php
-                                $groupActive = request()->routeIs(...$group['patterns']);
+                                $groupActive = $activeGroupKey === $group['key'];
                                 $groupBadge = collect($group['items'])->sum(fn ($i) => (int) ($i['badge'] ?? 0));
                             @endphp
-                            <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} }" class="space-y-0.5">
-                                <button type="button" @click="open = !open"
-                                        :aria-expanded="open"
+                            <div class="space-y-0.5">
+                                <button type="button" @click="openGroup = openGroup === '{{ $group['key'] }}' ? null : '{{ $group['key'] }}'"
+                                        :aria-expanded="openGroup === '{{ $group['key'] }}'"
                                         class="w-full flex items-center gap-3 px-3 py-2 rounded-lg transition text-left {{ $groupActive ? 'bg-white/10 text-white font-semibold' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                                     <svg class="w-4 h-4 shrink-0 {{ $groupActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $group['icon'] }}"/>
                                     </svg>
                                     <span class="flex-1 truncate">{{ $group['label'] }}</span>
                                     @if($groupBadge > 0)
-                                        <span x-show="!open" class="shrink-0 min-w-5 px-1.5 py-0.5 rounded-full bg-accent text-navy-950 text-[10px] font-bold text-center">{{ $groupBadge }}</span>
+                                        <span x-show="openGroup !== '{{ $group['key'] }}'" class="shrink-0 min-w-5 px-1.5 py-0.5 rounded-full bg-accent text-navy-950 text-[10px] font-bold text-center">{{ $groupBadge }}</span>
                                     @endif
-                                    <svg class="w-3.5 h-3.5 text-white/45 transition-transform duration-150 shrink-0" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <svg class="w-3.5 h-3.5 text-white/45 transition-transform duration-150 shrink-0" :class="openGroup === '{{ $group['key'] }}' && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                                     </svg>
                                 </button>
-                                <div x-show="open" x-cloak x-transition.opacity.duration.150ms class="ml-5 pl-3 border-l border-white/15 space-y-0.5 py-0.5">
+                                <div x-show="openGroup === '{{ $group['key'] }}'" x-cloak x-transition.opacity.duration.150ms class="ml-5 pl-3 border-l border-white/15 space-y-0.5 py-0.5">
                                     @foreach($group['items'] as $sub)
                                         @php
                                             $subPattern = is_array($sub['pattern']) ? $sub['pattern'] : [$sub['pattern']];

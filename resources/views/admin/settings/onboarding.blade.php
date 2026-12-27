@@ -52,7 +52,7 @@
     ] as $t)
         <a href="{{ route('settings.onboarding.index', ['tab' => $t['key']]) }}"
            role="tab" aria-selected="{{ $tab === $t['key'] ? 'true' : 'false' }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 {{ $tab === $t['key'] ? 'bg-navy-900 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-accent hover:text-navy-900' }}">
+           class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 {{ $tab === $t['key'] ? 'bg-navy-900 text-white ' : 'bg-white border border-slate-200 text-slate-600 hover:border-accent hover:text-navy-900' }}">
             <span>{{ $t['label'] }}</span>
             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {{ $tab === $t['key'] ? 'bg-white/15 text-accent-light' : 'bg-slate-100 text-slate-500' }}">{{ $t['meta'] }}</span>
         </a>

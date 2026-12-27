@@ -30,8 +30,8 @@
         .clip-shard-b { clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%); }
         .card { background: #fff; border: 1px solid rgb(226 232 240); border-radius: .75rem; }
         .field { width: 100%; border: 1px solid rgb(203 213 225); border-radius: .5rem; padding: .6rem .85rem; background: #fff; transition: border-color .15s, box-shadow .15s; }
-        .field:focus { outline: none; border-color: #4aa8ff; box-shadow: 0 0 0 4px rgb(74 168 255 / .15); }
-        .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: .5rem; padding: .6rem 1.1rem; font-weight: 600; font-size: .875rem; transition: all .15s; }
+        .field:focus { outline: none; border-color: #4aa8ff; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: .5rem; padding: .6rem 1.1rem; font-weight: 600; font-size: .875rem; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
         .btn-primary { background: #05214f; color: #fff; } .btn-primary:hover { background: #0a3d8f; }
         .btn-accent { background: #4aa8ff; color: #fff; } .btn-accent:hover { background: #7cc0ff; }
         .btn-ghost { border: 1px solid rgb(203 213 225); color: rgb(51 65 85); background: #fff; } .btn-ghost:hover { border-color: #4aa8ff; color: #05214f; }
@@ -43,7 +43,7 @@
 
     <div class="min-h-screen flex flex-col md:flex-row">
         {{-- Mobile Top Bar --}}
-        <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center shadow-md shadow-navy-950/20">
+        <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center">
             <a href="{{ route('platform.dashboard') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
                 <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
                 <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
@@ -67,9 +67,9 @@
         {{-- Mobile Backdrop --}}
         <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false" class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] md:hidden"></div>
 
-        {{-- Super Admin Fixed Left Sidebar --}}
+        {{-- Super Admin Fixed Left Sidebar (flat solid color, zero shadows) --}}
         <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
-               class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-gradient-to-b from-navy-950 via-navy-900 to-navy-950 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
+               class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-navy-900 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
 
             <div class="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
                 <a href="{{ route('platform.dashboard') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
@@ -103,15 +103,18 @@
                 ];
                 $topItems = [
                     ['Overview', 'platform.dashboard', 'platform.dashboard', 'overview'],
+                    ['Employers', 'platform.employers.index', 'platform.employers.*', 'employers', $badges['employers']],
+                    ['Enquiries', 'platform.inquiries.index', 'platform.inquiries.*', 'inquiries', $badges['inquiries']],
                 ];
                 $groups = [
                     [
-                        'label' => 'Platform',
-                        'icon' => 'employers',
-                        'patterns' => ['platform.employers.*', 'platform.billing.*', 'platform.email.*', 'platform.email-senders.*', 'platform.erp.*', 'platform.activity'],
+                        'key' => 'platform',
+                        'label' => 'Platform & System',
+                        'icon' => 'rules',
+                        'patterns' => ['platform.billing.*', 'platform.statutory-rules.*', 'platform.email.*', 'platform.email-senders.*', 'platform.erp.*', 'platform.activity'],
                         'items' => [
-                            ['Employers', 'platform.employers.index', 'platform.employers.*', $badges['employers']],
                             ['Billing & Invoices', 'platform.billing.index', 'platform.billing.*', 0],
+                            ['Statutory Rules', 'platform.statutory-rules.index', 'platform.statutory-rules.*', 0],
                             ['Email & Delivery', 'platform.email.index', 'platform.email.*', 0],
                             ['Employer Email Senders', 'platform.email-senders.index', 'platform.email-senders.*', 0],
                             ['ERP Connectors', 'platform.erp.index', 'platform.erp.*', 0],
@@ -119,23 +122,15 @@
                         ],
                     ],
                     [
-                        'label' => 'Statutory & Compliance',
-                        'icon' => 'rules',
-                        'patterns' => ['platform.statutory-rules.*'],
-                        'items' => [
-                            ['Statutory Rules', 'platform.statutory-rules.index', 'platform.statutory-rules.*', 0],
-                        ],
-                    ],
-                    [
+                        'key' => 'content',
                         'label' => 'Website & Content',
                         'icon' => 'pages',
-                        'patterns' => ['platform.pages.*', 'platform.publications.*', 'platform.faqs.*', 'platform.legal.*', 'platform.inquiries.*', 'platform.settings.*'],
+                        'patterns' => ['platform.pages.*', 'platform.publications.*', 'platform.faqs.*', 'platform.legal.*', 'platform.settings.*'],
                         'items' => [
                             ['Public Pages', 'platform.pages.index', 'platform.pages.*', 0],
                             ['Publications', 'platform.publications.index', 'platform.publications.*', 0],
                             ['FAQs', 'platform.faqs.index', 'platform.faqs.*', 0],
                             ['Legal Docs', 'platform.legal.index', 'platform.legal.*', 0],
-                            ['Enquiries', 'platform.inquiries.index', 'platform.inquiries.*', $badges['inquiries']],
                             ['Site Settings', 'platform.settings.edit', 'platform.settings.*', 0],
                         ],
                     ],
@@ -143,38 +138,40 @@
             @endphp
             <nav class="flex-1 overflow-y-auto px-3 py-4 text-sm space-y-1">
                 <div class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">Console</div>
-                @foreach($topItems as [$label, $route, $pattern, $ico])
-                    @php $active = request()->routeIs($pattern); @endphp
+                @foreach($topItems as $t)
+                    @php
+                        [$label, $route, $pattern, $ico] = $t;
+                        $badge = $t[4] ?? 0;
+                        $active = request()->routeIs($pattern);
+                    @endphp
                     <a href="{{ route($route) }}" @if($active) aria-current="page" @endif
                        class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ $active ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                         <svg class="w-4 h-4 shrink-0 {{ $active ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $icon[$ico] }}"/>
                         </svg>
                         <span class="flex-1">{{ $label }}</span>
+                        @if($badge)<span class="min-w-[1.25rem] rounded-full bg-accent px-1.5 text-center text-[10px] font-bold leading-5 text-navy-950">{{ $badge }}</span>@endif
                     </a>
                 @endforeach
 
-                <div class="pt-3 space-y-1">
+                @php
+                    $activePlatKey = collect($groups)->first(fn ($g) => request()->routeIs(...$g['patterns']))['key'] ?? null;
+                @endphp
+                <div class="pt-3 space-y-1" x-data="{ openGroup: @js($activePlatKey) }">
                     @foreach($groups as $group)
-                        @php
-                            $groupActive = request()->routeIs(...$group['patterns']);
-                            $groupBadge = collect($group['items'])->sum(fn ($i) => (int) ($i[3] ?? 0));
-                        @endphp
-                        <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} }" class="space-y-0.5">
-                            <button type="button" @click="open = !open" :aria-expanded="open"
+                        @php $groupActive = $activePlatKey === $group['key']; @endphp
+                        <div class="space-y-0.5">
+                            <button type="button" @click="openGroup = openGroup === '{{ $group['key'] }}' ? null : '{{ $group['key'] }}'" :aria-expanded="openGroup === '{{ $group['key'] }}'"
                                     class="w-full flex items-center gap-3 px-3 py-2 rounded-lg transition text-left {{ $groupActive ? 'bg-white/10 text-white font-semibold' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                                 <svg class="w-4 h-4 shrink-0 {{ $groupActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $icon[$group['icon']] }}"/>
                                 </svg>
                                 <span class="flex-1 truncate">{{ $group['label'] }}</span>
-                                @if($groupBadge > 0)
-                                    <span x-show="!open" class="min-w-[1.25rem] rounded-full bg-accent px-1.5 text-center text-[10px] font-bold leading-5 text-navy-950">{{ $groupBadge }}</span>
-                                @endif
-                                <svg class="w-3.5 h-3.5 text-white/45 transition-transform duration-150 shrink-0" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <svg class="w-3.5 h-3.5 text-white/45 transition-transform duration-150 shrink-0" :class="openGroup === '{{ $group['key'] }}' && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                                 </svg>
                             </button>
-                            <div x-show="open" x-cloak x-transition.opacity.duration.150ms class="ml-5 pl-3 border-l border-white/15 space-y-0.5 py-0.5">
+                            <div x-show="openGroup === '{{ $group['key'] }}'" x-cloak x-transition.opacity.duration.150ms class="ml-5 pl-3 border-l border-white/15 space-y-0.5 py-0.5">
                                 @foreach($group['items'] as [$label, $route, $pattern, $badge])
                                     @php $active = request()->routeIs($pattern); @endphp
                                     <a href="{{ route($route) }}" @if($active) aria-current="page" @endif

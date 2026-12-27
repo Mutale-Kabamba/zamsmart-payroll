@@ -8,7 +8,7 @@
 
     <div class="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         @foreach($pages as $page)
-            <a href="{{ route('platform.pages.edit', $page['slug']) }}" class="card group flex flex-col p-5 transition hover:border-accent hover:shadow-lg hover:shadow-navy-950/5">
+            <a href="{{ route('platform.pages.edit', $page['slug']) }}" class="card group flex flex-col p-5 transition hover:border-accent hover: hover:-navy-950/5">
                 <div class="flex items-start justify-between gap-3">
                     <h2 class="text-lg font-semibold text-navy-900 group-hover:text-accent transition">{{ $page['label'] }}</h2>
                     @if($page['customised'])

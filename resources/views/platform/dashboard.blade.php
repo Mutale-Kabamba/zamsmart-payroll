@@ -23,7 +23,7 @@
 
     <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach($stats as [$label, $value, $url, $sub, $highlight])
-            <a href="{{ $url }}" class="card group p-5 transition hover:border-accent hover:shadow-lg hover:shadow-navy-950/5 {{ $highlight ? 'ring-1 ring-accent/40' : '' }}">
+            <a href="{{ $url }}" class="card group p-5 transition hover:border-accent hover: hover:-navy-950/5 {{ $highlight ? 'ring-1 ring-accent/40' : '' }}">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $label }}</p>
                 <p class="mt-3 flex items-baseline gap-2">
                     <span class="text-4xl font-bold tabular-nums text-navy-900">{{ $value }}</span>

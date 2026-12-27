@@ -178,7 +178,7 @@
     {{-- Centered Bulk Prompt Modal --}}
     <div x-show="showBulkModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" aria-modal="true" role="dialog">
         <div @click="showBulkModal = false" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"></div>
-        <div class="relative z-10 w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="relative z-10 w-full max-w-xl bg-white rounded-2xl  border border-slate-200 overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Bulk Prompt Employees for Document</h2>

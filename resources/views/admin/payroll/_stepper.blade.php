@@ -16,7 +16,7 @@
             @php $state = $step['done'] ? 'done' : ($i === $current ? 'current' : 'todo'); @endphp
             <li>
                 <a @if($step['href']) href="{{ $step['href'] }}" @endif @if($state === 'current') aria-current="step" @endif
-                   class="flex items-center gap-3 rounded-xl border px-3 py-2.5 h-full {{ $state === 'current' ? 'border-accent bg-white shadow-sm ring-1 ring-accent/30' : ($state === 'done' ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-50') }} {{ $step['href'] ? 'hover:border-accent' : '' }}">
+                   class="flex items-center gap-3 rounded-xl border px-3 py-2.5 h-full {{ $state === 'current' ? 'border-accent bg-white  ring-1 ring-accent/30' : ($state === 'done' ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-50') }} {{ $step['href'] ? 'hover:border-accent' : '' }}">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold {{ $state === 'done' ? 'bg-emerald-500 text-white' : ($state === 'current' ? 'bg-navy text-white' : 'bg-slate-200 text-slate-500') }}">
                         @if($state === 'done')
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span class="sr-only">Done:</span>

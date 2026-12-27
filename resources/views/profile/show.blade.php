@@ -12,8 +12,8 @@
 @endphp
 
 {{-- Modern Profile Hero Banner --}}
-<div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-navy-950 via-navy-900 to-navy-700 text-white p-6 sm:p-8 mb-6 shadow-lg shadow-navy-950/15">
-    <div class="pointer-events-none absolute right-[8%] top-0 h-full w-48 bg-gradient-to-b from-accent/20 to-transparent" style="clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%);"></div>
+<div class="relative overflow-hidden rounded-2xl bg-navy-900 text-white p-6 sm:p-8 mb-6 ">
+    <div class="pointer-events-none absolute right-[8%] top-0 h-full w-48 bg-navy-900" style="clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%);"></div>
 
     <div class="relative flex flex-col md:flex-row md:items-center md:justify-between gap-6">
         <div class="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
@@ -22,9 +22,9 @@
                 @if($hasAvatar)
                     <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}"
                          alt="{{ $user->name }}"
-                         class="h-20 w-20 rounded-2xl object-cover border-2 border-accent shadow-md">
+                         class="h-20 w-20 rounded-2xl object-cover border-2 border-accent ">
                 @else
-                    <div class="h-20 w-20 rounded-2xl bg-accent/25 border-2 border-accent/60 flex items-center justify-center text-2xl font-bold text-white tracking-wide shadow-md">
+                    <div class="h-20 w-20 rounded-2xl bg-accent/25 border-2 border-accent/60 flex items-center justify-center text-2xl font-bold text-white tracking-wide ">
                         {{ $user->initials() }}
                     </div>
                 @endif
@@ -123,7 +123,7 @@
     {{-- Left 2/3: Personal Info + Security --}}
     <div class="lg:col-span-2 space-y-6">
         {{-- Account Details Card --}}
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 ">
             <div class="mb-5 pb-3 border-b border-slate-100">
                 <h2 class="text-base font-bold text-navy-900">Account Information</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Update your name, contact details, and profile photo.</p>
@@ -197,7 +197,7 @@
         </div>
 
         {{-- Password & Security Card --}}
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 ">
             <div class="mb-5 pb-3 border-b border-slate-100">
                 <h2 class="text-base font-bold text-navy-900">Password & Security</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Use at least 8 characters with letters and numbers to keep your account secure.</p>
@@ -252,7 +252,7 @@
     <div class="space-y-6">
         @if($user->isSuperAdmin())
             {{-- Super Admin Governance Card --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 ">
                 <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-50 text-navy-800 text-[11px] font-bold uppercase tracking-wider mb-3">
                     Platform Governance
                 </div>
@@ -276,7 +276,7 @@
             </div>
         @elseif($user->isEmployerStaff())
             {{-- Employer Admin Organization Card --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 ">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <span class="px-2.5 py-1 rounded-full bg-sky-50 text-navy-800 text-[11px] font-bold uppercase tracking-wider">Organization</span>
                     <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">
@@ -316,7 +316,7 @@
             </div>
         @else
             {{-- Employee HR & Statutory Record Card --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 ">
                 <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-50 text-navy-800 text-[11px] font-bold uppercase tracking-wider mb-3">
                     Employment Record
                 </div>
@@ -376,7 +376,7 @@
         @endif
 
         {{-- Account Activity Metadata --}}
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm text-xs text-slate-600 space-y-2">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5  text-xs text-slate-600 space-y-2">
             <div class="flex justify-between">
                 <span class="text-slate-500">Account Role</span>
                 <span class="font-semibold text-navy-900">{{ $user->roleLabel() }}</span>

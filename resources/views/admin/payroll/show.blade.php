@@ -231,8 +231,8 @@
                 <span class="block text-xs font-normal text-slate-500">Excel keeps NRC, SSN, TPIN and account numbers as text, so they upload to the portals unchanged.</span>
             </div>
             <div class="inline-flex self-center sm:self-auto rounded-lg bg-slate-100 p-1 text-xs font-bold">
-                <button type="button" @click="format = 'xlsx'" :class="format === 'xlsx' ? 'bg-white shadow text-navy' : 'text-slate-500'" class="px-3 py-1 rounded-md">Excel (.xlsx)</button>
-                <button type="button" @click="format = 'csv'" :class="format === 'csv' ? 'bg-white shadow text-navy' : 'text-slate-500'" class="px-3 py-1 rounded-md">CSV</button>
+                <button type="button" @click="format = 'xlsx'" :class="format === 'xlsx' ? 'bg-white  text-navy' : 'text-slate-500'" class="px-3 py-1 rounded-md">Excel (.xlsx)</button>
+                <button type="button" @click="format = 'csv'" :class="format === 'csv' ? 'bg-white  text-navy' : 'text-slate-500'" class="px-3 py-1 rounded-md">CSV</button>
             </div>
         </div>
         <div class="grid gap-3 md:grid-cols-3">
@@ -400,7 +400,7 @@
         <div x-show="isOpen"
             x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0 scale-95 translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
             x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 translate-y-2"
-            class="relative z-10 w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200">
+            class="relative z-10 w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl  flex flex-col overflow-hidden border border-slate-200">
 
                 {{-- Drawer Header --}}
                 <div class="px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0 text-center sm:text-left">
@@ -513,7 +513,7 @@
                             </template>
 
                             <template x-for="(line, idx) in form.lines" :key="line._uid">
-                                <div x-show="line.category === 'earning'" class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+                                <div x-show="line.category === 'earning'" class="rounded-xl border border-slate-200 bg-white p-3.5 ">
                                     <div class="flex items-start justify-between gap-2 mb-2.5">
                                         <div class="flex-1 flex items-center gap-2 min-w-0">
                                             <input type="text" x-model="line.name" @input="schedulePreview()" :disabled="locked" placeholder="Earning name"
@@ -627,7 +627,7 @@
                             </template>
 
                             <template x-for="(line, idx) in form.lines" :key="line._uid">
-                                <div x-show="line.category === 'deduction'" class="rounded-xl border p-3.5 shadow-sm"
+                                <div x-show="line.category === 'deduction'" class="rounded-xl border p-3.5 "
                                     :class="!line.consent_signed ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200 bg-white'">
                                     <div class="flex items-start justify-between gap-2 mb-2.5">
                                         <div class="flex-1 flex items-center gap-2 min-w-0">

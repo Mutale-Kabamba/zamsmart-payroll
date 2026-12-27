@@ -20,8 +20,8 @@
 
 @can('manage-settings')
 {{-- Email delivery --}}
-<div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm mb-6">
-    <div class="h-1 bg-gradient-to-r from-navy-900 via-navy-700 to-accent"></div>
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden  mb-6">
+    <div class="h-1 bg-navy-900"></div>
 
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_340px]">
         {{-- Left: Status & Configuration Details --}}
