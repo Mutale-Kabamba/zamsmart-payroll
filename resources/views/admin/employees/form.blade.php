@@ -274,7 +274,7 @@
                 <input name="bank_name" value="{{ old('bank_name', $employee->bank_name) }}" list="payment-providers" placeholder="e.g. Zanaco, or Airtel Money" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <datalist id="payment-providers">
                     @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)<option value="{{ $p['label'] }}">@endforeach
-                    @foreach(['Zanaco', 'Stanbic Bank', 'FNB Zambia', 'Absa Bank Zambia', 'Indo Zambia Bank', 'Access Bank', 'Ecobank', 'Investrust', 'ZICB'] as $b)<option value="{{ $b }}">@endforeach
+                    @foreach(\App\Models\Bank::query()->where('is_active', true)->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")->orderBy('short_name')->pluck('short_name') as $b)<option value="{{ $b }}">@endforeach
                 </datalist>
             </div>
             <div>

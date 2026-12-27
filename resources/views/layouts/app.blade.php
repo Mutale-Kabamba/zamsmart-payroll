@@ -715,5 +715,6 @@
     @include('partials.pwa')
     @include('partials._password-toggle')
     @include('partials._zambia-inputs')
+    @include('partials._bank-branch-picker')
 </body>
 </html>

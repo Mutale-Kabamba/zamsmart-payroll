@@ -310,6 +310,19 @@ class EmployeeImportService
                 }
             }
 
+            // Normalize bank name to BOZ canonical short name (e.g. "ZANACO PLC" -> "Zanaco")
+            if (isset($colFor['bank_name'])) {
+                $c = $colFor['bank_name'];
+                $orig = trim((string) ($row[$c] ?? ''));
+                if ($orig !== '') {
+                    $canonical = \App\Models\Bank::canonicalName($orig);
+                    if ($canonical && $canonical !== $orig) {
+                        $row[$c] = $canonical;
+                        $changed = true;
+                    }
+                }
+            }
+
             // Fix salary & allowance currency text (e.g. "K 12,500/mo" -> "12500.00")
             foreach (['basic_salary', 'housing_allowance', 'transport_allowance'] as $moneyField) {
                 if (! isset($colFor[$moneyField])) {

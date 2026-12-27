@@ -157,10 +157,14 @@
             <select name="payment_method" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Payment method">
                 @foreach(\App\Models\BankDetailChange::PAYMENT_METHODS as $key => $label)<option value="{{ $key }}" @selected(old('payment_method', $c->payment_method) === $key)>{{ $label }}</option>@endforeach
             </select>
-            <div class="grid grid-cols-2 gap-2">
-                <input name="bank_name" value="{{ old('bank_name', $c->bank_name) }}" placeholder="Bank / provider" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <input name="bank_branch" value="{{ old('bank_branch', $c->bank_branch) }}" placeholder="Branch" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input name="bank_name" list="contractor-banks" value="{{ old('bank_name', $c->bank_name) }}" placeholder="Bank / provider" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="bank_branch" value="{{ old('bank_branch', $c->bank_branch) }}" placeholder="Search branch or type custom…" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
+            <datalist id="contractor-banks">
+                @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)<option value="{{ $p['label'] }}">@endforeach
+                @foreach(\App\Models\Bank::query()->where('is_active', true)->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")->orderBy('short_name')->pluck('short_name') as $b)<option value="{{ $b }}">@endforeach
+            </datalist>
             <input name="bank_account_no" value="{{ old('bank_account_no', $c->bank_account_no) }}" placeholder="Account / mobile number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             @if($editing)
                 <label class="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" name="is_active" value="1" @checked($c->is_active)> Active</label>

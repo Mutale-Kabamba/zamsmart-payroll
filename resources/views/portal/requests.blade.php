@@ -37,7 +37,11 @@
             <div x-show="method !== 'cash'" class="space-y-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="method === 'mobile_money' ? 'Provider (Airtel, MTN, Zamtel)' : 'Bank'"></label>
-                    <input name="bank_name" value="{{ old('bank_name') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                    <input name="bank_name" list="portal-banks" value="{{ old('bank_name') }}" placeholder="Select or type bank / provider" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                    <datalist id="portal-banks">
+                        @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)<option value="{{ $p['label'] }}">@endforeach
+                        @foreach(\App\Models\Bank::query()->where('is_active', true)->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")->orderBy('short_name')->pluck('short_name') as $b)<option value="{{ $b }}">@endforeach
+                    </datalist>
                     @error('bank_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div x-show="method === 'bank'" class="grid grid-cols-2 gap-3">

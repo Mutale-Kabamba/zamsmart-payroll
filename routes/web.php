@@ -257,6 +257,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     // Approve or reject any item in an approval chain (staff and line managers; the chain decides who may act).
     Route::post('/approvals/{approvalRequest}/decide', [ApprovalInboxController::class, 'decide'])->middleware('throttle:60,1')->name('approvals.decide');
 
+    // Bank of Zambia institution & searchable branch lookup (fast, cached, auth-scoped)
+    Route::get('/lookup/banks', [\App\Http\Controllers\BankLookupController::class, 'banks'])->name('lookup.banks');
+    Route::get('/lookup/banks/branches', [\App\Http\Controllers\BankLookupController::class, 'branches'])->name('lookup.banks.branches');
+
     // Employee Self-Service Portal
     Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/', [EmployeePortalController::class, 'index'])->name('index');

@@ -18,6 +18,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // ZamSmart platform operator: verifies employers, never sees employer data.
+        $this->call(ZambiaBankSeeder::class);
+
         User::updateOrCreate(
             ['email' => 'superadmin@zamsmart.co.zm'],
             [
