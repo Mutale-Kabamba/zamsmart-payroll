@@ -77,6 +77,12 @@ class CustomBrandingTest extends TestCase
         $this->assertTrue(CompanyBrand::isAllowed($company));
 
         $this->actingAs($admin)
+            ->get(route('settings.company'))
+            ->assertOk()
+            ->assertSee(route('settings.branding.index'), false)
+            ->assertSee('Branding', false);
+
+        $this->actingAs($admin)
             ->get(route('settings.branding.index'))
             ->assertOk()
             ->assertSee('Email Template Style', false);
