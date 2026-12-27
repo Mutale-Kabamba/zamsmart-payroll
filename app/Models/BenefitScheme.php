@@ -22,15 +22,23 @@ class BenefitScheme extends Model
         'percentage_gross' => '% of Gross Pay',
     ];
 
+    public const SCHEME_CATEGORIES = [
+        'statutory_pre_2000' => 'Pre-2000 Statutory Fund (PSPF/LASF)',
+        'public_ops_2026' => 'Public Service OPS (2026 — Supplementary)',
+        'private_supplementary' => 'Private Occupational Scheme (Supplementary)',
+    ];
+
     public const QUICK_PROVIDERS = [
-        ['type' => 'pension', 'name' => 'Saturnia Regna Pension', 'provider_name' => 'Saturnia Regna', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
-        ['type' => 'pension', 'name' => 'Prudential Pension', 'provider_name' => 'Prudential Zambia', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
-        ['type' => 'pension', 'name' => 'Madison Life Pension', 'provider_name' => 'Madison Life', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
-        ['type' => 'pension', 'name' => 'LASF Pension', 'provider_name' => 'LASF', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
-        ['type' => 'health_insurance', 'name' => 'Madison Health Insurance', 'provider_name' => 'Madison Health', 'calculation_type' => 'fixed', 'employee_rate' => 350, 'employer_rate' => 650],
-        ['type' => 'health_insurance', 'name' => 'Prudential Health Insurance', 'provider_name' => 'Prudential Health', 'calculation_type' => 'fixed', 'employee_rate' => 400, 'employer_rate' => 800],
-        ['type' => 'health_insurance', 'name' => 'Cigna Health Cover', 'provider_name' => 'Cigna', 'calculation_type' => 'fixed', 'employee_rate' => 500, 'employer_rate' => 1000],
-        ['type' => 'health_insurance', 'name' => 'Hollard Health Cover', 'provider_name' => 'Hollard', 'calculation_type' => 'fixed', 'employee_rate' => 350, 'employer_rate' => 650],
+        ['type' => 'pension', 'scheme_category' => 'statutory_pre_2000', 'name' => 'PSPF Pension (Pre-2000)', 'provider_name' => 'PSPF', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
+        ['type' => 'pension', 'scheme_category' => 'statutory_pre_2000', 'name' => 'LASF Pension (Pre-2000)', 'provider_name' => 'LASF', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
+        ['type' => 'pension', 'scheme_category' => 'public_ops_2026', 'name' => 'Occupational Pension Scheme (OPS 2026)', 'provider_name' => 'OPS', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
+        ['type' => 'pension', 'scheme_category' => 'private_supplementary', 'name' => 'Saturnia Regna Pension', 'provider_name' => 'Saturnia Regna', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
+        ['type' => 'pension', 'scheme_category' => 'private_supplementary', 'name' => 'Prudential Pension', 'provider_name' => 'Prudential Zambia', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
+        ['type' => 'pension', 'scheme_category' => 'private_supplementary', 'name' => 'Madison Life Pension', 'provider_name' => 'Madison Life', 'calculation_type' => 'percentage_basic', 'employee_rate' => 5, 'employer_rate' => 5],
+        ['type' => 'health_insurance', 'scheme_category' => null, 'name' => 'Madison Health Insurance', 'provider_name' => 'Madison Health', 'calculation_type' => 'fixed', 'employee_rate' => 350, 'employer_rate' => 650],
+        ['type' => 'health_insurance', 'scheme_category' => null, 'name' => 'Prudential Health Insurance', 'provider_name' => 'Prudential Health', 'calculation_type' => 'fixed', 'employee_rate' => 400, 'employer_rate' => 800],
+        ['type' => 'health_insurance', 'scheme_category' => null, 'name' => 'Cigna Health Cover', 'provider_name' => 'Cigna', 'calculation_type' => 'fixed', 'employee_rate' => 500, 'employer_rate' => 1000],
+        ['type' => 'health_insurance', 'scheme_category' => null, 'name' => 'Hollard Health Cover', 'provider_name' => 'Hollard', 'calculation_type' => 'fixed', 'employee_rate' => 350, 'employer_rate' => 650],
     ];
 
     protected $guarded = [];

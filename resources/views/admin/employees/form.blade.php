@@ -97,6 +97,68 @@
                 <label class="block text-xs font-semibold text-slate-700 mb-1">NHIMA Number</label>
                 <input name="nhima_number" value="{{ old('nhima_number', $employee->nhima_number) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
+            {{-- Legal NAPSA Exemption (Pre-2000 PSPF/LASF, Forces, Statutory/Diplomatic Orders) --}}
+            <div class="sm:col-span-2 lg:col-span-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                 x-data="{
+                     exempt: @js((bool) old('napsa_exempt', $employee->napsa_exempt)),
+                     category: @js((string) old('napsa_exemption_category', $employee->napsa_exemption_category ?? '')),
+                     joinedAt: @js(old('napsa_exemption_scheme_joined_at', $employee->napsa_exemption_scheme_joined_at?->format('Y-m-d') ?? '')),
+                 }">
+                <label class="inline-flex items-start gap-2.5 cursor-pointer text-xs text-slate-800">
+                    <input type="checkbox" name="napsa_exempt" value="1" x-model="exempt" class="mt-0.5 rounded border-slate-300">
+                    <span>
+                        <strong class="block font-semibold text-slate-900">Exempt from NAPSA (legal statutory exemption only)</strong>
+                        <span class="text-slate-500">Only pre-Feb 2000 PSPF/LASF members, Defence Force, accredited diplomats, or formal Exemption Order holders qualify. Private occupational schemes and OPS (2026) do <strong>not</strong> exempt staff from NAPSA.</span>
+                    </span>
+                </label>
+
+                <div x-show="exempt" x-cloak class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Exemption Category</label>
+                        <select name="napsa_exemption_category" x-model="category" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="">Select category…</option>
+                            @foreach(\App\Models\Employee::NAPSA_EXEMPTION_CATEGORIES as $key => $label)
+                                <option value="{{ $key }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Exemption / Fund Reference #</label>
+                        <input name="napsa_exemption_ref" value="{{ old('napsa_exemption_ref', $employee->napsa_exemption_ref) }}" placeholder="e.g. PSPF-1996-0412"
+                               class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Date Joined Statutory Scheme</label>
+                        <input type="date" name="napsa_exemption_scheme_joined_at" x-model="joinedAt"
+                               class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
+
+                    <div x-show="['pspf_pre_2000', 'lasf_pre_2000'].includes(category) && joinedAt && joinedAt >= '2000-02-01'" x-cloak
+                         class="sm:col-span-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+                        <strong>Check eligibility:</strong> Pre-2000 PSPF/LASF exemptions normally apply only to members who joined before <strong>1 February 2000</strong>. Verify a formal NAPSA Exemption Order before saving.
+                    </div>
+
+                    @if($employee->exists)
+                        @php $empDocs = $employee->documents()->latest()->get(['id', 'title', 'document_type']); @endphp
+                        <div class="sm:col-span-3 flex flex-col sm:flex-row sm:items-end gap-3">
+                            <div class="flex-1">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Proof Document (from Document Vault)</label>
+                                <select name="napsa_exemption_document_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    <option value="">None linked yet (raises a payroll warning)</option>
+                                    @foreach($empDocs as $doc)
+                                        <option value="{{ $doc->id }}" @selected((int) old('napsa_exemption_document_id', $employee->napsa_exemption_document_id) === $doc->id)>
+                                            {{ $doc->title ?: ucfirst(str_replace('_', ' ', $doc->document_type)) }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <a href="{{ route('employees.documents.index', $employee) }}" class="text-xs font-semibold text-accent hover:underline whitespace-nowrap pb-2">
+                                Upload proof in Document Vault →
+                            </a>
+                        </div>
+                    @endif
+                </div>
+            </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Email (for Payslips & ESS)</label>
                 <input name="email" type="email" value="{{ old('email', $employee->email) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">

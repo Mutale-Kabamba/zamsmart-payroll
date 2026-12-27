@@ -312,15 +312,23 @@ class PayrollCalculatorService
         ), 2);
 
         // 2. NAPSA (5% employee + 5% employer, capped at statutory ceiling for the month as a whole)
-        $napsaBaseAmount = $rules->napsa_base === 'basic' ? $effectiveBasic : $grossPay;
-        $insurableEarnings = max(0.0, min($napsaBaseAmount, (float) $rules->napsa_insurable_ceiling - $prior['napsa_insurable']));
-        $napsaMax = (float) $rules->napsa_max_employee_contribution;
-        $napsaEmployee = round(max(0.0,
-            min($insurableEarnings * (float) $rules->napsa_employee_rate, $napsaMax - $prior['napsa_employee'])
-        ), 2);
-        $napsaEmployer = round(max(0.0,
-            min($insurableEarnings * (float) $rules->napsa_employer_rate, $napsaMax - $prior['napsa_employer'])
-        ), 2);
+        // Legally exempt employees (e.g. pre-Feb 2000 PSPF/LASF, Defence Force, formal Exemption Order) pay 0.
+        $napsaExempt = (bool) ($inputs['napsa_exempt'] ?? $contract->employee?->napsa_exempt ?? false);
+        if ($napsaExempt) {
+            $insurableEarnings = 0.0;
+            $napsaEmployee = 0.0;
+            $napsaEmployer = 0.0;
+        } else {
+            $napsaBaseAmount = $rules->napsa_base === 'basic' ? $effectiveBasic : $grossPay;
+            $insurableEarnings = max(0.0, min($napsaBaseAmount, (float) $rules->napsa_insurable_ceiling - $prior['napsa_insurable']));
+            $napsaMax = (float) $rules->napsa_max_employee_contribution;
+            $napsaEmployee = round(max(0.0,
+                min($insurableEarnings * (float) $rules->napsa_employee_rate, $napsaMax - $prior['napsa_employee'])
+            ), 2);
+            $napsaEmployer = round(max(0.0,
+                min($insurableEarnings * (float) $rules->napsa_employer_rate, $napsaMax - $prior['napsa_employer'])
+            ), 2);
+        }
 
         // 3. NHIMA (1% employee + 1% employer on basic salary, no ceiling)
         $nhimaBaseAmount = $rules->nhima_base === 'gross' ? $grossPay : $effectiveBasic;

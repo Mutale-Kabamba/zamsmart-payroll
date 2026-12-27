@@ -229,10 +229,10 @@ class AnomalyDetectionService
                 );
             }
 
-            // 8. Missing Statutory IDs (TPIN / NAPSA SSN / NHIMA)
+            // 8. Missing Statutory IDs (TPIN / NAPSA SSN / NHIMA) — suppress NAPSA SSN when legally exempt
             $missingIds = array_filter([
                 empty($employee->tpin) ? 'TPIN' : null,
-                empty($employee->napsa_ssn) ? 'NAPSA SSN' : null,
+                (! $employee->napsa_exempt && empty($employee->napsa_ssn)) ? 'NAPSA SSN' : null,
                 empty($employee->nhima_number) ? 'NHIMA #' : null,
             ]);
             if (! empty($missingIds)) {
@@ -243,6 +243,52 @@ class AnomalyDetectionService
                     'MISSING_STATUTORY_ID',
                     'Missing Statutory Identifier',
                     "{$employee->full_name} is missing: ".implode(', ', $missingIds).'. Needed for ZRA/NAPSA/NHIMA returns.',
+                    $previouslyResolved
+                );
+            }
+
+            // 8b. NAPSA Exemption Verification (warning — non-blocking)
+            if ($employee->napsa_exempt) {
+                $missingProof = array_filter([
+                    empty($employee->napsa_exemption_category) ? 'exemption category' : null,
+                    empty($employee->napsa_exemption_ref) ? 'reference / fund number' : null,
+                    empty($employee->napsa_exemption_document_id) ? 'supporting proof document' : null,
+                ]);
+                if (! empty($missingProof)) {
+                    $this->recordFlag(
+                        $run,
+                        $item,
+                        'warning',
+                        'NAPSA_EXEMPT_UNVERIFIED',
+                        'NAPSA Exemption Missing Proof',
+                        "{$employee->full_name} is marked NAPSA Exempt without: ".implode(', ', $missingProof).'. Private occupational schemes do not exempt staff from NAPSA.',
+                        $previouslyResolved
+                    );
+                }
+
+                if (
+                    in_array($employee->napsa_exemption_category, \App\Models\Employee::PRE_2000_EXEMPTION_CATEGORIES, true)
+                    && $employee->napsa_exemption_scheme_joined_at
+                    && $employee->napsa_exemption_scheme_joined_at->toDateString() >= \App\Models\Employee::NAPSA_CUTOFF_DATE
+                ) {
+                    $this->recordFlag(
+                        $run,
+                        $item,
+                        'warning',
+                        'NAPSA_EXEMPT_DATE_CHECK',
+                        'Verify Pre-2000 NAPSA Exemption Date',
+                        "{$employee->full_name} joined the statutory scheme on {$employee->napsa_exemption_scheme_joined_at->format('d M Y')} (on/after 1 Feb 2000). Confirm formal exemption order.",
+                        $previouslyResolved
+                    );
+                }
+            } elseif ($employee->hire_date && $employee->hire_date->toDateString() < \App\Models\Employee::NAPSA_CUTOFF_DATE) {
+                $this->recordFlag(
+                    $run,
+                    $item,
+                    'info',
+                    'NAPSA_PRE2000_CHECK',
+                    'Pre-2000 Hire — Verify NAPSA Status',
+                    "{$employee->full_name} was hired before Feb 2000 ({$employee->hire_date->format('d M Y')}). Confirm whether they belong to an exempted pre-2000 PSPF/LASF scheme.",
                     $previouslyResolved
                 );
             }

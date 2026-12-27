@@ -68,6 +68,36 @@ class StatutoryExportService
         abort_unless(in_array($format, self::FORMATS, true), 404, 'Unknown export format.');
 
         $run->loadMissing(['items.employee', 'statutoryRuleVersion', 'company']);
+        if ($type === 'napsa' && $format === 'xlsx') {
+            $allItems = $this->monthItems($run);
+            $exemptItems = $allItems->filter(fn (PayrollItem $item) => (bool) $item->employee->napsa_exempt)->values();
+            [$filename, $columns, $rows] = $this->build($run, $type);
+
+            $auditSheet = [
+                'title' => 'Exempt Staff',
+                'columns' => [
+                    ['Staff No', self::TEXT],
+                    ['Full Name', self::TEXT],
+                    ['NRC', self::TEXT],
+                    ['Exemption Category', self::TEXT],
+                    ['Reference / Fund No', self::TEXT],
+                    ['Scheme Joined', self::TEXT],
+                    ['Proof Uploaded', self::TEXT],
+                ],
+                'rows' => $exemptItems->map(fn (PayrollItem $item) => [
+                    $item->employee->staff_no,
+                    $item->employee->full_name,
+                    $item->employee->nrc_number,
+                    $item->employee->napsaExemptionLabel(),
+                    $item->employee->napsa_exemption_ref,
+                    $item->employee->napsa_exemption_scheme_joined_at?->format('Y-m-d'),
+                    $item->employee->napsa_exemption_document_id ? 'Yes' : 'No',
+                ])->all(),
+            ];
+
+            return $this->streamXlsx("{$filename}.xlsx", $columns, $rows, $exemptItems->isNotEmpty() ? [$auditSheet] : []);
+        }
+
         [$filename, $columns, $rows] = $this->build($run, $type);
 
         return $format === 'xlsx'
@@ -122,11 +152,12 @@ class StatutoryExportService
                 "NAPSA_Return_{$run->period}",
                 [['NAPSA SSN', self::TEXT], ['NRC', self::TEXT], ['Full Name', self::TEXT], ['Insurable Earnings (ZMW)', self::MONEY],
                     ['Employee (ZMW)', self::MONEY], ['Employer (ZMW)', self::MONEY], ['Total (ZMW)', self::MONEY]],
-                $items->map(fn (PayrollItem $item) => [
-                    $item->employee->napsa_ssn, $item->employee->nrc_number, $item->employee->full_name,
-                    $this->napsaInsurableEarnings($run, $item),
-                    $item->napsa_employee, $item->napsa_employer, $item->napsa_employee + $item->napsa_employer,
-                ])->all(),
+                $items->reject(fn (PayrollItem $item) => (bool) $item->employee->napsa_exempt)
+                    ->map(fn (PayrollItem $item) => [
+                        $item->employee->napsa_ssn, $item->employee->nrc_number, $item->employee->full_name,
+                        $this->napsaInsurableEarnings($run, $item),
+                        $item->napsa_employee, $item->napsa_employer, $item->napsa_employee + $item->napsa_employer,
+                    ])->values()->all(),
             ],
             'nhima' => [
                 "NHIMA_Return_{$run->period}",
@@ -370,10 +401,11 @@ class StatutoryExportService
     /**
      * @param  array<int, array{0: string, 1: string}>  $columns
      * @param  array<int, array<int, mixed>>  $rows
+     * @param  array<int, array{title: string, columns: array<int, array{0: string, 1: string}>, rows: array<int, array<int, mixed>>}>  $extraSheets
      */
-    private function streamXlsx(string $filename, array $columns, array $rows): StreamedResponse
+    private function streamXlsx(string $filename, array $columns, array $rows, array $extraSheets = []): StreamedResponse
     {
-        return response()->streamDownload(function () use ($columns, $rows) {
+        return response()->streamDownload(function () use ($columns, $rows, $extraSheets) {
             $header = new Style(fontBold: true, fontColor: 'FFFFFF', backgroundColor: '05214F');
             $money = new Style(format: '#,##0.00');
             $text = new Style(format: '@');
@@ -381,16 +413,27 @@ class StatutoryExportService
             $path = tempnam(sys_get_temp_dir(), 'zsx');
             $writer = new XlsxWriter;
             $writer->openToFile($path);
-            $writer->addRow(new Row(array_map(fn ($column) => new StringCell($column[0], $header), $columns)));
 
-            foreach ($rows as $row) {
-                $writer->addRow(new Row(array_map(fn ($value, $column) => match (true) {
-                    $value === null || $value === '' => Cell::fromValue(''),
-                    $column[1] === self::MONEY => new NumericCell(round((float) $value, 2), $money),
-                    $column[1] === self::NUMBER => new NumericCell((float) $value),
-                    is_numeric($value) && $column[1] === self::TEXT => new StringCell((string) $value, $text),
-                    default => new StringCell((string) $value),
-                }, $row, $columns)));
+            $writeRows = function (array $cols, array $data) use ($writer, $header, $money, $text) {
+                $writer->addRow(new Row(array_map(fn ($column) => new StringCell($column[0], $header), $cols)));
+
+                foreach ($data as $row) {
+                    $writer->addRow(new Row(array_map(fn ($value, $column) => match (true) {
+                        $value === null || $value === '' => Cell::fromValue(''),
+                        $column[1] === self::MONEY => new NumericCell(round((float) $value, 2), $money),
+                        $column[1] === self::NUMBER => new NumericCell((float) $value),
+                        is_numeric($value) && $column[1] === self::TEXT => new StringCell((string) $value, $text),
+                        default => new StringCell((string) $value),
+                    }, $row, $cols)));
+                }
+            };
+
+            $writeRows($columns, $rows);
+
+            foreach ($extraSheets as $sheet) {
+                $newSheet = $writer->addNewSheetAndMakeItCurrent();
+                $newSheet->setName(substr($sheet['title'], 0, 31));
+                $writeRows($sheet['columns'], $sheet['rows']);
             }
 
             $writer->close();

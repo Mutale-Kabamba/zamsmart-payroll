@@ -127,6 +127,7 @@ class PayrollRunService
 
         $calculated = $this->calculator->calculate($contract, $rules, $company, [
             'wage_sector' => $employee->wage_sector ?: $employee->job_category,
+            'napsa_exempt' => (bool) $employee->napsa_exempt,
             'working_days_in_month' => $this->workingDaysFor($employee, $periodStart, $periodEnd),
             'unpaid_leave_days' => $unpaidLeaveDays,
             'lines' => $this->standingLines($employee, $contract, $run->period),

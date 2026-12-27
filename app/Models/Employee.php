@@ -12,6 +12,19 @@ class Employee extends Model
 {
     use BelongsToCompany;
 
+    public const NAPSA_EXEMPTION_CATEGORIES = [
+        'pspf_pre_2000' => 'PSPF — Public Service Pensions Fund (pre-Feb 2000)',
+        'lasf_pre_2000' => 'LASF — Local Authorities Superannuation Fund (pre-Feb 2000)',
+        'defence_forces' => 'Defence Force / Exempted Uniformed Service',
+        'statutory_body' => 'Statutory Body Exemption Order',
+        'diplomatic_staff' => 'Accredited Diplomatic / Mission Staff',
+        'formal_exemption_order' => 'Other Formal NAPSA Exemption Order',
+    ];
+
+    public const PRE_2000_EXEMPTION_CATEGORIES = ['pspf_pre_2000', 'lasf_pre_2000'];
+
+    public const NAPSA_CUTOFF_DATE = '2000-02-01';
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -26,8 +39,25 @@ class Employee extends Model
             'is_security_guard' => 'boolean',
             'uses_own_tools' => 'boolean',
             'uses_own_machine' => 'boolean',
+            'napsa_exempt' => 'boolean',
+            'napsa_exemption_scheme_joined_at' => 'date',
+            'napsa_exemption_verified_at' => 'datetime',
             'custom_fields' => 'array',
         ];
+    }
+
+    public function napsaExemptionDocument(): BelongsTo
+    {
+        return $this->belongsTo(EmployeeDocument::class, 'napsa_exemption_document_id');
+    }
+
+    public function napsaExemptionLabel(): ?string
+    {
+        if (! $this->napsa_exempt) {
+            return null;
+        }
+
+        return self::NAPSA_EXEMPTION_CATEGORIES[$this->napsa_exemption_category] ?? 'Formal NAPSA Exemption';
     }
 
     public function getFullNameAttribute(): string
