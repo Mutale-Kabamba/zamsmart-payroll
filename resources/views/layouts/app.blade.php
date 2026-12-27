@@ -284,6 +284,8 @@
             @include('layouts.sidebars.minimal')
         @elseif($__layoutBrand['portal_theme'] === 'curved')
             @include('layouts.sidebars.curved')
+        @elseif($__layoutBrand['portal_theme'] === 'hub')
+            @include('layouts.sidebars.hub')
         @else
         <aside data-zs-sidebar :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
                class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-navy-900 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
