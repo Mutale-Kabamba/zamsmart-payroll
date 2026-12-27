@@ -144,25 +144,67 @@
                     @if($inv->admin_note)<p class="text-xs text-rose-600 mt-0.5">Note: {{ $inv->admin_note }}</p>@endif
                 </div>
                 @if($lencoEnabled && in_array($inv->status, ['unpaid', 'rejected'], true))
-                    <div class="flex flex-col gap-2 lg:w-72" x-data="{ open: false, busy: false, error: '' }">
-                        <button type="button" @click="open = !open" class="px-3 py-1.5 rounded-lg bg-[#4aa8ff] text-white text-xs font-semibold">Pay K{{ number_format($inv->total_amount, 2) }} online</button>
-                        <div x-show="open" x-cloak class="rounded-lg border border-slate-200 p-3 space-y-2">
-                            <form method="POST" action="{{ route('settings.billing.lenco.mobile-money', $inv) }}" class="space-y-2">
+                    @php $singleUnpaid = $invoices->whereIn('status', ['unpaid', 'rejected'])->count() === 1; @endphp
+                    <div class="flex flex-col gap-2 lg:w-80"
+                         x-data="{
+                             open: @js($singleUnpaid),
+                             busy: false,
+                             sending: false,
+                             error: '',
+                             notice: '',
+                             phone: '',
+                             operator: 'airtel',
+                             detectOp() {
+                                 const d = (this.phone || '').replace(/\D+/g, '');
+                                 const p = d.startsWith('260') ? d.slice(3, 5) : (d.startsWith('0') ? d.slice(1, 3) : d.slice(0, 2));
+                                 if (['97','77','57'].includes(p)) this.operator = 'airtel';
+                                 else if (['96','76','56'].includes(p)) this.operator = 'mtn';
+                                 else if (['95','75','55'].includes(p)) this.operator = 'zamtel';
+                             }
+                         }">
+                        <button type="button" @click="open = !open"
+                                class="w-full px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+                            <span>Pay K{{ number_format($inv->total_amount, 2) }} online</span>
+                            <span class="text-[10px] opacity-75 font-normal">Lenco</span>
+                        </button>
+                        <div x-show="open" x-cloak class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-3">
+                            <form method="POST" action="{{ route('settings.billing.lenco.mobile-money', $inv) }}" @submit="sending = true" class="space-y-2">
                                 @csrf
-                                <p class="text-[11px] font-semibold text-slate-700">Mobile money prompt</p>
-                                <select name="operator" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Mobile Money Prompt</p>
+                                    <span class="text-[10px] text-emerald-700 font-semibold">Instant</span>
+                                </div>
+                                <input name="phone" x-model="phone" @input="detectOp()" required inputmode="tel"
+                                       pattern="(\+?260|0)[579][5-7][0-9]{7}" placeholder="097 / 077 / 057 / 096 / 095…"
+                                       class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900">
+                                <select name="operator" x-model="operator" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900">
                                     @foreach(\App\Models\LencoPayment::OPERATORS as $key => $label)
                                         <option value="{{ $key }}">{{ $label }}</option>
                                     @endforeach
                                 </select>
-                                <input name="phone" required inputmode="tel" pattern="0[79][5-7][0-9]{7}" placeholder="0971234567" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
-                                <button class="w-full px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold">Send prompt to my phone</button>
+                                <button type="submit" :disabled="sending"
+                                        class="w-full px-3 py-2 rounded-lg bg-navy-900 hover:bg-navy-700 disabled:opacity-60 text-white text-xs font-semibold transition">
+                                    <span x-show="!sending">Send prompt to my phone</span>
+                                    <span x-show="sending" x-cloak>Sending prompt…</span>
+                                </button>
                             </form>
-                            <button type="button" :disabled="busy" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                                    @click="busy = true; error = ''; lencoCheckout(@js(route('settings.billing.lenco.checkout', $inv)), @js(url('settings/billing/lenco/payments'))).catch(e => error = e.message).finally(() => busy = false)">
-                                Pay by card or other wallet
+
+                            <div class="relative flex items-center py-0.5">
+                                <div class="flex-1 border-t border-slate-200"></div>
+                                <span class="px-2 text-[10px] font-semibold uppercase text-slate-400">or</span>
+                                <div class="flex-1 border-t border-slate-200"></div>
+                            </div>
+
+                            <button type="button" :disabled="busy"
+                                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition"
+                                    @click="busy = true; error = ''; notice = ''; lencoCheckout(@js(route('settings.billing.lenco.checkout', $inv)), @js(url('settings/billing/lenco/payments')), msg => notice = msg, err => error = err).catch(e => error = e.message).finally(() => busy = false)">
+                                <span x-show="!busy">Pay by Visa / Mastercard / Wallet</span>
+                                <span x-show="busy" x-cloak>Opening secure checkout…</span>
                             </button>
-                            <p x-show="error" x-text="error" class="text-[11px] text-rose-600"></p>
+
+                            <p x-show="notice" x-cloak x-text="notice" class="rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1.5 text-[11px] text-sky-900"></p>
+                            <p x-show="error" x-cloak x-text="error" class="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1.5 text-[11px] text-rose-700"></p>
+                            <p class="text-[10px] text-center text-slate-400">Secured by Lenco · Mobile Money &amp; Card</p>
                         </div>
                     </div>
                 @endif
@@ -204,7 +246,7 @@
 <script src="{{ config('services.lenco.widget_url') }}" defer></script>
 <script>
     // Lenco popup: the server reserves the reference and amount; payment is only trusted after a server-side status check.
-    async function lencoCheckout(checkoutUrl, statusBase) {
+    async function lencoCheckout(checkoutUrl, statusBase, onStatus, onError) {
         const token = document.querySelector('meta[name="csrf-token"]')?.content;
         const res = await fetch(checkoutUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' } });
         const d = await res.json();
@@ -212,10 +254,19 @@
         if (typeof LencoPay === 'undefined') throw new Error('The payment window did not load. Check your connection and try again.');
 
         const confirm = async (tries = 0) => {
+            if (onStatus) onStatus('Confirming your payment with Lenco…');
             const r = await fetch(statusBase + '/' + d.payment_id, { headers: { Accept: 'application/json' } });
             const s = await r.json();
-            if (s.status === 'successful') { location.reload(); return; }
-            if (s.status === 'failed' || s.status === 'amount_mismatch') { alert('The payment did not go through' + (s.reason ? ': ' + s.reason : '.')); return; }
+            if (s.status === 'successful') {
+                if (onStatus) onStatus('Payment received! Activating your plan…');
+                setTimeout(() => location.reload(), 900);
+                return;
+            }
+            if (s.status === 'failed' || s.status === 'amount_mismatch') {
+                const msg = 'The payment did not go through' + (s.reason ? ': ' + s.reason : '.');
+                if (onError) onError(msg);
+                return;
+            }
             if (tries < 24) setTimeout(() => confirm(tries + 1), 5000); else location.reload();
         };
 

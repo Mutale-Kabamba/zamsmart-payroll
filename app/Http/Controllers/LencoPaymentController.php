@@ -25,10 +25,16 @@ class LencoPaymentController extends Controller
     {
         $this->ownInvoice($invoice);
 
+        // Accept +26097…, 26097…, 097…, 077…, 057…, 096…, 076…, 056…, 095…, 075…, 055… and normalize to local 0XXXXXXXXX.
+        $normalized = \App\Support\ZambiaInput::normalizePhone((string) $request->input('phone', ''));
+        if ($normalized && str_starts_with($normalized, '+260')) {
+            $request->merge(['phone' => '0'.substr($normalized, 4)]);
+        }
+
         $data = $request->validate([
-            'phone' => ['required', 'string', 'regex:/^0[79][5-7]\d{7}$/'],
+            'phone' => ['required', 'string', 'regex:/^0[579][5-7]\d{7}$/'],
             'operator' => ['required', Rule::in(array_keys(LencoPayment::OPERATORS))],
-        ], ['phone.regex' => 'Enter a Zambian mobile number like 0971234567.']);
+        ], ['phone.regex' => 'Enter a valid Zambian mobile number (Airtel 097/077/057, MTN 096/076/056, Zamtel 095/075/055).']);
 
         try {
             $payment = $this->payments->startMobileMoney($invoice, $data['phone'], $data['operator'], $request->user());
