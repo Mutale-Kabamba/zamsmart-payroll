@@ -61,6 +61,7 @@
             --brand-radius-btn: {{ $__layoutBrand['radius']['btn'] }};
         }
         @if($__layoutBrand['allowed'])
+        @php $__isLightSidebar = $__pal['sidebar_is_light'] || in_array($__layoutBrand['portal_theme'], ['hub', 'minimal'], true); @endphp
         @if($__layoutBrand['portal_theme'] === 'default')
         aside[data-zs-sidebar] {
             background-color: {{ $__pal['sidebar_bg'] }} !important;
@@ -77,10 +78,76 @@
             color: {{ $__pal['sidebar_text'] }} !important;
         }
         @endif
+        @if($__pal['sidebar_is_light'])
+        /* Adaptive Light/White Sidebar Contrast — ensures all text, icons, borders & footer stay crisp */
+        aside[data-zs-sidebar] {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border-right: 1px solid #e2e8f0 !important;
+        }
+        aside[data-zs-sidebar] [class*="border-white"],
+        aside[data-zs-sidebar] [class*="border-b"],
+        aside[data-zs-sidebar] [class*="border-t"] {
+            border-color: #e2e8f0 !important;
+        }
+        aside[data-zs-sidebar] [class*="bg-navy-950"],
+        aside[data-zs-sidebar] [class*="bg-white/"] {
+            background-color: #f8fafc !important;
+        }
+        aside[data-zs-sidebar] a,
+        aside[data-zs-sidebar] button {
+            color: #334155 !important;
+        }
+        aside[data-zs-sidebar] a svg,
+        aside[data-zs-sidebar] button svg {
+            color: #64748b;
+        }
+        aside[data-zs-sidebar] a:hover,
+        aside[data-zs-sidebar] button:hover {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+        aside[data-zs-sidebar] a:hover svg,
+        aside[data-zs-sidebar] button:hover svg {
+            color: {{ $__layoutBrand['primary'] }};
+        }
+        aside[data-zs-sidebar] .text-white,
+        aside[data-zs-sidebar] [class*="text-white/"] {
+            color: #0f172a !important;
+        }
+        aside[data-zs-sidebar] .text-accent-light {
+            color: {{ $__layoutBrand['primary'] }} !important;
+        }
+        aside[data-zs-sidebar] a.zs-curved-active,
+        aside[data-zs-sidebar] a[aria-current="page"] {
+            background-color: {{ $__pal['primary_soft'] }} !important;
+            color: {{ $__layoutBrand['primary'] }} !important;
+        }
+        aside[data-zs-sidebar] a.zs-curved-active svg,
+        aside[data-zs-sidebar] a[aria-current="page"] svg {
+            color: {{ $__layoutBrand['primary'] }} !important;
+        }
+        aside[data-zs-sidebar] .zs-curved-active::before,
+        aside[data-zs-sidebar] .zs-curved-active::after {
+            display: none !important;
+        }
+        aside[data-zs-sidebar] form button[type="submit"] {
+            border-color: #cbd5e1 !important;
+            color: #334155 !important;
+            background-color: #ffffff !important;
+        }
+        aside[data-zs-sidebar] form button[type="submit"]:hover {
+            background-color: #0f172a !important;
+            border-color: #0f172a !important;
+            color: #ffffff !important;
+        }
+        @endif
         @if($__layoutBrand['portal_theme'] === 'curved')
         /* Theme: Curved Brand Shell — borderless soft-tinted KPI tiles, clean 1px hairline cards, pill CTAs */
+        @if(! $__pal['sidebar_is_light'])
         body[data-zs-theme="curved"] aside[data-zs-sidebar] { background-color: {{ $__layoutBrand['primary'] }} !important; color: {{ $__pal['on_primary'] }} !important; border-right: none !important; }
         body[data-zs-theme="curved"] aside[data-zs-sidebar] a.zs-curved-active { background-color: #f4f7fb !important; color: {{ $__layoutBrand['primary'] }} !important; }
+        @endif
         body[data-zs-theme="curved"] { background-color: #f4f7fb !important; }
         body[data-zs-theme="curved"] main .bg-white.rounded-xl { border-radius: 18px !important; border: 1px solid #e6ebf2 !important; }
         body[data-zs-theme="curved"] main .grid.gap-4 > div:nth-child(1),
@@ -189,33 +256,51 @@
             }
         }
         @media (max-width: 767px) {
-            main,
-            main h1, main h2, main h3, main p, main label,
-            main .text-left, main .text-right {
-                text-align: center !important;
+            /* Clean, readable mobile layout: left-aligned forms & headings, touch-friendly targets, smooth table scrolling */
+            main {
+                padding-left: 0.875rem !important;
+                padding-right: 0.875rem !important;
+                padding-top: 1.25rem !important;
+                padding-bottom: 1.5rem !important;
             }
-            main .justify-between,
-            main .justify-end,
-            main .justify-start {
-                justify-content: center !important;
+            main h1 {
+                font-size: 1.5rem !important;
+                line-height: 1.25 !important;
             }
-            main .items-start,
-            main .items-end {
-                align-items: center !important;
+            main h2 {
+                font-size: 1.125rem !important;
+                line-height: 1.3 !important;
             }
-            main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+            main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
             main select,
             main textarea {
-                text-align: center;
-                text-align-last: center;
+                font-size: 16px !important; /* Prevents iOS Safari auto-zoom on focus */
+            }
+            main button:not([role="switch"]),
+            main a[class*="px-"][class*="py-"] {
+                min-height: 38px;
+            }
+            /* Prevent tables from breaking or squeezing on narrow screens */
+            main .overflow-x-auto {
+                -webkit-overflow-scrolling: touch;
+            }
+            main table {
+                min-width: 560px;
             }
             main table th,
             main table td {
-                text-align: center !important;
+                padding: 0.625rem 0.75rem !important;
+                font-size: 0.8125rem !important;
+                white-space: nowrap;
             }
-            main ul.list-disc {
-                list-style-position: inside;
-                padding-left: 0 !important;
+            /* Keep action button groups neatly wrapped on small screens */
+            main .flex.items-center.gap-2,
+            main .flex.items-center.gap-3 {
+                flex-wrap: wrap;
+            }
+            /* Comfortable card padding on phones */
+            main .p-6 {
+                padding: 1rem !important;
             }
         }
     </style>
@@ -296,29 +381,35 @@
     @endphp
 
     <div class="min-h-screen flex flex-col md:flex-row {{ $user->isEmployerStaff() ? '' : 'pb-16 md:pb-0' }}">
-        {{-- Mobile Top Bar (opens left sidebar drawer) --}}
-        @php $__mobileLogo = \App\Support\CompanyBrand::logoUrl($user->company, $__layoutBrand['palette']['sidebar_is_light'] ? 'light' : 'dark'); @endphp
-        <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center">
-            <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight">
+        {{-- Mobile Top Bar (adapts automatically to light/white vs dark sidebar mode) --}}
+        @php
+            $__mobileLight = $__pal['sidebar_is_light'] || in_array($__layoutBrand['portal_theme'], ['hub', 'minimal'], true);
+            $__mobileLogo = \App\Support\CompanyBrand::logoUrl($user->company, $__mobileLight ? 'light' : 'dark');
+        @endphp
+        <header class="md:hidden sticky top-0 z-30 h-14 px-4 relative flex items-center justify-center border-b {{ $__mobileLight ? 'bg-white text-slate-900 border-slate-200' : 'bg-navy-900 text-white border-white/10' }}">
+            <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2 font-bold text-base tracking-tight min-w-0 {{ $__mobileLight ? 'text-slate-900' : 'text-white' }}">
                 @if($__mobileLogo)
-                    <img src="{{ $__mobileLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-8 max-w-[160px] object-contain">
+                    <img src="{{ $__mobileLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-7 max-w-[150px] object-contain">
                 @else
-                    <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
-                    <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
+                    <span class="inline-flex h-6 w-6 rounded items-center justify-center text-[11px] font-black shrink-0"
+                          style="background: {{ $__layoutBrand['accent'] }}; color: {{ $__pal['on_accent'] }};">
+                        {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 1)) }}
+                    </span>
+                    <span class="truncate">{{ $user->company?->name ?? 'ZamSmart Payroll' }}</span>
                 @endif
             </a>
             <button type="button" @click="sidebarOpen = true"
-                class="absolute left-4 inline-flex items-center justify-center p-2 rounded-lg border border-white/25 text-white hover:bg-white/10"
+                class="absolute left-3 inline-flex items-center justify-center h-9 w-9 rounded-lg border transition {{ $__mobileLight ? 'border-slate-200 text-slate-700 hover:bg-slate-100' : 'border-white/20 text-white hover:bg-white/10' }}"
                 aria-label="Open menu">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                 </svg>
             </button>
-            <a href="{{ route('profile.show') }}" class="absolute right-4" title="My Profile">
+            <a href="{{ route('profile.show') }}" class="absolute right-3" title="My Profile">
                 @if($user->avatar_path)
-                    <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-8 w-8 rounded-full object-cover border border-accent">
+                    <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-8 w-8 rounded-full object-cover border {{ $__mobileLight ? 'border-slate-300' : 'border-accent' }}">
                 @else
-                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent/25 border border-accent/60 text-xs font-bold text-white">{{ $user->initials() }}</span>
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold border {{ $__mobileLight ? 'bg-slate-100 border-slate-200 text-slate-700' : 'bg-accent/25 border-accent/60 text-white' }}">{{ $user->initials() }}</span>
                 @endif
             </a>
         </header>
@@ -537,18 +628,16 @@
                 @yield('content')
             </main>
 
-            <footer class="border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-slate-500">
-                <div>ZamSmart Payroll & Payslip System • Zambia Employment Code Act No. 3 of 2019 • ZRA PAYE • NAPSA • NHIMA</div>
-                <div class="mt-1.5 space-x-3">
-                    <a href="{{ route('legal.terms') }}" class="hover:text-teal-700 hover:underline">Terms & Conditions</a>
-                    <span>·</span>
-                    <a href="{{ route('legal.privacy') }}" class="hover:text-teal-700 hover:underline">Privacy Policy</a>
-                    <span>·</span>
-                    <a href="{{ route('legal.data-policy') }}" class="hover:text-teal-700 hover:underline">Data Policy</a>
-                    <span>·</span>
-                    <a href="{{ route('legal.cookies') }}" class="hover:text-teal-700 hover:underline">Cookies</a>
-                    <span>·</span>
-                    <a href="{{ route('legal.dpa') }}" class="hover:text-teal-700 hover:underline">DPA</a>
+            <footer class="border-t border-slate-200/80 bg-white/80 py-3.5 px-4 sm:px-6 lg:px-8">
+                <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <span>© {{ date('Y') }} {{ $__layoutBrand['show_zamsmart_footer'] ? 'ZamSmart Payroll' : ($user->company?->name ?? 'ZamSmart Payroll') }}</span>
+                    <nav class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                        <a href="{{ route('legal.terms') }}" class="hover:text-slate-700 transition">Terms</a>
+                        <a href="{{ route('legal.privacy') }}" class="hover:text-slate-700 transition">Privacy</a>
+                        <a href="{{ route('legal.data-policy') }}" class="hover:text-slate-700 transition">Data</a>
+                        <a href="{{ route('legal.cookies') }}" class="hover:text-slate-700 transition">Cookies</a>
+                        <a href="{{ route('legal.dpa') }}" class="hover:text-slate-700 transition">DPA</a>
+                    </nav>
                 </div>
             </footer>
         </div>
