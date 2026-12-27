@@ -153,15 +153,19 @@ class ApprovalService
     /** @return array<int, array{label: string, stage: string, is_optional: bool, approver: string, org_role_id: ?int, user_ids: array<int,int>, min_amount: ?float}> */
     public function normalise(array $steps): array
     {
-        return array_values(array_map(fn ($s) => [
-            'label' => (string) ($s['label'] ?? 'Approval'),
-            'stage' => in_array($s['stage'] ?? 'approve', ['initiate', 'prepare', 'check', 'approve'], true) ? $s['stage'] : 'approve',
-            'is_optional' => (bool) ($s['is_optional'] ?? false),
-            'approver' => (string) ($s['approver'] ?? 'admin'),
-            'org_role_id' => ! empty($s['org_role_id']) ? (int) $s['org_role_id'] : null,
-            'user_ids' => array_values(array_map('intval', $s['user_ids'] ?? [])),
-            'min_amount' => isset($s['min_amount']) && $s['min_amount'] !== '' ? (float) $s['min_amount'] : null,
-        ], $steps));
+        return array_values(array_map(function ($s) {
+            $stage = (string) ($s['stage'] ?? 'approve');
+
+            return [
+                'label' => (string) ($s['label'] ?? 'Approval'),
+                'stage' => in_array($stage, ['initiate', 'prepare', 'check', 'approve'], true) ? $stage : 'approve',
+                'is_optional' => (bool) ($s['is_optional'] ?? false),
+                'approver' => (string) ($s['approver'] ?? 'admin'),
+                'org_role_id' => ! empty($s['org_role_id']) ? (int) $s['org_role_id'] : null,
+                'user_ids' => array_values(array_map('intval', $s['user_ids'] ?? [])),
+                'min_amount' => isset($s['min_amount']) && $s['min_amount'] !== '' ? (float) $s['min_amount'] : null,
+            ];
+        }, $steps));
     }
 
     /** The steps that apply to one item: amount thresholds and plan limits applied. */

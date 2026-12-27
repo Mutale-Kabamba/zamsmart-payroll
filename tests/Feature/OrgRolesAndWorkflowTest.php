@@ -68,6 +68,12 @@ class OrgRolesAndWorkflowTest extends TestCase
         $this->assertTrue($limits['named']);
 
         $this->actingAs($this->admin)
+            ->get(route('settings.approvals.index'))
+            ->assertOk()
+            ->assertSee('Workflow Stage', false)
+            ->assertSee('Custom Org Role', false);
+
+        $this->actingAs($this->admin)
             ->get(route('settings.roles.index'))
             ->assertOk()
             ->assertSee('HR Manager', false)
