@@ -130,12 +130,19 @@ class ContractorController extends Controller
 
     private function validated(Request $request): array
     {
+        $request->merge([
+            'tpin' => \App\Support\ZambiaInput::normalizeDigits($request->input('tpin')),
+            'nrc_number' => \App\Support\ZambiaInput::normalizeNrc($request->input('nrc_number')),
+            'phone' => \App\Support\ZambiaInput::normalizePhone($request->input('phone')),
+            'email' => $request->filled('email') ? strtolower(trim((string) $request->input('email'))) : null,
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'tpin' => ['nullable', 'regex:/^\d{10}$/'],
-            'nrc_number' => ['nullable', 'string', 'max:30'],
+            'tpin' => ['nullable', 'string', 'max:50', \App\Support\ZambiaInput::tpinRule()],
+            'nrc_number' => ['nullable', 'string', 'max:30', \App\Support\ZambiaInput::nrcRule()],
             'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', \App\Support\ZambiaInput::phoneRule()],
             'service' => ['nullable', 'string', 'max:255'],
             'is_resident' => ['nullable', 'boolean'],
             'wht_rate_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
@@ -143,7 +150,7 @@ class ContractorController extends Controller
             'bank_name' => ['nullable', 'string', 'max:100'],
             'bank_branch' => ['nullable', 'string', 'max:100'],
             'bank_account_no' => ['nullable', 'string', 'max:60'],
-        ], ['tpin.regex' => 'A TPIN has 10 digits.']);
+        ]);
 
         $data['is_resident'] = $request->boolean('is_resident');
         $data['wht_rate'] = isset($data['wht_rate_percent']) && $data['wht_rate_percent'] !== '' ? round($data['wht_rate_percent'] / 100, 4) : null;

@@ -83,15 +83,15 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">NRC Number</label>
-                <input name="nrc_number" value="{{ old('nrc_number', $employee->nrc_number) }}" placeholder="123456/10/1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="nrc_number" value="{{ old('nrc_number', $employee->nrc_number) }}" data-zs-validate="nrc" placeholder="123456/10/1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">ZRA TPIN</label>
-                <input name="tpin" value="{{ old('tpin', $employee->tpin) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="tpin" value="{{ old('tpin', $employee->tpin) }}" data-zs-validate="tpin" placeholder="1001234567" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">NAPSA SSN</label>
-                <input name="napsa_ssn" value="{{ old('napsa_ssn', $employee->napsa_ssn) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="napsa_ssn" value="{{ old('napsa_ssn', $employee->napsa_ssn) }}" data-zs-validate="ssn" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">NHIMA Number</label>
@@ -161,11 +161,11 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Email (for Payslips & ESS)</label>
-                <input name="email" type="email" value="{{ old('email', $employee->email) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="email" type="email" value="{{ old('email', $employee->email) }}" data-zs-validate="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Phone (e.g. 260977...)</label>
-                <input name="whatsapp_phone" value="{{ old('whatsapp_phone', $employee->whatsapp_phone) }}" placeholder="260977000000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="whatsapp_phone" value="{{ old('whatsapp_phone', $employee->whatsapp_phone) }}" data-zs-validate="phone" placeholder="+260971234567" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
         </div>
 

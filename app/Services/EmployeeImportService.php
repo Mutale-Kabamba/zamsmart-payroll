@@ -269,32 +269,42 @@ class EmployeeImportService
                 }
             }
 
-            // Fix NRC format (e.g. 123456101, 123456-10-1, 123456 10 1 -> 123456/10/1)
+            // Fix NRC format using shared ZambiaInput normalizer (e.g. 123456101 -> 123456/10/1)
             if (isset($colFor['nrc_number'])) {
                 $c = $colFor['nrc_number'];
                 $orig = trim((string) ($row[$c] ?? ''));
                 if ($orig !== '') {
-                    $digits = preg_replace('/\D+/', '', $orig);
-                    if (strlen($digits) === 9) {
-                        $formatted = substr($digits, 0, 6).'/'.substr($digits, 6, 2).'/'.substr($digits, 8, 1);
-                        if ($formatted !== $orig) {
-                            $row[$c] = $formatted;
-                            $counts['nrc']++;
-                            $changed = true;
-                        }
+                    $formatted = \App\Support\ZambiaInput::normalizeNrc($orig);
+                    if ($formatted && $formatted !== $orig && \App\Support\ZambiaInput::isValidNrc($formatted)) {
+                        $row[$c] = $formatted;
+                        $counts['nrc']++;
+                        $changed = true;
                     }
                 }
             }
 
-            // Fix TPIN (strip spaces/dashes/letters -> 10 digits)
+            // Fix TPIN using shared ZambiaInput normalizer (strip spaces/dashes/Excel .0 -> 10 digits)
             if (isset($colFor['tpin'])) {
                 $c = $colFor['tpin'];
                 $orig = trim((string) ($row[$c] ?? ''));
                 if ($orig !== '') {
-                    $digits = preg_replace('/\D+/', '', $orig);
-                    if (strlen($digits) === 10 && $digits !== $orig) {
+                    $digits = \App\Support\ZambiaInput::normalizeDigits($orig);
+                    if ($digits && \App\Support\ZambiaInput::isValidTpin($digits) && $digits !== $orig) {
                         $row[$c] = $digits;
                         $counts['tpin']++;
+                        $changed = true;
+                    }
+                }
+            }
+
+            // Fix Phone / WhatsApp (supports Airtel 097/077/057, MTN 096/076/056, Zamtel 095/075/055, and international E.164)
+            if (isset($colFor['whatsapp_phone'])) {
+                $c = $colFor['whatsapp_phone'];
+                $orig = trim((string) ($row[$c] ?? ''));
+                if ($orig !== '') {
+                    $norm = \App\Support\ZambiaInput::normalizePhone($orig);
+                    if ($norm && $norm !== $orig && \App\Support\ZambiaInput::isValidPhone($norm)) {
+                        $row[$c] = $norm;
                         $changed = true;
                     }
                 }

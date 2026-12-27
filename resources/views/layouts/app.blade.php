@@ -714,5 +714,6 @@
     @endif
     @include('partials.pwa')
     @include('partials._password-toggle')
+    @include('partials._zambia-inputs')
 </body>
 </html>

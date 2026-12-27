@@ -506,21 +506,46 @@ class EmployeeController extends Controller
 
     private function validateEmployee(Request $request, ?int $ignoreId = null): array
     {
+        // Auto-normalize Zambian IDs & phone numbers before validating so messy spaces/dashes/097... work seamlessly.
+        $request->merge([
+            'nrc_number' => \App\Support\ZambiaInput::normalizeNrc($request->input('nrc_number')),
+            'tpin' => \App\Support\ZambiaInput::normalizeDigits($request->input('tpin')),
+            'napsa_ssn' => \App\Support\ZambiaInput::normalizeDigits($request->input('napsa_ssn')),
+            'nhima_number' => \App\Support\ZambiaInput::normalizeNhima($request->input('nhima_number')),
+            'whatsapp_phone' => \App\Support\ZambiaInput::normalizePhone($request->input('whatsapp_phone')),
+            'email' => $request->filled('email') ? strtolower(trim((string) $request->input('email'))) : null,
+        ]);
+
+        $companyId = Tenant::id();
+        $isActive = $request->input('status', 'active') === 'active';
+
         $data = $request->validate([
-            'staff_no' => ['required', 'string', 'max:32', Rule::unique('employees', 'staff_no')->where('company_profile_id', Tenant::id())->ignore($ignoreId)],
+            'staff_no' => ['required', 'string', 'max:32', Rule::unique('employees', 'staff_no')->where('company_profile_id', $companyId)->ignore($ignoreId)],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'nrc_number' => ['nullable', 'string', 'max:50'],
-            'tpin' => ['nullable', 'string', 'max:50'],
-            'napsa_ssn' => ['nullable', 'string', 'max:50'],
+            'nrc_number' => array_filter([
+                'nullable', 'string', 'max:50',
+                \App\Support\ZambiaInput::nrcRule(),
+                $isActive ? \App\Support\ZambiaInput::uniqueActiveEmployeeRule('nrc_number', $companyId, $ignoreId) : null,
+            ]),
+            'tpin' => array_filter([
+                'nullable', 'string', 'max:50',
+                \App\Support\ZambiaInput::tpinRule(),
+                $isActive ? \App\Support\ZambiaInput::uniqueActiveEmployeeRule('tpin', $companyId, $ignoreId) : null,
+            ]),
+            'napsa_ssn' => array_filter([
+                'nullable', 'string', 'max:50',
+                \App\Support\ZambiaInput::ssnRule(),
+                $isActive ? \App\Support\ZambiaInput::uniqueActiveEmployeeRule('napsa_ssn', $companyId, $ignoreId) : null,
+            ]),
             'napsa_exempt' => ['nullable', 'boolean'],
             'napsa_exemption_category' => ['nullable', Rule::in(array_keys(Employee::NAPSA_EXEMPTION_CATEGORIES))],
             'napsa_exemption_ref' => ['nullable', 'string', 'max:100'],
             'napsa_exemption_scheme_joined_at' => ['nullable', 'date'],
             'napsa_exemption_document_id' => ['nullable', 'integer', Rule::exists('employee_documents', 'id')],
-            'nhima_number' => ['nullable', 'string', 'max:50'],
+            'nhima_number' => ['nullable', 'string', 'max:50', \App\Support\ZambiaInput::nhimaRule()],
             'email' => ['nullable', 'email', 'max:150'],
-            'whatsapp_phone' => ['nullable', 'string', 'max:30'],
+            'whatsapp_phone' => ['nullable', 'string', 'max:30', \App\Support\ZambiaInput::phoneRule()],
             'job_title' => ['required', 'string', 'max:100'],
             'department' => ['nullable', 'string', 'max:100'],
             'job_category' => ['required', 'in:domestic,general,shop,skilled,management'],
