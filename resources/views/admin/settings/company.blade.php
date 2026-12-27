@@ -11,6 +11,9 @@
     </div>
     <div class="flex flex-wrap gap-2 text-xs font-semibold">
         <a href="{{ route('settings.statutory') }}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Statutory Rules &amp; Wages →</a>
+        @can('manage-settings')
+            <a href="{{ route('settings.branding.index') }}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Branding →</a>
+        @endcan
         @can('manage-team')
             <a href="{{ route('settings.team.index') }}" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white hover:bg-navy-700">Team &amp; Access →</a>
         @endcan
