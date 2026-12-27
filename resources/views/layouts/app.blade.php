@@ -165,14 +165,14 @@
         @endif
         body[data-zs-theme="curved"] { background-color: #f4f7fb !important; }
         body[data-zs-theme="curved"] main .bg-white.rounded-xl { border-radius: 18px !important; border: 1px solid #e6ebf2 !important; }
-        body[data-zs-theme="curved"] main .grid.gap-4 > div:nth-child(1),
-        body[data-zs-theme="curved"] main .grid.gap-4 > a:nth-child(1) { background-color: {{ $__pal['primary_soft'] }} !important; border: none !important; border-radius: 16px !important; }
-        body[data-zs-theme="curved"] main .grid.gap-4 > div:nth-child(2),
-        body[data-zs-theme="curved"] main .grid.gap-4 > a:nth-child(2) { background-color: {{ $__pal['accent_soft'] }} !important; border: none !important; border-radius: 16px !important; }
-        body[data-zs-theme="curved"] main .grid.gap-4 > div:nth-child(3),
-        body[data-zs-theme="curved"] main .grid.gap-4 > a:nth-child(3) { background-color: #eefbf5 !important; border: none !important; border-radius: 16px !important; }
-        body[data-zs-theme="curved"] main .grid.gap-4 > div:nth-child(4),
-        body[data-zs-theme="curved"] main .grid.gap-4 > a:nth-child(4) { background-color: #f5f3ff !important; border: none !important; border-radius: 16px !important; }
+        body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(1),
+        body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(1) { background-color: {{ $__pal['primary_soft'] }} !important; border: none !important; border-radius: 16px !important; }
+        body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(2),
+        body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(2) { background-color: {{ $__pal['accent_soft'] }} !important; border: none !important; border-radius: 16px !important; }
+        body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(3),
+        body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(3) { background-color: #eefbf5 !important; border: none !important; border-radius: 16px !important; }
+        body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(4),
+        body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(4) { background-color: #f5f3ff !important; border: none !important; border-radius: 16px !important; }
         body[data-zs-theme="curved"] main button[type="submit"],
         body[data-zs-theme="curved"] main a[class*="bg-navy-"],
         body[data-zs-theme="curved"] main a[class*="bg-teal-"] { border-radius: 999px !important; background-color: {{ $__pal['btn_primary_bg'] }} !important; color: {{ $__pal['btn_primary_text'] }} !important; border: none !important; }
@@ -190,22 +190,22 @@
         body[data-zs-theme="hub"] aside[data-zs-sidebar] { background-color: #ffffff !important; color: #0f172a !important; border-right: 1px solid #e2e8f0 !important; }
         body[data-zs-theme="hub"] { background-color: #f5f7fb !important; }
         body[data-zs-theme="hub"] main .bg-white.rounded-xl { border-radius: 12px !important; border: 1px solid #e5e9f0 !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(1),
-        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(1) { background-color: {{ $__layoutBrand['primary'] }} !important; border: none !important; border-radius: 12px !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(1) *,
-        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(1) * { color: {{ $__pal['on_primary'] }} !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(2),
-        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(2) { background-color: {{ $__layoutBrand['accent'] }} !important; border: none !important; border-radius: 12px !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(2) *,
-        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(2) * { color: {{ $__pal['on_accent'] }} !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(3),
-        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(3) { background-color: #0f766e !important; border: none !important; border-radius: 12px !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(3) *,
-        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(3) * { color: #ffffff !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(4),
-        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(4) { background-color: #1e293b !important; border: none !important; border-radius: 12px !important; }
-        body[data-zs-theme="hub"] main .grid.gap-4 > div:nth-child(4) *,
-        body[data-zs-theme="hub"] main .grid.gap-4 > a:nth-child(4) * { color: #ffffff !important; }
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(1),
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(1) { background-color: {{ $__pal['btn_primary_bg'] }} !important; border: none !important; border-radius: 12px !important; }
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(1) *,
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(1) * { color: {{ $__pal['btn_primary_text'] }} !important; }
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(2),
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(2) { background-color: {{ $__layoutBrand['accent'] }} !important; border: none !important; border-radius: 12px !important; }
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(2) *,
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(2) * { color: {{ $__pal['on_accent'] }} !important; }
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(3),
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(3) { background-color: #0f766e !important; border: none !important; border-radius: 12px !important; }
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(3) *,
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(3) * { color: #ffffff !important; }
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(4),
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(4) { background-color: #1e293b !important; border: none !important; border-radius: 12px !important; }
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(4) *,
+        body[data-zs-theme="hub"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(4) * { color: #ffffff !important; }
         body[data-zs-theme="hub"] main button,
         body[data-zs-theme="hub"] main a[class*="px-"][class*="py-"] { border-radius: 6px !important; }
         body[data-zs-theme="hub"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
@@ -219,14 +219,14 @@
         body[data-zs-theme="minimal"] aside[data-zs-sidebar] { background-color: #ffffff !important; color: #0f172a !important; border-right: 1px solid #eceef2 !important; }
         body[data-zs-theme="minimal"] { background-color: #f6f7f9 !important; }
         body[data-zs-theme="minimal"] main .bg-white.rounded-xl { border-radius: 20px !important; border: 1px solid #eceef2 !important; }
-        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(1),
-        body[data-zs-theme="minimal"] main .grid.gap-4 > a:nth-child(1) { background-color: {{ $__pal['primary_soft'] }} !important; border: none !important; border-radius: 20px !important; }
-        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(2),
-        body[data-zs-theme="minimal"] main .grid.gap-4 > a:nth-child(2) { background-color: {{ $__pal['accent_soft'] }} !important; border: none !important; border-radius: 20px !important; }
-        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(3),
-        body[data-zs-theme="minimal"] main .grid.gap-4 > a:nth-child(3) { background-color: #dcfce7 !important; border: none !important; border-radius: 20px !important; }
-        body[data-zs-theme="minimal"] main .grid.gap-4 > div:nth-child(4),
-        body[data-zs-theme="minimal"] main .grid.gap-4 > a:nth-child(4) { background-color: #ede9fe !important; border: none !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(1),
+        body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(1) { background-color: {{ $__pal['primary_soft'] }} !important; border: none !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(2),
+        body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(2) { background-color: {{ $__pal['accent_soft'] }} !important; border: none !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(3),
+        body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(3) { background-color: #dcfce7 !important; border: none !important; border-radius: 20px !important; }
+        body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(4),
+        body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(4) { background-color: #ede9fe !important; border: none !important; border-radius: 20px !important; }
         body[data-zs-theme="minimal"] main button[type="submit"],
         body[data-zs-theme="minimal"] main a[class*="bg-navy-"],
         body[data-zs-theme="minimal"] main a[class*="bg-teal-"] { background-color: {{ $__pal['btn_primary_bg'] }} !important; color: {{ $__pal['btn_primary_text'] }} !important; border-radius: 999px !important; border: none !important; }
