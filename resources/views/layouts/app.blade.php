@@ -87,7 +87,7 @@
         }
         aside[data-zs-sidebar] img[src*="/brand-logo/"],
         aside[data-zs-sidebar] img[src*="/branding/logo"] {
-            filter: invert(1);
+            filter: brightness(0);
         }
         aside[data-zs-sidebar] [class*="border-white"],
         aside[data-zs-sidebar] [class*="border-b"],
@@ -149,7 +149,7 @@
         /* Match mobile top bar when white sidebar mode is active */
         header[data-zs-mobile-bar="light"] img[src*="/brand-logo/"],
         header[data-zs-mobile-bar="light"] img[src*="/branding/logo"] {
-            filter: invert(1);
+            filter: brightness(0);
         }
         header[data-zs-mobile-bar="light"] a,
         header[data-zs-mobile-bar="light"] button {
