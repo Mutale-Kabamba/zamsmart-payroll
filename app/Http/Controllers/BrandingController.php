@@ -21,12 +21,13 @@ class BrandingController extends Controller
         $templates = CompanyBrand::EMAIL_TEMPLATES;
         $palettes = CompanyBrand::PALETTES;
         $sidebarModes = CompanyBrand::SIDEBAR_MODES;
+        $portalThemes = CompanyBrand::PORTAL_THEMES;
         $radii = CompanyBrand::RADII;
         $fonts = CompanyBrand::FONTS;
         $zamLogo = CompanyBrand::zamLogoDataUri();
 
         return view('admin.settings.branding', compact(
-            'company', 'brand', 'templates', 'palettes', 'sidebarModes', 'radii', 'fonts', 'zamLogo'
+            'company', 'brand', 'templates', 'palettes', 'sidebarModes', 'portalThemes', 'radii', 'fonts', 'zamLogo'
         ));
     }
 
@@ -41,6 +42,8 @@ class BrandingController extends Controller
         $data = $request->validate([
             'brand_primary_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'brand_accent_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'brand_portal_theme' => ['nullable', Rule::in(array_keys(CompanyBrand::PORTAL_THEMES))],
+            'brand_slug' => ['nullable', 'string', 'max:80', 'regex:/^[a-z0-9-]+$/', Rule::unique('company_profiles', 'brand_slug')->ignore($company->id)],
             'brand_sidebar_mode' => ['nullable', Rule::in(array_keys(CompanyBrand::SIDEBAR_MODES))],
             'brand_radius' => ['nullable', Rule::in(array_keys(CompanyBrand::RADII))],
             'brand_font' => ['nullable', Rule::in(array_keys(CompanyBrand::FONTS))],
@@ -79,9 +82,15 @@ class BrandingController extends Controller
             $logoDarkPath = $request->file('brand_logo_dark')->store($company->storagePath('branding'));
         }
 
+        $slug = ! empty($data['brand_slug'])
+            ? strtolower(trim($data['brand_slug']))
+            : ($company->brand_slug ?: \Illuminate\Support\Str::slug($company->name));
+
         $company->update([
             'brand_primary_color' => strtolower($data['brand_primary_color']),
             'brand_accent_color' => strtolower($data['brand_accent_color']),
+            'brand_portal_theme' => $data['brand_portal_theme'] ?? 'default',
+            'brand_slug' => $slug ?: null,
             'brand_sidebar_mode' => $data['brand_sidebar_mode'] ?? 'brand',
             'brand_radius' => $data['brand_radius'] ?? 'balanced',
             'brand_font' => $data['brand_font'] ?? 'titillium',
@@ -109,6 +118,7 @@ class BrandingController extends Controller
         $company->update([
             'brand_primary_color' => null,
             'brand_accent_color' => null,
+            'brand_portal_theme' => 'default',
             'brand_sidebar_mode' => 'brand',
             'brand_radius' => 'balanced',
             'brand_font' => 'titillium',
@@ -159,6 +169,48 @@ class BrandingController extends Controller
         return response(Storage::disk()->get($path), 200, [
             'Content-Type' => Storage::disk()->mimeType($path) ?: 'image/png',
             'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
+
+    /** Public branded company login page at /login/{slug}. */
+    public function brandedLogin(string $slug): View
+    {
+        $company = \App\Models\CompanyProfile::where('brand_slug', $slug)->firstOrFail();
+        $brand = CompanyBrand::for($company);
+        abort_unless($brand['allowed'], 404);
+
+        $theme = in_array($brand['portal_theme'], ['curved', 'hub', 'minimal'], true)
+            ? $brand['portal_theme']
+            : 'curved';
+
+        return view("auth.branded.{$theme}", [
+            'company' => $company,
+            'brand' => $brand,
+            'isPreview' => false,
+        ]);
+    }
+
+    /** Live login page preview inside Settings -> Branding. */
+    public function previewLogin(Request $request, string $theme): View
+    {
+        abort_unless(in_array($theme, ['curved', 'hub', 'minimal'], true), 404);
+
+        $company = Tenant::company();
+        $brand = CompanyBrand::for($company);
+        if ($brand['allowed']) {
+            if ($request->filled('primary')) {
+                $brand['primary'] = CompanyBrand::safeHex($request->query('primary'), $brand['primary']);
+            }
+            if ($request->filled('accent')) {
+                $brand['accent'] = CompanyBrand::safeHex($request->query('accent'), $brand['accent']);
+            }
+            $brand['palette'] = CompanyBrand::palette($brand['primary'], $brand['accent'], $brand['sidebar_mode']);
+        }
+
+        return view("auth.branded.{$theme}", [
+            'company' => $company,
+            'brand' => $brand,
+            'isPreview' => true,
         ]);
     }
 }

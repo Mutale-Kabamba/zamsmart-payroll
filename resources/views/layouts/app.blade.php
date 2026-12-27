@@ -75,6 +75,23 @@
             background-color: {{ $__pal['sidebar_active_bg'] }} !important;
             color: {{ $__pal['sidebar_text'] }} !important;
         }
+        @if($__layoutBrand['portal_theme'] === 'curved')
+        body[data-zs-theme="curved"] aside[data-zs-sidebar] { background-color: {{ $__layoutBrand['primary'] }} !important; color: {{ $__pal['on_primary'] }} !important; border-right: none !important; }
+        body[data-zs-theme="curved"] aside[data-zs-sidebar] a.border-l-2,
+        body[data-zs-theme="curved"] aside[data-zs-sidebar] a[class*="bg-white/15"] { background-color: #f8fafc !important; color: {{ $__layoutBrand['primary'] }} !important; border-radius: 999px 0 0 999px !important; margin-right: -12px !important; border-left: none !important; font-weight: 700 !important; }
+        @elseif($__layoutBrand['portal_theme'] === 'hub')
+        body[data-zs-theme="hub"] aside[data-zs-sidebar] { background-color: #ffffff !important; color: #0f172a !important; border-right: 1px solid #e2e8f0 !important; }
+        body[data-zs-theme="hub"] aside[data-zs-sidebar] a,
+        body[data-zs-theme="hub"] aside[data-zs-sidebar] button { color: #475569 !important; }
+        body[data-zs-theme="hub"] aside[data-zs-sidebar] a[class*="bg-white/15"] { background-color: {{ $__pal['primary_soft'] }} !important; color: {{ $__layoutBrand['primary'] }} !important; border-left-color: {{ $__layoutBrand['primary'] }} !important; }
+        body[data-zs-theme="hub"] { background-color: {{ $__pal['primary_soft'] }} !important; }
+        @elseif($__layoutBrand['portal_theme'] === 'minimal')
+        body[data-zs-theme="minimal"] aside[data-zs-sidebar] { background-color: #ffffff !important; color: #0f172a !important; border-right: 1px solid #e2e8f0 !important; }
+        body[data-zs-theme="minimal"] aside[data-zs-sidebar] a,
+        body[data-zs-theme="minimal"] aside[data-zs-sidebar] button { color: #475569 !important; }
+        body[data-zs-theme="minimal"] aside[data-zs-sidebar] a[class*="bg-white/15"] { background-color: {{ $__layoutBrand['accent'] }} !important; color: {{ $__pal['on_accent'] }} !important; border-radius: 999px !important; border-left: none !important; font-weight: 700 !important; }
+        body[data-zs-theme="minimal"] { background-color: #f8fafc !important; }
+        @endif
         @endif
         .tabular-nums { font-variant-numeric: tabular-nums; }
         [x-cloak] { display: none !important; }
@@ -129,7 +146,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
+<body data-zs-theme="{{ $__layoutBrand['portal_theme'] }}" class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
     @php
         $user = auth()->user();
         // Things waiting for this person's approval (staff), and whether an employee manages anyone (portal).

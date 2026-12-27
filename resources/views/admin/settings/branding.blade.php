@@ -51,6 +51,8 @@
               primary: @js($brand['primary']),
               accent: @js($brand['accent']),
               sidebarMode: @js($brand['sidebar_mode']),
+              portalTheme: @js($brand['portal_theme']),
+              brandSlug: @js($brand['slug'] ?? \Illuminate\Support\Str::slug($company->name)),
               radius: @js($brand['radius_key']),
               font: @js($brand['font_key']),
               template: @js($brand['email_template']),
@@ -60,6 +62,7 @@
               portalGreeting: @js($brand['portal_greeting'] ?? ''),
               companyName: @js($company->name),
               basePreviewUrl: @js(url('/settings/branding/email-preview')),
+              baseLoginPreviewUrl: @js(url('/settings/branding/login-preview')),
               radii: @js($radii),
               fonts: @js($fonts),
           })"
@@ -113,6 +116,54 @@
                         <span class="px-2 py-0.5 font-semibold" :style="'background:' + primarySoft + '; color:' + primary + '; border-radius:' + currentRadius.btn">Adaptive Tint Badge</span>
                         <span x-text="supportEmail ? ('Support: ' + supportEmail) : 'No custom support email set'"></span>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Full Portal & Login Page UI Theme Picker --}}
+        <div class="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Full Portal &amp; Login Page UI Theme</h2>
+                    <p class="text-xs text-slate-500">Pick how both your workspace (Admin + Employee Portal) and your dedicated branded login page look.</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="text-slate-500 font-semibold">Branded Login URL:</span>
+                    <code class="px-2 py-1 rounded bg-slate-100 border border-slate-200 text-navy-900" x-text="'/login/' + (brandSlug || 'your-company')"></code>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                @foreach($portalThemes as $tKey => $tMeta)
+                    <label @click="portalTheme = '{{ $tKey }}'"
+                           :class="portalTheme === '{{ $tKey }}' ? 'border-navy-900 bg-sky-50/70 ring-1 ring-navy-900' : 'border-slate-200 hover:border-accent'"
+                           class="rounded-xl border p-4 cursor-pointer transition flex flex-col gap-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 font-bold text-slate-900">
+                                <input type="radio" name="brand_portal_theme" value="{{ $tKey }}" x-model="portalTheme">
+                                {{ $tMeta['name'] }}
+                            </span>
+                            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold text-slate-500">{{ $tMeta['tag'] }}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 flex-1">{{ $tMeta['desc'] }}</p>
+                        @if($tKey !== 'default')
+                            <a :href="baseLoginPreviewUrl + '/{{ $tKey }}?primary=' + encodeURIComponent(primary) + '&accent=' + encodeURIComponent(accent)"
+                               target="_blank"
+                               @click.stop
+                               class="text-[11px] font-semibold text-accent hover:text-navy-900 hover:underline">
+                                Preview Login Page ↗
+                            </a>
+                        @endif
+                    </label>
+                @endforeach
+            </div>
+
+            <div class="max-w-sm text-xs pt-2 border-t border-slate-100">
+                <label class="block font-semibold text-slate-700 mb-1">Custom Login URL Slug (lowercase, hyphens)</label>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400">/login/</span>
+                    <input name="brand_slug" x-model="brandSlug" pattern="[a-z0-9-]+" placeholder="acme-zambia"
+                           class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs">
                 </div>
             </div>
         </div>
@@ -300,6 +351,9 @@
             primary: cfg.primary,
             accent: cfg.accent,
             sidebarMode: cfg.sidebarMode,
+            portalTheme: cfg.portalTheme,
+            brandSlug: cfg.brandSlug,
+            baseLoginPreviewUrl: cfg.baseLoginPreviewUrl,
             radius: cfg.radius,
             font: cfg.font,
             template: cfg.template,

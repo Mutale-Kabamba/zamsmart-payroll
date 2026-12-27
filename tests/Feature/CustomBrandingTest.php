@@ -161,6 +161,50 @@ class CustomBrandingTest extends TestCase
         $this->assertEquals(CompanyBrand::DEFAULT_PRIMARY, $resetBrand['primary']);
         $this->assertEquals('brand', $resetBrand['sidebar_mode']);
         $this->assertEquals('balanced', $resetBrand['radius_key']);
+        $this->assertEquals('default', $resetBrand['portal_theme']);
         $this->assertTrue($resetBrand['show_zamsmart_footer']);
+    }
+
+    public function test_portal_themes_and_branded_login_pages_work_for_enterprise_and_block_growth(): void
+    {
+        [$enterprise, $entAdmin] = $this->makeCompanyWithPlan('enterprise');
+        Tenant::set($enterprise);
+
+        $this->actingAs($entAdmin)
+            ->post(route('settings.branding.update'), [
+                'brand_primary_color' => '#3b0764',
+                'brand_accent_color' => '#a855f7',
+                'brand_portal_theme' => 'curved',
+                'brand_slug' => 'acme-zambia',
+                'brand_email_template' => 'classic_navy',
+                'brand_portal_greeting' => 'Hello Acme Team',
+            ])
+            ->assertRedirect();
+
+        // Live preview works for all 3 custom themes
+        foreach (['curved', 'hub', 'minimal'] as $theme) {
+            $this->actingAs($entAdmin)
+                ->get(route('settings.branding.login-preview', $theme))
+                ->assertOk()
+                ->assertSee('Hello Acme Team', false);
+        }
+
+        // Public branded login page works for Enterprise slug
+        $this->get(route('login.branded', 'acme-zambia'))
+            ->assertOk()
+            ->assertSee('Hello Acme Team', false)
+            ->assertSee('enhancePasswordInputs', false);
+
+        // Authenticated portal injects data-zs-theme="curved"
+        $entAdmin->unsetRelation('company');
+        $this->actingAs($entAdmin->fresh('company.subscription'))
+            ->get(route('settings.branding.index'))
+            ->assertOk()
+            ->assertSee('data-zs-theme="curved"', false);
+
+        // Non-enterprise company slug returns 404
+        [$growth] = $this->makeCompanyWithPlan('growth');
+        $growth->update(['brand_slug' => 'growth-co', 'brand_portal_theme' => 'hub']);
+        $this->get(route('login.branded', 'growth-co'))->assertNotFound();
     }
 }

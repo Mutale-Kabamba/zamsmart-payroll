@@ -91,6 +91,7 @@ Route::get('/dpa', [MarketingController::class, 'dpa'])->name('legal.dpa');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/login/{slug}', [\App\Http\Controllers\BrandingController::class, 'brandedLogin'])->name('login.branded');
 
 // Forgot / Reset password flow
 Route::get('/forgot-password', [\App\Http\Controllers\PasswordResetController::class, 'showLinkRequestForm'])->name('password.request');
@@ -449,6 +450,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/reset', [\App\Http\Controllers\BrandingController::class, 'reset'])->name('reset');
             Route::get('/logo/{variant?}', [\App\Http\Controllers\BrandingController::class, 'logo'])->name('logo');
             Route::get('/email-preview/{template}', [\App\Http\Controllers\BrandingController::class, 'previewEmail'])->name('email-preview');
+            Route::get('/login-preview/{theme}', [\App\Http\Controllers\BrandingController::class, 'previewLogin'])->name('login-preview');
         });
         Route::middleware('can:manage-settings')->prefix('settings/benefits')->name('settings.benefits.')->group(function () {
             Route::get('/', [BenefitSchemeController::class, 'index'])->name('index');

@@ -62,6 +62,14 @@ class CompanyBrand
         'serif' => ['label' => 'Classic Serif', 'css' => 'Georgia, "Times New Roman", serif', 'pdf' => 'DejaVu Serif'],
     ];
 
+    /** @var array<string, array{name: string, desc: string, tag: string}> */
+    public const PORTAL_THEMES = [
+        'default' => ['name' => 'ZamSmart Default', 'desc' => 'Flat solid navy shell with crisp hairline borders.', 'tag' => 'Standard'],
+        'curved' => ['name' => 'Curved Brand Shell', 'desc' => 'Solid brand sidebar with rounded white active-tab cutout & curved login.', 'tag' => 'Jobie-inspired'],
+        'hub' => ['name' => 'Light HR Hub', 'desc' => 'Crisp white sidebar, soft greeting bar & structured quick-access layout.', 'tag' => 'Creativo-inspired'],
+        'minimal' => ['name' => 'Soft Minimal', 'desc' => 'Airy canvas, solid accent active pill & centered minimal avatar footer.', 'tag' => 'Niond-inspired'],
+    ];
+
     public static function isAllowed(?CompanyProfile $company): bool
     {
         if (! $company) {
@@ -94,6 +102,9 @@ class CompanyBrand
         $template = $allowed && array_key_exists((string) $company?->brand_email_template, self::EMAIL_TEMPLATES)
             ? (string) $company->brand_email_template
             : self::DEFAULT_EMAIL_TEMPLATE;
+        $portalTheme = $allowed && array_key_exists((string) $company?->brand_portal_theme, self::PORTAL_THEMES)
+            ? (string) $company->brand_portal_theme
+            : 'default';
 
         $palette = self::palette($primary, $accent, $sidebarMode);
 
@@ -103,6 +114,8 @@ class CompanyBrand
             'accent' => $accent,
             'palette' => $palette,
             'sidebar_mode' => $sidebarMode,
+            'portal_theme' => $portalTheme,
+            'slug' => $allowed ? ($company?->brand_slug ?: null) : null,
             'radius_key' => $radiusKey,
             'radius' => self::RADII[$radiusKey],
             'font_key' => $fontKey,
