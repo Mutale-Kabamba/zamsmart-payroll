@@ -9,7 +9,7 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     {{-- Request Leave Form --}}
-    <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 min-w-0 overflow-hidden">
         <h2 class="text-base font-bold text-slate-900 mb-3">Request Leave</h2>
         <div class="grid grid-cols-2 gap-2 mb-4">
             @foreach($leaveBalances as $row)
@@ -31,7 +31,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="flex flex-col sm:grid sm:grid-cols-2 gap-3">
                 <div class="min-w-0">
                     <label for="portal-start-date" class="block text-xs font-semibold text-slate-700 mb-1">First day</label>
                     <input id="portal-start-date" type="date" name="start_date" x-model="start" required class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900">

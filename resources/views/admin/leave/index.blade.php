@@ -101,8 +101,8 @@
         </div>
 
         {{-- Record leave for an employee --}}
-        <div>
-            <form method="POST" action="{{ route('leave.record') }}" x-data="leaveDays(@js(\App\Support\LeaveCalendar::holidayListForJs()), @js(\App\Models\WorkSchedule::companyDefault()?->forJs()), @js($employees->mapWithKeys(fn ($e) => [$e->id => $e->schedule()?->forJs((int) $e->schedule_offset)])))" class="bg-white rounded-xl border border-slate-200 p-5 space-y-3 lg:sticky lg:top-6">
+        <div class="min-w-0">
+            <form method="POST" action="{{ route('leave.record') }}" x-data="leaveDays(@js(\App\Support\LeaveCalendar::holidayListForJs()), @js(\App\Models\WorkSchedule::companyDefault()?->forJs()), @js($employees->mapWithKeys(fn ($e) => [$e->id => $e->schedule()?->forJs((int) $e->schedule_offset)])))" class="bg-white rounded-xl border border-slate-200 p-5 space-y-3 min-w-0 overflow-hidden lg:sticky lg:top-6">
                 @csrf
                 <h2 class="text-base font-bold text-slate-900">Record leave</h2>
                 <select name="employee_id" x-model="employeeId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Employee">
@@ -114,7 +114,7 @@
                 <select name="leave_type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Leave type">
                     @foreach($types as $type)<option value="{{ $type->code }}" @selected(old('leave_type') === $type->code)>{{ $type->name }}</option>@endforeach
                 </select>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="flex flex-col sm:grid sm:grid-cols-2 gap-3">
                     <div class="min-w-0">
                         <label for="admin-leave-start-date" class="block text-xs font-semibold text-slate-700 mb-1">First day</label>
                         <input id="admin-leave-start-date" type="date" name="start_date" x-model="start" required class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900">

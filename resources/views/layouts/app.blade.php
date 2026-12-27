@@ -314,10 +314,30 @@
             main input[type="date"],
             main input[type="month"],
             main input[type="time"] {
+                -webkit-appearance: none;
+                appearance: none;
                 width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                height: 44px;
                 min-height: 44px;
-                display: block;
-                box-sizing: border-box;
+                line-height: 1.4;
+                display: block !important;
+                box-sizing: border-box !important;
+                text-align: left !important;
+                background-color: #ffffff;
+            }
+            main input[type="date"]::-webkit-date-and-time-value,
+            main input[type="month"]::-webkit-date-and-time-value,
+            main input[type="time"]::-webkit-date-and-time-value {
+                text-align: left;
+                min-height: 1.4em;
+            }
+            main form,
+            main form > div,
+            main .bg-white.rounded-xl {
+                min-width: 0;
+                max-width: 100%;
             }
             main button:not([role="switch"]),
             main a[class*="px-"][class*="py-"] {
