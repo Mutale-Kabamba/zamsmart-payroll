@@ -153,9 +153,23 @@ class CompanyBrand
         $sidebarText = self::contrastText($sidebarBg);
         $sidebarIsLight = $sidebarText !== '#ffffff';
 
+        // Guaranteed readable ink & button colors even when brand primary/accent is white or very pale.
+        $primaryOnLight = self::readableOnLight($primary, '#0f172a', 4.5);
+        $accentOnLight = self::readableOnLight($accent, '#1e293b', 4.5);
+        $btnPrimaryBg = self::contrastRatio($primary, '#ffffff') >= 2.2
+            ? $primary
+            : (self::contrastRatio($accent, '#ffffff') >= 2.2 ? $accent : '#0f172a');
+        $btnPrimaryText = self::contrastText($btnPrimaryBg);
+        $btnPrimaryHover = self::shiftLuminance($btnPrimaryBg, self::luminance($btnPrimaryBg) > 0.4 ? -0.10 : 0.12);
+
         return [
             'on_primary' => $onPrimary,
             'on_accent' => $onAccent,
+            'primary_on_light' => $primaryOnLight,
+            'accent_on_light' => $accentOnLight,
+            'btn_primary_bg' => $btnPrimaryBg,
+            'btn_primary_text' => $btnPrimaryText,
+            'btn_primary_hover' => $btnPrimaryHover,
             'primary_hover' => $primaryHover,
             'accent_hover' => $accentHover,
             'primary_soft' => self::mix($primary, '#ffffff', 0.90),
@@ -167,9 +181,36 @@ class CompanyBrand
             'sidebar_text' => $sidebarText,
             'sidebar_muted' => $sidebarIsLight ? '#475569' : 'rgba(255,255,255,0.70)',
             'sidebar_border' => $sidebarIsLight ? '#e2e8f0' : 'rgba(255,255,255,0.12)',
-            'sidebar_active_bg' => $sidebarIsLight ? self::mix($primary, '#ffffff', 0.90) : 'rgba(255,255,255,0.14)',
+            'sidebar_active_bg' => $sidebarIsLight ? self::mix($primaryOnLight, '#ffffff', 0.90) : 'rgba(255,255,255,0.14)',
             'sidebar_is_light' => $sidebarIsLight,
         ];
+    }
+
+    /**
+     * Ensures a color has at least $minContrast against pure white (#ffffff)
+     * so links, headings, amounts, and tabs never turn invisible on white surfaces.
+     */
+    public static function readableOnLight(string $hex, string $fallback = '#0f172a', float $minContrast = 4.5): string
+    {
+        $candidate = self::safeHex($hex, $fallback);
+        if (self::contrastRatio($candidate, '#ffffff') >= $minContrast) {
+            return $candidate;
+        }
+
+        // If very pale/desaturated (like white or off-white), jump straight to crisp dark slate fallback.
+        [$r, $g, $b] = self::hexToRgb($candidate);
+        if (max($r, $g, $b) - min($r, $g, $b) < 20 && self::luminance($candidate) > 0.65) {
+            return $fallback;
+        }
+
+        for ($i = 1; $i <= 10; $i++) {
+            $darkened = self::shiftLuminance($candidate, -$i * 0.10);
+            if (self::contrastRatio($darkened, '#ffffff') >= $minContrast) {
+                return $darkened;
+            }
+        }
+
+        return $fallback;
     }
 
     public static function contrastText(string $hex): string

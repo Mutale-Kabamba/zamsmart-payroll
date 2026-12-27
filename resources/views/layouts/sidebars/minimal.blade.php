@@ -107,7 +107,7 @@
                      class="h-12 w-12 rounded-full object-cover border-2 border-slate-100">
             @else
                 <span class="inline-flex h-12 w-12 items-center justify-center rounded-full text-sm font-extrabold"
-                      style="background: {{ $__pal['primary_soft'] }}; color: {{ $__layoutBrand['primary'] }};">{{ $user->initials() }}</span>
+                      style="background: {{ $__pal['btn_primary_bg'] }}; color: {{ $__pal['btn_primary_text'] }};">{{ $user->initials() }}</span>
             @endif
             <div class="w-full min-w-0">
                 <div class="text-sm font-bold text-slate-900 truncate leading-tight group-hover:underline">{{ $user->name }}</div>

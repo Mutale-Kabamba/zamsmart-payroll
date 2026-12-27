@@ -131,6 +131,13 @@ class CustomBrandingTest extends TestCase
         $this->assertEquals('#0f172a', $lightPal['on_primary']);
         $this->assertEquals('#ffffff', $lightPal['on_accent']);
 
+        // White/pale brand colors MUST still produce crisp readable on-light ink & button backgrounds
+        $whitePal = CompanyBrand::palette('#ffffff', '#f8fafc', 'light');
+        $this->assertGreaterThanOrEqual(4.5, CompanyBrand::contrastRatio($whitePal['primary_on_light'], '#ffffff'));
+        $this->assertGreaterThanOrEqual(4.5, CompanyBrand::contrastRatio($whitePal['accent_on_light'], '#ffffff'));
+        $this->assertGreaterThanOrEqual(4.5, CompanyBrand::contrastRatio($whitePal['btn_primary_bg'], $whitePal['btn_primary_text']));
+        $this->assertGreaterThanOrEqual(2.2, CompanyBrand::contrastRatio($whitePal['btn_primary_bg'], '#ffffff'));
+
         [$company, $admin] = $this->makeCompanyWithPlan('custom');
         Tenant::set($company);
 

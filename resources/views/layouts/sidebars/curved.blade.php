@@ -134,7 +134,8 @@
             @if($user->avatar_path)
                 <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-9 w-9 rounded-full object-cover border-2 border-white/60 shrink-0">
             @else
-                <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-xs font-extrabold shrink-0" style="color: {{ $__layoutBrand['primary'] }};">{{ $user->initials() }}</span>
+                <span class="inline-flex h-9 w-9 items-center justify-center rounded-full text-xs font-extrabold shrink-0"
+                      style="background: {{ $__pal['btn_primary_bg'] }}; color: {{ $__pal['btn_primary_text'] }};">{{ $user->initials() }}</span>
             @endif
             <div class="min-w-0 flex-1">
                 <div class="text-sm font-bold truncate leading-tight" style="color: {{ $__pal['on_primary'] }};">{{ $user->name }}</div>

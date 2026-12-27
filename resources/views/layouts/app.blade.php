@@ -27,19 +27,19 @@
                 extend: {
                     fontFamily: { sans: [{!! json_encode($__layoutBrand['font']['css']) !!}] },
                     colors: {
-                        navy: { DEFAULT: '{{ $__layoutBrand['primary'] }}', 700: '{{ $__pal['primary_hover'] }}', 800: '{{ $__layoutBrand['primary'] }}', 900: '{{ $__layoutBrand['primary'] }}', 950: '{{ $__layoutBrand['primary'] }}' },
-                        accent: { DEFAULT: '{{ $__layoutBrand['accent'] }}', light: '{{ $__pal['accent_hover'] }}' },
+                        navy: { DEFAULT: '{{ $__pal['btn_primary_bg'] }}', 700: '{{ $__pal['btn_primary_hover'] }}', 800: '{{ $__pal['btn_primary_bg'] }}', 900: '{{ $__pal['primary_on_light'] }}', 950: '{{ $__pal['primary_on_light'] }}' },
+                        accent: { DEFAULT: '{{ $__pal['accent_on_light'] }}', light: '{{ $__pal['accent_hover'] }}' },
                         teal: {
                             50: '{{ $__layoutBrand['allowed'] ? $__pal['primary_soft'] : '#eff7ff' }}',
                             100: '{{ $__layoutBrand['allowed'] ? $__pal['accent_soft'] : '#dbeeff' }}',
                             200: '{{ $__layoutBrand['allowed'] ? $__pal['primary_border'] : '#bfe0ff' }}',
-                            300: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['accent'] : '#7cc0ff' }}',
-                            400: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['accent'] : '#4aa8ff' }}',
-                            500: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['accent'] : '#1d7be0' }}',
-                            600: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['primary'] : '#0a3d8f' }}',
-                            700: '{{ $__layoutBrand['allowed'] ? $__pal['primary_hover'] : '#082f70' }}',
-                            800: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['primary'] : '#05214f' }}',
-                            900: '{{ $__layoutBrand['allowed'] ? $__layoutBrand['primary'] : '#031634' }}',
+                            300: '{{ $__layoutBrand['allowed'] ? $__pal['accent_on_light'] : '#7cc0ff' }}',
+                            400: '{{ $__layoutBrand['allowed'] ? $__pal['accent_on_light'] : '#4aa8ff' }}',
+                            500: '{{ $__layoutBrand['allowed'] ? $__pal['accent_on_light'] : '#1d7be0' }}',
+                            600: '{{ $__layoutBrand['allowed'] ? $__pal['btn_primary_bg'] : '#0a3d8f' }}',
+                            700: '{{ $__layoutBrand['allowed'] ? $__pal['primary_on_light'] : '#082f70' }}',
+                            800: '{{ $__layoutBrand['allowed'] ? $__pal['primary_on_light'] : '#05214f' }}',
+                            900: '{{ $__layoutBrand['allowed'] ? $__pal['primary_on_light'] : '#031634' }}',
                         },
                     },
                 },
@@ -79,10 +79,10 @@
         }
         @endif
         @if($__pal['sidebar_is_light'])
-        /* Adaptive Light/White Sidebar Contrast — invert logo, accent text & icons */
+        /* Adaptive Light/White Sidebar Contrast — black logo, contrast-safe accent text & icons */
         aside[data-zs-sidebar] {
             background-color: #ffffff !important;
-            color: {{ $__layoutBrand['accent'] }} !important;
+            color: {{ $__pal['accent_on_light'] }} !important;
             border-right: 1px solid #e2e8f0 !important;
         }
         aside[data-zs-sidebar] img[src*="/brand-logo/"],
@@ -100,51 +100,51 @@
         }
         aside[data-zs-sidebar] a,
         aside[data-zs-sidebar] button {
-            color: {{ $__layoutBrand['accent'] }} !important;
+            color: {{ $__pal['accent_on_light'] }} !important;
         }
         aside[data-zs-sidebar] a svg,
         aside[data-zs-sidebar] button svg {
-            color: {{ $__layoutBrand['accent'] }} !important;
+            color: {{ $__pal['accent_on_light'] }} !important;
         }
         aside[data-zs-sidebar] a:hover,
         aside[data-zs-sidebar] button:hover {
             background-color: {{ $__pal['accent_soft'] }} !important;
-            color: {{ $__pal['accent_hover'] }} !important;
+            color: {{ $__pal['primary_on_light'] }} !important;
         }
         aside[data-zs-sidebar] a:hover svg,
         aside[data-zs-sidebar] button:hover svg {
-            color: {{ $__pal['accent_hover'] }} !important;
+            color: {{ $__pal['primary_on_light'] }} !important;
         }
         aside[data-zs-sidebar] .text-white,
         aside[data-zs-sidebar] [class*="text-white/"] {
-            color: {{ $__layoutBrand['accent'] }} !important;
+            color: {{ $__pal['accent_on_light'] }} !important;
         }
         aside[data-zs-sidebar] .text-accent-light {
-            color: {{ $__layoutBrand['accent'] }} !important;
+            color: {{ $__pal['accent_on_light'] }} !important;
         }
         aside[data-zs-sidebar] a.zs-curved-active,
         aside[data-zs-sidebar] a[aria-current="page"] {
             background-color: {{ $__pal['accent_soft'] }} !important;
-            color: {{ $__layoutBrand['accent'] }} !important;
+            color: {{ $__pal['primary_on_light'] }} !important;
             font-weight: 700 !important;
         }
         aside[data-zs-sidebar] a.zs-curved-active svg,
         aside[data-zs-sidebar] a[aria-current="page"] svg {
-            color: {{ $__layoutBrand['accent'] }} !important;
+            color: {{ $__pal['primary_on_light'] }} !important;
         }
         aside[data-zs-sidebar] .zs-curved-active::before,
         aside[data-zs-sidebar] .zs-curved-active::after {
             display: none !important;
         }
         aside[data-zs-sidebar] form button[type="submit"] {
-            border-color: {{ $__layoutBrand['accent'] }} !important;
-            color: {{ $__layoutBrand['accent'] }} !important;
+            border-color: {{ $__pal['accent_on_light'] }} !important;
+            color: {{ $__pal['accent_on_light'] }} !important;
             background-color: #ffffff !important;
         }
         aside[data-zs-sidebar] form button[type="submit"]:hover {
-            background-color: {{ $__layoutBrand['accent'] }} !important;
-            border-color: {{ $__layoutBrand['accent'] }} !important;
-            color: {{ $__pal['on_accent'] }} !important;
+            background-color: {{ $__pal['btn_primary_bg'] }} !important;
+            border-color: {{ $__pal['btn_primary_bg'] }} !important;
+            color: {{ $__pal['btn_primary_text'] }} !important;
         }
         /* Match mobile top bar when white sidebar mode is active */
         header[data-zs-mobile-bar="light"] img[src*="/brand-logo/"],
@@ -153,8 +153,8 @@
         }
         header[data-zs-mobile-bar="light"] a,
         header[data-zs-mobile-bar="light"] button {
-            color: {{ $__layoutBrand['accent'] }} !important;
-            border-color: {{ $__pal['accent_soft'] }} !important;
+            color: {{ $__pal['accent_on_light'] }} !important;
+            border-color: #e2e8f0 !important;
         }
         @endif
         @if($__layoutBrand['portal_theme'] === 'curved')
@@ -175,10 +175,10 @@
         body[data-zs-theme="curved"] main .grid.gap-4 > a:nth-child(4) { background-color: #f5f3ff !important; border: none !important; border-radius: 16px !important; }
         body[data-zs-theme="curved"] main button[type="submit"],
         body[data-zs-theme="curved"] main a[class*="bg-navy-"],
-        body[data-zs-theme="curved"] main a[class*="bg-teal-"] { border-radius: 999px !important; background-color: {{ $__layoutBrand['primary'] }} !important; color: {{ $__pal['on_primary'] }} !important; border: none !important; }
+        body[data-zs-theme="curved"] main a[class*="bg-teal-"] { border-radius: 999px !important; background-color: {{ $__pal['btn_primary_bg'] }} !important; color: {{ $__pal['btn_primary_text'] }} !important; border: none !important; }
         body[data-zs-theme="curved"] main button[type="submit"]:hover,
         body[data-zs-theme="curved"] main a[class*="bg-navy-"]:hover,
-        body[data-zs-theme="curved"] main a[class*="bg-teal-"]:hover { background-color: {{ $__pal['primary_hover'] }} !important; }
+        body[data-zs-theme="curved"] main a[class*="bg-teal-"]:hover { background-color: {{ $__pal['btn_primary_hover'] }} !important; }
         body[data-zs-theme="curved"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
         body[data-zs-theme="curved"] main select,
         body[data-zs-theme="curved"] main textarea { border-radius: 10px !important; border: 1px solid #d8e0ea !important; background-color: #f8fafc; }
@@ -229,7 +229,7 @@
         body[data-zs-theme="minimal"] main .grid.gap-4 > a:nth-child(4) { background-color: #ede9fe !important; border: none !important; border-radius: 20px !important; }
         body[data-zs-theme="minimal"] main button[type="submit"],
         body[data-zs-theme="minimal"] main a[class*="bg-navy-"],
-        body[data-zs-theme="minimal"] main a[class*="bg-teal-"] { background-color: {{ $__layoutBrand['accent'] }} !important; color: {{ $__pal['on_accent'] }} !important; border-radius: 999px !important; border: none !important; }
+        body[data-zs-theme="minimal"] main a[class*="bg-teal-"] { background-color: {{ $__pal['btn_primary_bg'] }} !important; color: {{ $__pal['btn_primary_text'] }} !important; border-radius: 999px !important; border: none !important; }
         body[data-zs-theme="minimal"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
         body[data-zs-theme="minimal"] main select,
         body[data-zs-theme="minimal"] main textarea { border-radius: 12px !important; border: 1px solid #e2e8f0 !important; background-color: #f8fafc !important; }
@@ -244,10 +244,28 @@
         body[data-zs-theme="minimal"] main table td { padding-top: 0.75rem; padding-bottom: 0.75rem; }
         body[data-zs-theme="curved"] main .bg-white.rounded-xl > h2,
         body[data-zs-theme="hub"] main .bg-white.rounded-xl > h2,
-        body[data-zs-theme="minimal"] main .bg-white.rounded-xl > h2 { color: {{ $__layoutBrand['primary'] }}; }
+        body[data-zs-theme="minimal"] main .bg-white.rounded-xl > h2 { color: {{ $__pal['primary_on_light'] }}; }
         body[data-zs-theme="curved"] main table thead,
         body[data-zs-theme="hub"] main table thead,
         body[data-zs-theme="minimal"] main table thead { border-radius: 8px; }
+        /* Ensure active tab pills and links inside main never render invisible on any theme */
+        body[data-zs-theme] main a.bg-navy-900,
+        body[data-zs-theme] main a.bg-teal-600,
+        body[data-zs-theme] main a.bg-teal-700,
+        body[data-zs-theme] main a.bg-teal-800,
+        body[data-zs-theme] main button.bg-navy-900,
+        body[data-zs-theme] main button.bg-teal-600,
+        body[data-zs-theme] main button.bg-teal-700,
+        body[data-zs-theme] main button.bg-teal-800 {
+            background-color: {{ $__pal['btn_primary_bg'] }} !important;
+            color: {{ $__pal['btn_primary_text'] }} !important;
+        }
+        body[data-zs-theme] main .text-teal-600,
+        body[data-zs-theme] main .text-teal-700,
+        body[data-zs-theme] main .text-teal-800,
+        body[data-zs-theme] main .text-navy-900 {
+            color: {{ $__pal['primary_on_light'] }};
+        }
         @endif
         .tabular-nums { font-variant-numeric: tabular-nums; }
         [x-cloak] { display: none !important; }

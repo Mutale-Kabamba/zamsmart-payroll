@@ -107,7 +107,7 @@
                 <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-9 w-9 rounded-lg object-cover border border-slate-200 shrink-0">
             @else
                 <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-xs font-extrabold shrink-0"
-                      style="background: {{ $__layoutBrand['primary'] }}; color: {{ $__pal['on_primary'] }};">{{ $user->initials() }}</span>
+                      style="background: {{ $__pal['btn_primary_bg'] }}; color: {{ $__pal['btn_primary_text'] }};">{{ $user->initials() }}</span>
             @endif
             <div class="min-w-0 flex-1">
                 <div class="text-sm font-bold text-slate-900 truncate leading-tight group-hover:underline">{{ $user->name }}</div>
