@@ -201,13 +201,13 @@
                                         <div class="my-1 border-t border-slate-100"></div>
                                         <form method="POST" action="{{ route('employees.archive', $emp) }}">
                                             @csrf @method('PATCH')
-                                            <button type="submit" class="w-full text-left px-3.5 py-2 font-medium hover:bg-slate-50 {{ $emp->status === 'active' ? 'text-amber-700' : 'text-emerald-700' }}">
+                                            <button type="submit" role="menuitem" class="w-full text-left px-3.5 py-2 font-medium hover:bg-slate-50 {{ $emp->status === 'active' ? 'text-amber-700' : 'text-emerald-700' }}">
                                                 {{ $emp->status === 'active' ? 'Archive Employee' : 'Restore Employee' }}
                                             </button>
                                         </form>
                                         <form method="POST" action="{{ route('employees.destroy', $emp) }}" onsubmit="return confirm('Permanently delete {{ e($emp->full_name) }}? This cannot be undone.')">
                                             @csrf @method('DELETE')
-                                            <button type="submit" class="w-full text-left px-3.5 py-2 font-medium text-rose-600 hover:bg-rose-50">Delete</button>
+                                            <button type="submit" role="menuitem" class="w-full text-left px-3.5 py-2 font-medium text-rose-600 hover:bg-rose-50">Delete</button>
                                         </form>
                                     @endcan
                                 </div>

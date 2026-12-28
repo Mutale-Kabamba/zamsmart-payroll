@@ -101,19 +101,19 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
             </svg>
         </button>
-        <div x-show="open" x-cloak @click.outside="open = false"
+        <div x-show="open" x-cloak @click.outside="open = false" role="menu"
              class="absolute right-0 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white py-1.5 z-40 text-left text-xs">
             <form method="POST" action="{{ route('payroll.send-all', $run) }}">
                 @csrf
                 <input type="hidden" name="channel" value="email">
-                <button type="submit" class="w-full text-left px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50">
+                <button type="submit" role="menuitem" class="w-full text-left px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50 rounded-none bg-transparent border-0">
                     Email all
                 </button>
             </form>
             <form method="POST" action="{{ route('payroll.send-all', $run) }}">
                 @csrf
                 <input type="hidden" name="channel" value="whatsapp">
-                <button type="submit" class="w-full text-left px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50">
+                <button type="submit" role="menuitem" class="w-full text-left px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50 rounded-none bg-transparent border-0">
                     WhatsApp all
                 </button>
             </form>
@@ -121,7 +121,7 @@
             <form method="POST" action="{{ route('payroll.send-all', $run) }}">
                 @csrf
                 <input type="hidden" name="channel" value="both">
-                <button type="submit" class="w-full text-left px-3.5 py-2 font-semibold text-navy-900 hover:bg-slate-50">
+                <button type="submit" role="menuitem" class="w-full text-left px-3.5 py-2 font-semibold text-slate-900 hover:bg-slate-50 rounded-none bg-transparent border-0">
                     Both (Email &amp; WhatsApp)
                 </button>
             </form>

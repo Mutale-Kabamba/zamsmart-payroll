@@ -174,10 +174,10 @@
         body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(3) { background-color: #eefbf5 !important; border: none !important; border-radius: 16px !important; }
         body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(4),
         body[data-zs-theme="curved"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(4) { background-color: #f5f3ff !important; border: none !important; border-radius: 16px !important; }
-        body[data-zs-theme="curved"] main button[type="submit"],
+        body[data-zs-theme="curved"] main button[type="submit"]:not([role="menuitem"]),
         body[data-zs-theme="curved"] main a[class*="bg-navy-"],
         body[data-zs-theme="curved"] main a[class*="bg-teal-"] { border-radius: 999px !important; background-color: {{ $__pal['btn_primary_bg'] }} !important; color: {{ $__pal['btn_primary_text'] }} !important; border: none !important; }
-        body[data-zs-theme="curved"] main button[type="submit"]:hover,
+        body[data-zs-theme="curved"] main button[type="submit"]:not([role="menuitem"]):hover,
         body[data-zs-theme="curved"] main a[class*="bg-navy-"]:hover,
         body[data-zs-theme="curved"] main a[class*="bg-teal-"]:hover { background-color: {{ $__pal['btn_primary_hover'] }} !important; }
         body[data-zs-theme="curved"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
@@ -228,7 +228,7 @@
         body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(3) { background-color: #dcfce7 !important; border: none !important; border-radius: 20px !important; }
         body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > div:not(:has(input, select, textarea)):nth-child(4),
         body[data-zs-theme="minimal"] main .grid[class*="lg:grid-cols-4"].gap-4 > a:nth-child(4) { background-color: #ede9fe !important; border: none !important; border-radius: 20px !important; }
-        body[data-zs-theme="minimal"] main button[type="submit"],
+        body[data-zs-theme="minimal"] main button[type="submit"]:not([role="menuitem"]),
         body[data-zs-theme="minimal"] main a[class*="bg-navy-"],
         body[data-zs-theme="minimal"] main a[class*="bg-teal-"] { background-color: {{ $__pal['btn_primary_bg'] }} !important; color: {{ $__pal['btn_primary_text'] }} !important; border-radius: 999px !important; border: none !important; }
         body[data-zs-theme="minimal"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
