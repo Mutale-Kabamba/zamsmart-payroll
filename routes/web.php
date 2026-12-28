@@ -406,6 +406,13 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/leave', [LeaveRequestController::class, 'store'])->middleware('can:manage-people')->name('leave.record');
         Route::post('/leave/{leaveRequest}/cancel', [LeaveRequestController::class, 'cancel'])->middleware('can:manage-people')->name('leave.cancel');
         Route::get('/leave/employees/{employee}', [LeaveRequestController::class, 'ledger'])->middleware('can:manage-people')->name('leave.ledger');
+        Route::middleware('can:manage-settings')->prefix('settings/departments')->name('settings.departments.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\DepartmentController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\DepartmentController::class, 'store'])->name('store');
+            Route::post('/standards', [\App\Http\Controllers\DepartmentController::class, 'addStandards'])->name('standards');
+            Route::patch('/{department}/toggle', [\App\Http\Controllers\DepartmentController::class, 'toggle'])->name('toggle');
+            Route::delete('/{department}', [\App\Http\Controllers\DepartmentController::class, 'destroy'])->name('destroy');
+        });
         Route::middleware('can:manage-settings')->prefix('settings/leave-types')->name('settings.leave-types.')->group(function () {
             Route::get('/', [LeaveTypeController::class, 'index'])->name('index');
             Route::post('/', [LeaveTypeController::class, 'store'])->name('store');

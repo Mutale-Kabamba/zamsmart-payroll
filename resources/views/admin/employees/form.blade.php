@@ -208,7 +208,7 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Department</label>
-                <input name="department" value="{{ old('department', $employee->department) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                @include('admin.employees._department-picker', ['value' => old('department', $employee->department)])
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Job Category (Minimum Wage Check) *</label>

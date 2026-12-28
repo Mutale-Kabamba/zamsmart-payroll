@@ -25,7 +25,7 @@
         <input name="email" type="email" placeholder="Email (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <input name="job_title" placeholder="Job title (e.g. Sales Officer)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input name="department" placeholder="Department" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            @include('admin.employees._department-picker', ['value' => '', 'placeholder' => 'Department…'])
             <input name="basic_salary" type="number" step="0.01" min="0" placeholder="Basic salary (ZMW)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         </div>
 
