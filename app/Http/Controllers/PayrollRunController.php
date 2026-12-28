@@ -704,6 +704,83 @@ class PayrollRunController extends Controller
         return back()->with('success', $msg);
     }
 
+    /** Bulk send payslips via Email, WhatsApp (WaAPI), or Both. */
+    public function sendAll(Request $request, PayrollRun $payrollRun): RedirectResponse
+    {
+        $data = $request->validate([
+            'channel' => ['required', 'in:email,whatsapp,both'],
+        ]);
+
+        $channel = $data['channel'];
+        $sendEmail = in_array($channel, ['email', 'both'], true);
+        $sendWa = in_array($channel, ['whatsapp', 'both'], true);
+
+        if ($sendWa && ! app(\App\Services\WhatsApp\WaApiClient::class)->isConfigured()) {
+            return back()->withErrors(['whatsapp' => 'WaAPI is not configured yet. Enable it in Platform → WhatsApp & WaAPI before sending WhatsApp payslips in bulk.']);
+        }
+
+        $items = $payrollRun->items()->with('employee')->get();
+        $emailed = 0;
+        $emailFailed = 0;
+        $emailSkipped = 0;
+        $waSent = 0;
+        $waFailed = 0;
+        $waSkipped = 0;
+        $firstError = null;
+
+        foreach ($items as $item) {
+            if ($sendEmail) {
+                if (blank($item->employee?->email)) {
+                    $emailSkipped++;
+                } else {
+                    try {
+                        $delivery = $this->deliveryService->sendEmail($item);
+                        if ($delivery->status === 'sent') {
+                            $emailed++;
+                        } else {
+                            $emailFailed++;
+                            $firstError ??= $delivery->error_message;
+                        }
+                    } catch (\Throwable $e) {
+                        $emailFailed++;
+                        $firstError ??= $e->getMessage();
+                    }
+                }
+            }
+
+            if ($sendWa) {
+                if (blank($item->employee?->whatsapp_phone)) {
+                    $waSkipped++;
+                } else {
+                    $res = $this->deliveryService->sendViaWaApi($item);
+                    if ($res['ok']) {
+                        $waSent++;
+                    } else {
+                        $waFailed++;
+                        $firstError ??= $res['error'] ?? 'WaAPI error';
+                    }
+                }
+            }
+        }
+
+        $parts = [];
+        if ($sendEmail) {
+            $parts[] = "{$emailed} emailed".($emailSkipped ? " ({$emailSkipped} no email)" : '').($emailFailed ? " ({$emailFailed} failed)" : '');
+        }
+        if ($sendWa) {
+            $parts[] = "{$waSent} via WhatsApp".($waSkipped ? " ({$waSkipped} no phone)" : '').($waFailed ? " ({$waFailed} failed)" : '');
+        }
+
+        $summary = 'Payslips sent: '.implode(' · ', $parts).'.';
+        ActivityLog::record('payroll', $summary." ({$payrollRun->period})", route('payroll.show', $payrollRun));
+
+        if (($emailed + $waSent) === 0 && ($emailFailed + $waFailed) > 0) {
+            return back()->withErrors(['send' => "{$summary} First error: {$firstError}"]);
+        }
+
+        return back()->with('success', $summary);
+    }
+
     /** JSON progress of the background payslip email batch, polled by the run page. */
     public function emailStatus(PayrollRun $payrollRun): JsonResponse
     {

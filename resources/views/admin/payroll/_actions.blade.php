@@ -93,10 +93,38 @@
         @endcan
     @endif
 
-    <form method="POST" action="{{ route('payroll.email-all', $run) }}">
-        @csrf
-        <button type="submit" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium">
-            Email All Payslips
+    <div class="relative inline-block" x-data="{ open: false }" @keydown.escape.window="open = false">
+        <button type="button" @click="open = !open"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium">
+            <span>Send All</span>
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
         </button>
-    </form>
+        <div x-show="open" x-cloak @click.outside="open = false"
+             class="absolute right-0 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white py-1.5 z-40 text-left text-xs">
+            <form method="POST" action="{{ route('payroll.send-all', $run) }}">
+                @csrf
+                <input type="hidden" name="channel" value="email">
+                <button type="submit" class="w-full text-left px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50">
+                    Email all
+                </button>
+            </form>
+            <form method="POST" action="{{ route('payroll.send-all', $run) }}">
+                @csrf
+                <input type="hidden" name="channel" value="whatsapp">
+                <button type="submit" class="w-full text-left px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50">
+                    WhatsApp all
+                </button>
+            </form>
+            <div class="my-1 border-t border-slate-100"></div>
+            <form method="POST" action="{{ route('payroll.send-all', $run) }}">
+                @csrf
+                <input type="hidden" name="channel" value="both">
+                <button type="submit" class="w-full text-left px-3.5 py-2 font-semibold text-navy-900 hover:bg-slate-50">
+                    Both (Email &amp; WhatsApp)
+                </button>
+            </form>
+        </div>
+    </div>
 </div>

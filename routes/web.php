@@ -402,6 +402,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/payroll/{payrollRun}/mark-paid', [PayrollRunController::class, 'markPaid'])->middleware('can:approve-payroll')->name('payroll.mark-paid');
         Route::post('/payroll-items/{payrollItem}/email', [PayrollRunController::class, 'sendEmail'])->name('payroll.items.email');
         Route::post('/payroll/{payrollRun}/email-all', [PayrollRunController::class, 'sendAllEmails'])->name('payroll.email-all');
+        Route::post('/payroll/{payrollRun}/send-all', [PayrollRunController::class, 'sendAll'])->name('payroll.send-all');
         Route::get('/payroll/{payrollRun}/inputs-template', [PayrollRunController::class, 'inputsTemplate'])->middleware('can:prepare-payroll')->name('payroll.inputs.template');
         Route::post('/payroll/{payrollRun}/inputs', [PayrollRunController::class, 'importInputs'])->middleware(['can:prepare-payroll', 'throttle:20,1'])->name('payroll.inputs.import');
         Route::get('/payroll/{payrollRun}/email-status', [PayrollRunController::class, 'emailStatus'])->name('payroll.email-status');

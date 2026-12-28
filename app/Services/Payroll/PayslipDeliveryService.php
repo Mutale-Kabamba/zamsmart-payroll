@@ -113,23 +113,33 @@ class PayslipDeliveryService
         }
 
         $company = $item->payrollRun->company;
+        $periodLabel = \Carbon\Carbon::createFromFormat('Y-m', substr((string) $item->payrollRun->period, 0, 7))?->format('F Y') ?? $item->payrollRun->period;
+        $payDateLabel = $item->payrollRun->pay_date ? $item->payrollRun->pay_date->format('d M Y') : $periodLabel;
         $signedUrl = URL::temporarySignedRoute(
             'payslips.signed-download',
             now()->addDays(14),
             ['payrollItem' => $item->id]
         );
         $filename = 'Payslip_'.$item->payrollRun->period.'_'.preg_replace('/[^A-Za-z0-9_-]/', '_', $item->employee->staff_no ?: $item->employee->id).'.pdf';
-        $caption = "Hello {$item->employee->first_name},\n\n"
-            ."Your payslip from *{$company->name}* for *{$item->payrollRun->period}* is ready.\n"
-            .'Net Pay: *ZMW '.number_format((float) $item->net_pay, 2)."*\n\n"
-            ."Download PDF (valid 14 days):\n{$signedUrl}";
+
+        // Clean executive caption (Option A) — no URL needed when PDF is attached directly.
+        $caption = "*{$company->name}*\n"
+            ."*Payslip — {$periodLabel}*\n\n"
+            ."Hello {$item->employee->first_name},\n\n"
+            ."Your payslip for *{$periodLabel}* is attached as a PDF.\n\n"
+            .'• Gross Pay: ZMW '.number_format((float) $item->gross_pay, 2)."\n"
+            .'• Deductions: ZMW '.number_format((float) $item->total_deductions, 2)."\n"
+            .'• *Net Pay: ZMW '.number_format((float) $item->net_pay, 2)."*\n\n"
+            ."Pay Date: {$payDateLabel}\n\n"
+            .'Please keep this document confidential. Reply to HR if you have any questions.';
 
         $waApi = app(\App\Services\WhatsApp\WaApiClient::class);
         $result = $waApi->sendDocument($phone, $signedUrl, $filename, $caption);
 
         if (! $result['ok']) {
             // Fallback: send plain WhatsApp message containing the signed link
-            $result = $waApi->sendMessage($phone, $caption);
+            $fallback = $caption."\n\nDownload PDF (valid 14 days):\n{$signedUrl}";
+            $result = $waApi->sendMessage($phone, $fallback);
         }
 
         PayslipDelivery::create([
