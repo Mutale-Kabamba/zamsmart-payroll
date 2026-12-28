@@ -92,7 +92,7 @@
                 <a href="{{ route('employees.edit', $employee) }}" class="px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold whitespace-nowrap">
                     Edit Full Form
                 </a>
-                <a href="{{ route('employees.exit-settlement.index') }}" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                <a href="{{ route('employees.exit-settlement.index', ['employee_id' => $employee->id]) }}" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap">
                     Exit &amp; Gratuity
                 </a>
                 <a href="{{ route('employees.documents.index', $employee) }}" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap">

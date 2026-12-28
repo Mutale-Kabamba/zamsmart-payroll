@@ -13,7 +13,7 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-5 gap-6"
      x-data="{
-         employeeId: @js((string) ($employees->first()?->id ?? '')),
+         employeeId: @js((string) ($selectedEmployeeId ?? $employees->first()?->id ?? '')),
          exitDate: @js(now()->toDateString()),
          reason: 'resignation',
          noticeDays: 0,

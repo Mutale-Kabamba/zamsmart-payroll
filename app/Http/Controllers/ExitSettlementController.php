@@ -29,7 +29,7 @@ class ExitSettlementController extends Controller
         'dismissal' => 'Dismissal',
     ];
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $employees = Employee::query()
             ->where('status', 'active')
@@ -37,9 +37,10 @@ class ExitSettlementController extends Controller
             ->orderBy('first_name')
             ->get();
 
+        $selectedEmployeeId = (string) ($request->integer('employee_id') ?: ($employees->first()?->id ?? ''));
         $reasons = self::REASONS;
 
-        return view('admin.employees.exit-settlement', compact('employees', 'reasons'));
+        return view('admin.employees.exit-settlement', compact('employees', 'reasons', 'selectedEmployeeId'));
     }
 
     public function calculate(Request $request): JsonResponse

@@ -51,6 +51,45 @@
     </a>
 @endif
 
+@php
+    $__departments = $employees->pluck('department')->filter()->unique()->sort()->values();
+@endphp
+<div x-data="{
+    q: '',
+    dept: '',
+    status: '',
+    matches(name, staffNo, email, department, st) {
+        const s = this.q.trim().toLowerCase();
+        if (s && !(name + ' ' + staffNo + ' ' + email).toLowerCase().includes(s)) return false;
+        if (this.dept && department !== this.dept) return false;
+        if (this.status && st !== this.status) return false;
+        return true;
+    }
+}" class="space-y-3">
+    @if($employees->isNotEmpty())
+        <div class="bg-white rounded-xl border border-slate-200 p-3 flex flex-col sm:flex-row gap-2.5">
+            <input type="search" x-model="q" placeholder="Search name, staff no., or email…"
+                   class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400">
+            @if($__departments->isNotEmpty())
+                <select x-model="dept" class="sm:w-52 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700">
+                    <option value="">All Departments</option>
+                    @foreach($__departments as $__d)
+                        <option value="{{ $__d }}">{{ $__d }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select x-model="status" class="sm:w-36 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Archived</option>
+            </select>
+            <button type="button" x-show="q || dept || status" x-cloak @click="q = ''; dept = ''; status = ''"
+                    class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50 whitespace-nowrap">
+                Reset
+            </button>
+        </div>
+    @endif
+
 <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
     <table class="w-full text-sm text-left">
         <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
@@ -67,7 +106,8 @@
         </thead>
         <tbody class="divide-y divide-slate-100">
             @foreach($employees as $emp)
-                <tr class="hover:bg-slate-50/70 {{ $emp->status !== 'active' ? 'opacity-60 bg-slate-50/40' : '' }}">
+                <tr x-show="matches(@js($emp->full_name), @js((string) $emp->staff_no), @js((string) $emp->email), @js((string) $emp->department), @js((string) $emp->status))"
+                    class="hover:bg-slate-50/70 {{ $emp->status !== 'active' ? 'opacity-60 bg-slate-50/40' : '' }}">
                     <td class="px-4 py-3">
                         <div class="flex flex-wrap items-center gap-1.5">
                             <a href="{{ route('employees.show', $emp) }}" class="font-semibold text-slate-900 hover:text-teal-700 hover:underline">{{ $emp->full_name }}</a>
@@ -86,7 +126,8 @@
                             {{ str_replace('_', ' ', ucfirst($emp->activeContract?->contract_type ?? 'none')) }}
                         </span>
                         @if($emp->activeContract?->gratuity_rate > 0)
-                            <div class="text-[11px] text-indigo-600 mt-0.5">{{ number_format($emp->activeContract->gratuity_rate * 100, 0) }}% Gratuity</div>
+                            @php $__gRate = $emp->activeContract->gratuity_rate > 1 ? $emp->activeContract->gratuity_rate : $emp->activeContract->gratuity_rate * 100; @endphp
+                            <div class="text-[11px] text-indigo-600 mt-0.5">{{ number_format($__gRate, 0) }}% Gratuity</div>
                         @endif
                     </td>
                     <td class="px-4 py-3 text-right font-semibold tabular-nums">
@@ -118,6 +159,7 @@
                         @endif
                     </td>
                     <td class="px-4 py-3 text-right whitespace-nowrap space-x-2.5 text-xs">
+                        <a href="{{ route('employees.show', $emp) }}" class="text-navy-900 font-semibold hover:text-teal-700 hover:underline">Profile</a>
                         <a href="{{ route('employees.documents.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Documents</a>
                         <a href="{{ route('employees.contracts.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Contracts</a>
                         <a href="{{ route('employees.edit', $emp) }}" class="text-teal-700 font-semibold hover:underline">Edit</a>
@@ -138,5 +180,6 @@
             @endforeach
         </tbody>
     </table>
+</div>
 </div>
 @endsection
