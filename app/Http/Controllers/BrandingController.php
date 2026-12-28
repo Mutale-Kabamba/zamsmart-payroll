@@ -67,7 +67,7 @@ class BrandingController extends Controller
             if ($logoPath) {
                 Storage::disk()->delete($logoPath);
             }
-            $logoPath = $request->file('brand_logo')->store($company->storagePath('branding'));
+            $logoPath = \App\Support\ImageOptimizer::storeLogo($request->file('brand_logo'), $company->storagePath('branding'));
         }
 
         $logoDarkPath = $company->brand_logo_dark_path;
@@ -79,7 +79,7 @@ class BrandingController extends Controller
             if ($logoDarkPath) {
                 Storage::disk()->delete($logoDarkPath);
             }
-            $logoDarkPath = $request->file('brand_logo_dark')->store($company->storagePath('branding'));
+            $logoDarkPath = \App\Support\ImageOptimizer::storeLogo($request->file('brand_logo_dark'), $company->storagePath('branding'));
         }
 
         $slug = ! empty($data['brand_slug'])

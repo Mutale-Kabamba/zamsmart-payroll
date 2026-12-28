@@ -182,7 +182,12 @@ class EmployeeProfileController extends Controller
             Storage::disk($disk)->delete($employee->avatar_path);
         }
 
-        $path = $request->file('avatar')->store('avatars/employees', $disk);
+        $path = \App\Support\ImageOptimizer::storeAvatar(
+            $request->file('avatar'),
+            'avatars/employees',
+            $disk,
+            'emp-'.$employee->id.'-'.now()->format('YmdHis')
+        );
         $employee->update(['avatar_path' => $path]);
     }
 

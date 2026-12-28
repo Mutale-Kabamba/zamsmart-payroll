@@ -111,10 +111,12 @@ class ProfileController extends Controller
             if ($avatarPath && Storage::disk()->exists($avatarPath)) {
                 Storage::disk()->delete($avatarPath);
             }
-            $file = $request->file('avatar');
-            $ext = \App\Support\SafeUpload::extension($file, ['jpg', 'jpeg', 'png', 'webp'], 'png');
-            $filename = 'user-'.$user->id.'-'.now()->format('YmdHis').'-'.Str::random(5).'.'.$ext;
-            $avatarPath = $file->storeAs('avatars', $filename, config('filesystems.default'));
+            $avatarPath = \App\Support\ImageOptimizer::storeAvatar(
+                $request->file('avatar'),
+                'avatars',
+                config('filesystems.default'),
+                'user-'.$user->id.'-'.now()->format('YmdHis')
+            );
         }
 
         $update = [
