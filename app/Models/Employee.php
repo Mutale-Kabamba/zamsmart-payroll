@@ -27,6 +27,8 @@ class Employee extends Model
 
     protected $guarded = [];
 
+    protected $hidden = ['document_unlock_code'];
+
     protected function casts(): array
     {
         return [
@@ -43,7 +45,13 @@ class Employee extends Model
             'napsa_exemption_scheme_joined_at' => 'date',
             'napsa_exemption_verified_at' => 'datetime',
             'custom_fields' => 'array',
+            'document_unlock_code' => 'encrypted',
         ];
+    }
+
+    public function hasDocumentLock(): bool
+    {
+        return filled($this->document_unlock_code);
     }
 
     public function napsaExemptionDocument(): BelongsTo

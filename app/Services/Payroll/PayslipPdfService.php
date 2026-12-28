@@ -23,6 +23,7 @@ class PayslipPdfService
         }
 
         $pdf = Pdf::loadView('pdf.payslip', $this->viewData($item))->setPaper('a5', 'landscape');
+        \App\Support\PdfLock::apply($pdf, $item->employee);
 
         Storage::disk()->put($relativePath, $pdf->output());
         $item->update(['pdf_path' => $relativePath]);

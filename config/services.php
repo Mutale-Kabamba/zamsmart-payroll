@@ -40,6 +40,7 @@ return [
         'base_url' => rtrim((string) env('WAAPI_BASE_URL', 'https://waapi.app/api/v1'), '/'),
         'instance_id' => env('WAAPI_INSTANCE_ID'),
         'token' => env('WAAPI_API_TOKEN'),
+        'admin_phone' => env('WAAPI_ADMIN_PHONE'),
         'timeout' => (int) env('WAAPI_TIMEOUT', 15),
     ],
 

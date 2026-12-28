@@ -41,6 +41,7 @@ class CompanyProfile extends Model
             'onboarding_completed_at' => 'datetime',
             'template_locked_at' => 'datetime',
             'brand_hide_zamsmart_footer' => 'boolean',
+            'whatsapp_settings' => 'array',
             'pay_day' => 'integer',
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',
@@ -50,6 +51,13 @@ class CompanyProfile extends Model
     public function isApproved(): bool
     {
         return $this->status === self::STATUS_APPROVED;
+    }
+
+    public function whatsappAlertEnabled(string $key): bool
+    {
+        $settings = $this->whatsapp_settings ?? [];
+
+        return array_key_exists($key, $settings) ? (bool) $settings[$key] : true;
     }
 
     public function isPending(): bool

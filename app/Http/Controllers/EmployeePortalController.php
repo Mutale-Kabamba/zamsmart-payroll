@@ -387,6 +387,7 @@ class EmployeePortalController extends Controller
             ->sortBy(fn ($item) => $item->payrollRun->period);
 
         $pdf = Pdf::loadView('pdf.p9', compact('company', 'employee', 'items', 'year'))->setPaper('a4', 'landscape');
+        \App\Support\PdfLock::apply($pdf, $employee);
 
         return $pdf->download("P9-Tax-Summary-{$employee->staff_no}-{$year}.pdf");
     }
@@ -420,7 +421,7 @@ class EmployeePortalController extends Controller
 
         $filename = 'Employment_Letter_'.preg_replace('/[^A-Za-z0-9_-]/', '_', $employee->full_name).'.pdf';
 
-        return Pdf::loadView('pdf.employment-letter', compact(
+        $pdf = Pdf::loadView('pdf.employment-letter', compact(
             'company',
             'brand',
             'employee',
@@ -431,6 +432,9 @@ class EmployeePortalController extends Controller
             'addressedTo',
             'purpose',
             'reference'
-        ))->setPaper('a4')->download($filename);
+        ))->setPaper('a4');
+        \App\Support\PdfLock::apply($pdf, $employee);
+
+        return $pdf->download($filename);
     }
 }

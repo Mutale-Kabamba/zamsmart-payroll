@@ -296,6 +296,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::get('/letters/employment', [EmployeePortalController::class, 'employmentLetter'])->name('letters.employment');
         Route::get('/profile', [\App\Http\Controllers\EmployeeProfileController::class, 'showPortal'])->name('profile');
         Route::patch('/profile/contact', [\App\Http\Controllers\EmployeeProfileController::class, 'updatePortalContact'])->name('profile.contact');
+        Route::patch('/profile/document-lock', [\App\Http\Controllers\EmployeeProfileController::class, 'updateDocumentLock'])->name('profile.document-lock');
         Route::post('/profile/avatar', [\App\Http\Controllers\EmployeeProfileController::class, 'uploadPortalAvatar'])->name('profile.avatar');
         Route::get('/profile/avatar', [\App\Http\Controllers\EmployeeProfileController::class, 'showPortalAvatar'])->name('profile.avatar.show');
         Route::middleware('can:use-attendance')->group(function () {
@@ -419,6 +420,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/leave', [LeaveRequestController::class, 'store'])->middleware('can:manage-people')->name('leave.record');
         Route::post('/leave/{leaveRequest}/cancel', [LeaveRequestController::class, 'cancel'])->middleware('can:manage-people')->name('leave.cancel');
         Route::get('/leave/employees/{employee}', [LeaveRequestController::class, 'ledger'])->middleware('can:manage-people')->name('leave.ledger');
+        Route::middleware('can:manage-settings')->prefix('settings/whatsapp')->name('settings.whatsapp.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\WhatsAppSettingsController::class, 'index'])->name('index');
+            Route::put('/', [\App\Http\Controllers\WhatsAppSettingsController::class, 'update'])->name('update');
+        });
         Route::middleware('can:manage-settings')->prefix('settings/departments')->name('settings.departments.')->group(function () {
             Route::get('/', [\App\Http\Controllers\DepartmentController::class, 'index'])->name('index');
             Route::post('/', [\App\Http\Controllers\DepartmentController::class, 'store'])->name('store');

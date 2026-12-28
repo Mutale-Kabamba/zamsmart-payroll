@@ -58,9 +58,12 @@ class ExitSettlementController extends Controller
 
         $filename = 'Final_Settlement_'.preg_replace('/[^A-Za-z0-9_-]/', '_', $settlement['employee']['name']).'_'.$settlement['exit_date'].'.pdf';
 
-        return Pdf::loadView('pdf.exit-settlement', compact('company', 'brand', 'settlement'))
-            ->setPaper('a4')
-            ->download($filename);
+        $pdf = Pdf::loadView('pdf.exit-settlement', compact('company', 'brand', 'settlement'))
+            ->setPaper('a4');
+        $emp = Employee::query()->find($settlement['employee']['id'] ?? null);
+        \App\Support\PdfLock::apply($pdf, $emp);
+
+        return $pdf->download($filename);
     }
 
     /** @return array<string, mixed> */

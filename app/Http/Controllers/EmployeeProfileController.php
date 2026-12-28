@@ -111,6 +111,36 @@ class EmployeeProfileController extends Controller
         return back()->with('success', 'Phone number updated.');
     }
 
+    /** Employee sets, updates, or clears their personal PDF unlock code (encrypts all PDFs). */
+    public function updateDocumentLock(Request $request): RedirectResponse
+    {
+        $employee = Auth::user()->employee;
+        abort_unless($employee, 403);
+
+        if ($request->boolean('remove_lock')) {
+            $employee->update(['document_unlock_code' => null]);
+
+            return back()->with('success', 'Document unlock code removed. Your PDFs are now unlocked.');
+        }
+
+        $data = $request->validate([
+            'unlock_code' => ['required', 'string', 'min:4', 'max:32', 'confirmed'],
+        ], [
+            'unlock_code.min' => 'Use at least 4 characters or digits for your document unlock code.',
+            'unlock_code.confirmed' => 'The two unlock codes do not match.',
+        ]);
+
+        $employee->update(['document_unlock_code' => $data['unlock_code']]);
+
+        app(\App\Services\WhatsApp\WhatsAppNotificationService::class)->notifySecurityEvent(
+            Auth::user(),
+            Tenant::company(),
+            'Your ZamSmart document unlock code (PDF password) was updated. If this was not you, contact HR immediately.'
+        );
+
+        return back()->with('success', 'Document unlock code saved. All your PDF documents are now password-protected.');
+    }
+
     public function uploadAdminAvatar(Request $request, Employee $employee): RedirectResponse
     {
         $this->storeAvatar($request, $employee);

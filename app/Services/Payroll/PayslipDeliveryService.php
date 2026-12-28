@@ -123,6 +123,10 @@ class PayslipDeliveryService
         $filename = 'Payslip_'.$item->payrollRun->period.'_'.preg_replace('/[^A-Za-z0-9_-]/', '_', $item->employee->staff_no ?: $item->employee->id).'.pdf';
 
         // Clean executive caption (Option A) — no URL needed when PDF is attached directly.
+        $lockLine = $item->employee->hasDocumentLock()
+            ? "\n\n🔒 *Protected PDF:* Enter your personal document unlock code to open."
+            : '';
+
         $caption = "*{$company->name}*\n"
             ."*Payslip — {$periodLabel}*\n\n"
             ."Hello {$item->employee->first_name},\n\n"
@@ -131,7 +135,8 @@ class PayslipDeliveryService
             .'• Deductions: ZMW '.number_format((float) $item->total_deductions, 2)."\n"
             .'• *Net Pay: ZMW '.number_format((float) $item->net_pay, 2)."*\n\n"
             ."Pay Date: {$payDateLabel}\n\n"
-            .'Please keep this document confidential. Reply to HR if you have any questions.';
+            .'Please keep this document confidential. Reply to HR if you have any questions.'
+            .$lockLine;
 
         $waApi = app(\App\Services\WhatsApp\WaApiClient::class);
         $result = $waApi->sendDocument($phone, $signedUrl, $filename, $caption);
