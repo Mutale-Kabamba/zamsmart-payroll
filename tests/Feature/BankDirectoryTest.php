@@ -94,5 +94,11 @@ class BankDirectoryTest extends TestCase
         $this->assertSame('58', $natsave['bank']['bank_code']);
         $this->assertSame('NSCBZML1', $natsave['bank']['swift_code']);
         $this->assertSame('030007', $natsave['bank']['default_sort_code']);
+
+        // Embedded picker script renders cleanly with BOZ bank & SWIFT codes
+        $pickerHtml = view('partials._bank-branch-picker')->render();
+        $this->assertStringContainsString('ZNCOZMLU', $pickerHtml);
+        $this->assertStringContainsString('BARCZMLX', $pickerHtml);
+        $this->assertStringContainsString('030007', $pickerHtml);
     }
 }

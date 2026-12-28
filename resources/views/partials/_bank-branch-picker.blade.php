@@ -118,8 +118,13 @@
 
     function applyBankMeta(form, bankMeta, clearSortIfNone) {
         if (!bankMeta) return;
-        setField(form, 'bank_code', bankMeta.bank_code || '');
-        setField(form, 'bank_swift_code', bankMeta.swift_code || '');
+        // NEVER overwrite a populated Bank Code / SWIFT with null or empty string from a cold/unseeded API row
+        if (bankMeta.bank_code) {
+            setField(form, 'bank_code', bankMeta.bank_code);
+        }
+        if (bankMeta.swift_code) {
+            setField(form, 'bank_swift_code', bankMeta.swift_code);
+        }
         if (bankMeta.default_sort_code) {
             setField(form, 'bank_sort_code', bankMeta.default_sort_code);
         } else if (clearSortIfNone) {
@@ -173,9 +178,24 @@
         let timer = null;
         let lastQuery = 0;
 
+        let lastBankVal = '';
+
         async function onBankChanged() {
             const bankInput = getBankInput();
             const bankVal = bankInput ? (bankInput.value || '').trim() : '';
+
+            // When bank changes, clear stale branch & dropdown from the previous bank so ONLY this bank's branches show
+            if (lastBankVal && bankVal.toLowerCase() !== lastBankVal.toLowerCase()) {
+                branchInput.value = '';
+                branchInput.dispatchEvent(new Event('input', { bubbles: true }));
+                menu.innerHTML = '';
+                menu.classList.add('hidden');
+                setField(form, 'bank_code', '');
+                setField(form, 'bank_swift_code', '');
+                setField(form, 'bank_sort_code', '');
+            }
+            lastBankVal = bankVal;
+
             if (!bankVal) return;
 
             const s = form.querySelector('[name="bank_sort_code"]');
@@ -189,7 +209,7 @@
                 if (localSort) setField(form, 'bank_sort_code', localSort);
             }
 
-            // Then sync with live API if available
+            // Then sync with live API (only fills non-empty values, never wipes local fill)
             const payload = await fetchBankData(bankVal, '');
             if (payload && payload.bank) {
                 applyBankMeta(form, payload.bank, false);
@@ -267,6 +287,10 @@
         branchInput.addEventListener('blur', function () {
             setTimeout(function () { menu.classList.add('hidden'); }, 140);
         });
+
+        // Remember initial bank value so switching banks clears stale branches
+        const initialBank = getBankInput();
+        lastBankVal = initialBank ? (initialBank.value || '').trim() : '';
 
         // Listen to BOTH change AND input on bank_name (covers <select>, <datalist>, typing, and autofill)
         form.addEventListener('change', function (e) {

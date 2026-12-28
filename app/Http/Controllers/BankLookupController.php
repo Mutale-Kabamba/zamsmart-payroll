@@ -43,7 +43,7 @@ class BankLookupController extends Controller
             return response()->json(['bank' => null, 'branches' => []]);
         }
 
-        $branches = Cache::remember("boz:bank:{$bank->id}:branches:v2", 3600, function () use ($bank) {
+        $branches = Cache::remember("boz:bank:{$bank->id}:branches:v3", 3600, function () use ($bank) {
             return BankBranch::query()
                 ->where('bank_id', $bank->id)
                 ->orderByRaw('CASE WHEN sort_code IS NOT NULL THEN 0 ELSE 1 END')
