@@ -96,15 +96,22 @@ class WhatsAppNotificationService
 
         $admins = User::query()
             ->where('company_profile_id', $company->id)
-            ->whereIn('role', [User::ROLE_ADMIN])
+            ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_HR])
             ->get();
 
-        $sentAny = false;
+        $phones = collect();
         foreach ($admins as $admin) {
             $phone = $admin->phone ?: $admin->employee?->whatsapp_phone;
-            if (blank($phone)) {
-                continue;
+            if (filled($phone)) {
+                $phones->push((string) $phone);
             }
+        }
+        if ($phones->isEmpty() && filled($company->phone)) {
+            $phones->push((string) $company->phone);
+        }
+
+        $sentAny = false;
+        foreach ($phones->unique() as $phone) {
             $msg = "*Statutory Reminder — {$company->name}*\n\n"
                 ."ZRA PAYE, NAPSA & NHIMA returns for *{$period}* are due in *{$daysLeft} day(s)* ({$dueDate}).\n"
                 .'Estimated total due: *ZMW '.number_format($totalDue, 2)."*\n\n"

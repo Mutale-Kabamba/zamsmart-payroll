@@ -35,7 +35,18 @@ class SendComplianceWhatsAppReminders extends Command
         $companies = CompanyProfile::query()->where('status', CompanyProfile::STATUS_APPROVED)->get();
         $sent = 0;
 
+        if (! app(\App\Services\WhatsApp\WaApiClient::class)->isConfigured()) {
+            $this->warn('WaAPI is not configured (check WAAPI_ENABLED, WAAPI_INSTANCE_ID, WAAPI_API_TOKEN).');
+
+            return self::SUCCESS;
+        }
+
         foreach ($companies as $company) {
+            if (! $company->whatsappAlertEnabled('compliance_reminders')) {
+                $this->line("Skip {$company->name}: compliance_reminders toggle is off.");
+                continue;
+            }
+
             $run = PayrollRun::withoutGlobalScopes()
                 ->where('company_profile_id', $company->id)
                 ->where('sequence', 0)
@@ -44,6 +55,7 @@ class SendComplianceWhatsAppReminders extends Command
                 ->first();
 
             if (! $run) {
+                $this->line("Skip {$company->name}: no regular payroll run found.");
                 continue;
             }
 
@@ -53,7 +65,10 @@ class SendComplianceWhatsAppReminders extends Command
                 + (float) $run->total_sdl + (float) $run->total_wcfcb;
 
             if ($notifier->notifyComplianceReminder($company, (string) $run->period, $totalDue, $deadline->format('d M Y'), $daysLeft)) {
+                $this->info("Sent {$company->name} ({$run->period}) — ZMW ".number_format($totalDue, 2));
                 $sent++;
+            } else {
+                $this->line("Skip {$company->name}: no admin/HR/company phone number or WaAPI rejected send.");
             }
         }
 
