@@ -136,6 +136,69 @@ class Employee extends Model
         return $this->hasMany(EmployeeBenefitEnrollment::class)->with('scheme');
     }
 
+    public function loans(): HasMany
+    {
+        return $this->hasMany(EmployeeLoan::class)->latest('id');
+    }
+
+    public function initials(): string
+    {
+        $first = mb_substr(trim((string) $this->first_name), 0, 1);
+        $last = mb_substr(trim((string) $this->last_name), 0, 1);
+
+        return strtoupper($first.$last) ?: 'E';
+    }
+
+    public function hasPhoto(): bool
+    {
+        return filled($this->avatar_path) || filled($this->user?->avatar_path);
+    }
+
+    public function tenureLabel(): string
+    {
+        if (! $this->hire_date) {
+            return '—';
+        }
+        $months = max(0, (int) \Carbon\Carbon::parse($this->hire_date)->diffInMonths(now()));
+        if ($months < 1) {
+            return 'Less than 1 month';
+        }
+        $years = intdiv($months, 12);
+        $rem = $months % 12;
+        if ($years === 0) {
+            return $rem.' '.($rem === 1 ? 'mo' : 'mos');
+        }
+
+        return $years.' '.($years === 1 ? 'yr' : 'yrs').($rem > 0 ? " {$rem} ".($rem === 1 ? 'mo' : 'mos') : '');
+    }
+
+    /**
+     * Profile completeness & onboarding checklist.
+     *
+     * @return array{completed: int, total: int, pct: int, items: array<int, array{key: string, label: string, done: bool}>}
+     */
+    public function profileCompleteness(bool $hasSignedContract = false): array
+    {
+        $items = [
+            ['key' => 'photo', 'label' => 'Profile photo', 'done' => $this->hasPhoto()],
+            ['key' => 'nrc', 'label' => 'NRC number', 'done' => filled($this->nrc_number)],
+            ['key' => 'tpin', 'label' => 'TPIN', 'done' => filled($this->tpin)],
+            ['key' => 'napsa', 'label' => 'NAPSA SSN (or exemption)', 'done' => (bool) $this->napsa_exempt || filled($this->napsa_ssn)],
+            ['key' => 'payout', 'label' => 'Payment details', 'done' => ($this->payment_method ?? 'bank') === 'cash' || filled($this->bank_account_no)],
+            ['key' => 'contract', 'label' => 'Active / signed contract', 'done' => $hasSignedContract || ($this->activeContract !== null && (float) $this->activeContract->basic_salary > 0)],
+        ];
+
+        $completed = collect($items)->where('done', true)->count();
+        $total = count($items);
+
+        return [
+            'completed' => $completed,
+            'total' => $total,
+            'pct' => $total > 0 ? (int) round(($completed / $total) * 100) : 0,
+            'items' => $items,
+        ];
+    }
+
     /**
      * Next free staff number for the current employer, e.g. EMP-005.
      *

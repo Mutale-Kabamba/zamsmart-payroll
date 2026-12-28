@@ -70,7 +70,7 @@
                 <tr class="hover:bg-slate-50/70 {{ $emp->status !== 'active' ? 'opacity-60 bg-slate-50/40' : '' }}">
                     <td class="px-4 py-3">
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="font-semibold text-slate-900">{{ $emp->full_name }}</span>
+                            <a href="{{ route('employees.show', $emp) }}" class="font-semibold text-slate-900 hover:text-teal-700 hover:underline">{{ $emp->full_name }}</a>
                             @if($emp->status !== 'active')
                                 <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold uppercase">{{ $emp->status === 'inactive' ? 'Archived' : ucfirst($emp->status) }}</span>
                             @endif

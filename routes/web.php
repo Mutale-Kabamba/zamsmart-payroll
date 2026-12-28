@@ -290,6 +290,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/documents/{employeeDocument}/upload', [EmployeePortalController::class, 'uploadDocument'])->name('documents.upload');
         Route::get('/p9/{year?}', [EmployeePortalController::class, 'downloadP9'])->name('p9');
         Route::get('/letters/employment', [EmployeePortalController::class, 'employmentLetter'])->name('letters.employment');
+        Route::get('/profile', [\App\Http\Controllers\EmployeeProfileController::class, 'showPortal'])->name('profile');
+        Route::patch('/profile/contact', [\App\Http\Controllers\EmployeeProfileController::class, 'updatePortalContact'])->name('profile.contact');
+        Route::post('/profile/avatar', [\App\Http\Controllers\EmployeeProfileController::class, 'uploadPortalAvatar'])->name('profile.avatar');
+        Route::get('/profile/avatar', [\App\Http\Controllers\EmployeeProfileController::class, 'showPortalAvatar'])->name('profile.avatar.show');
         Route::middleware('can:use-attendance')->group(function () {
             Route::post('/clock-in', [PortalAttendanceController::class, 'clockIn'])->middleware('throttle:10,1')->name('attendance.clock-in');
             Route::post('/clock-out', [PortalAttendanceController::class, 'clockOut'])->middleware('throttle:10,1')->name('attendance.clock-out');
@@ -338,6 +342,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
         });
         Route::resource('employees', EmployeeController::class)->except(['show', 'destroy']);
+        Route::get('/employees/{employee}', [\App\Http\Controllers\EmployeeProfileController::class, 'showAdmin'])->name('employees.show');
+        Route::patch('/employees/{employee}/quick-update', [\App\Http\Controllers\EmployeeProfileController::class, 'quickUpdateAdmin'])->name('employees.quick-update');
+        Route::post('/employees/{employee}/avatar', [\App\Http\Controllers\EmployeeProfileController::class, 'uploadAdminAvatar'])->name('employees.avatar');
+        Route::get('/employees/{employee}/avatar', [\App\Http\Controllers\EmployeeProfileController::class, 'showAdminAvatar'])->name('employees.avatar.show');
         Route::prefix('employees-onboarding')->name('employees.self-onboarding.')->group(function () {
             Route::get('/', [\App\Http\Controllers\EmployeeOnboardingController::class, 'index'])->name('index');
             Route::post('/', [\App\Http\Controllers\EmployeeOnboardingController::class, 'store'])->name('store');
