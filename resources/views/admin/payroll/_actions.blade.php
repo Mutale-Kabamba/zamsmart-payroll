@@ -33,7 +33,7 @@
             Send All
             <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
         </x-ui.button>
-        <div x-show="open" x-cloak x-transition.opacity.duration.100ms
+        <div x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu"
              class="absolute right-0 z-40 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white py-1.5 text-left text-xs shadow-lg shadow-slate-900/10">
             <p class="px-3.5 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Send payslips to staff</p>
             @foreach([
@@ -44,7 +44,7 @@
                 <form method="POST" action="{{ route('payroll.send-all', $run) }}" data-confirm="{{ $confirm }}" data-confirm-title="Send payslips" data-confirm-button="{{ $button }}">
                     @csrf
                     <input type="hidden" name="channel" value="{{ $channel }}">
-                    <button type="submit" @click="open = false" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none {{ $channel === 'both' ? 'border-t border-slate-100 mt-1 pt-2.5' : '' }}">
+                    <button type="submit" role="menuitem" @click="open = false" class="w-full rounded-none border-0 bg-transparent px-3.5 py-2 text-left hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none {{ $channel === 'both' ? 'border-t border-slate-100 mt-1 pt-2.5' : '' }}">
                         <span class="block font-semibold {{ $channel === 'both' ? 'text-navy-900' : 'text-slate-700' }}">{{ $label }}</span>
                         <span class="block text-[11px] text-slate-400">{{ $hint }}</span>
                     </button>
