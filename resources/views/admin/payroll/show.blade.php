@@ -370,7 +370,9 @@
                                 <button type="submit" class="px-2 py-1 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold">Email</button>
                             </form>
                             @if(!empty($whatsappLinks[$item->id]))
-                                <a href="{{ route('payroll.items.whatsapp', $item) }}" target="_blank" class="inline-block px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold">WhatsApp</a>
+                                <button type="button"
+                                    @click="$dispatch('wa-send', { url: @js(route('payroll.items.whatsapp', $item)), name: @js($item->employee->full_name), phone: @js((string) $item->employee->whatsapp_phone) })"
+                                    class="inline-block px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold">WhatsApp</button>
                             @endif
                         </td>
                     </tr>
@@ -403,27 +405,33 @@
             class="relative z-10 w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl  flex flex-col overflow-hidden border border-slate-200">
 
                 {{-- Drawer Header --}}
-                <div class="px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0 text-center sm:text-left">
-                    <div class="min-w-0">
-                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                            <h2 class="text-lg font-bold text-slate-900 truncate" x-text="activeItem?.employee_name"></h2>
-                            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-semibold" x-text="activeItem?.staff_no"></span>
+                <div class="px-5 sm:px-6 py-4 border-b border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="h-10 w-10 rounded-xl bg-navy-900 text-white font-bold text-xs flex items-center justify-center shrink-0"
+                             x-text="(activeItem?.employee_name || 'E').split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase()"></div>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900 truncate" x-text="activeItem?.employee_name"></h2>
+                                <span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-mono font-semibold" x-text="activeItem?.staff_no"></span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5 truncate">
+                                <span x-text="activeItem?.job_title"></span>
+                                · Basic <strong class="text-slate-800" x-text="'K ' + fmt(activeItem?.contract_basic)"></strong>
+                                · Hourly <span x-text="'K ' + fmt(activeItem?.hourly_rate)"></span>/h
+                            </p>
                         </div>
-                        <p class="text-xs text-slate-500 mt-0.5">
-                            <span x-text="activeItem?.job_title"></span>
-                            • Contract Basic: <strong class="text-slate-700" x-text="'K ' + fmt(activeItem?.contract_basic)"></strong>
-                            • Hourly: <span x-text="'K ' + fmt(activeItem?.hourly_rate)"></span>/h
-                        </p>
                     </div>
                     <div class="flex items-center justify-center sm:justify-end gap-1.5 shrink-0">
-                        <button type="button" @click="navigate(-1)" :disabled="!canPrev()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40" title="Previous Employee">← Prev</button>
-                        <button type="button" @click="navigate(1)" :disabled="!canNext()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40" title="Next Employee">Next →</button>
-                        <button type="button" @click="close()" class="ml-1 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 text-lg leading-none" aria-label="Close">✕</button>
+                        <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden bg-white">
+                            <button type="button" @click="navigate(-1)" :disabled="!canPrev()" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 border-r border-slate-200" title="Previous Employee">← Prev</button>
+                            <button type="button" @click="navigate(1)" :disabled="!canNext()" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40" title="Next Employee">Next →</button>
+                        </div>
+                        <button type="button" @click="close()" class="ml-1 inline-flex items-center justify-center h-8 w-8 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-100 text-sm leading-none" aria-label="Close">✕</button>
                     </div>
                 </div>
 
                 {{-- Drawer Body --}}
-                <div class="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+                <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-5 bg-slate-50/40" style="scrollbar-width: thin;">
                     {{-- Error Banner --}}
                     <template x-if="errorMessage">
                         <div class="rounded-lg bg-rose-50 border border-rose-200 text-rose-800 px-3.5 py-2.5 text-xs font-medium" x-text="errorMessage"></div>
@@ -692,23 +700,23 @@
                 </div>
 
                 {{-- Sticky Live Summary Footer --}}
-                <div class="border-t border-slate-200 bg-slate-50 px-4 sm:px-6 py-4 shrink-0">
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-3 text-center">
-                        <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
-                            <div class="text-[10px] uppercase font-semibold text-slate-500">Gross</div>
-                            <div class="text-xs font-bold text-slate-900 tabular-nums" x-text="'K ' + fmt(preview.gross_pay)"></div>
+                <div class="border-t border-slate-200 bg-white px-5 sm:px-6 py-4 shrink-0">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3">
+                        <div class="bg-slate-50 rounded-xl border border-slate-200 px-3 py-2">
+                            <div class="text-[10px] uppercase font-semibold tracking-wide text-slate-500">Gross</div>
+                            <div class="text-xs sm:text-sm font-bold text-slate-900 tabular-nums mt-0.5" x-text="'K ' + fmt(preview.gross_pay)"></div>
                         </div>
-                        <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
-                            <div class="text-[10px] uppercase font-semibold text-slate-500">Taxable</div>
-                            <div class="text-xs font-bold text-slate-900 tabular-nums" x-text="'K ' + fmt(preview.taxable_pay)"></div>
+                        <div class="bg-slate-50 rounded-xl border border-slate-200 px-3 py-2">
+                            <div class="text-[10px] uppercase font-semibold tracking-wide text-slate-500">Taxable</div>
+                            <div class="text-xs sm:text-sm font-bold text-slate-900 tabular-nums mt-0.5" x-text="'K ' + fmt(preview.taxable_pay)"></div>
                         </div>
-                        <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
-                            <div class="text-[10px] uppercase font-semibold text-slate-500">Total Ded.</div>
-                            <div class="text-xs font-bold text-rose-700 tabular-nums" x-text="'K ' + fmt(preview.total_deductions)"></div>
+                        <div class="bg-slate-50 rounded-xl border border-slate-200 px-3 py-2">
+                            <div class="text-[10px] uppercase font-semibold tracking-wide text-slate-500">Total Ded.</div>
+                            <div class="text-xs sm:text-sm font-bold text-rose-700 tabular-nums mt-0.5" x-text="'K ' + fmt(preview.total_deductions)"></div>
                         </div>
-                        <div class="bg-teal-50 rounded-lg border border-teal-200 px-2 py-1.5">
-                            <div class="text-[10px] uppercase font-semibold text-teal-700">Net Pay</div>
-                            <div class="text-sm font-extrabold text-teal-800 tabular-nums" x-text="'K ' + fmt(preview.net_pay)"></div>
+                        <div class="bg-emerald-50 rounded-xl border border-emerald-200 px-3 py-2">
+                            <div class="text-[10px] uppercase font-semibold tracking-wide text-emerald-700">Net Pay</div>
+                            <div class="text-sm sm:text-base font-extrabold text-emerald-800 tabular-nums mt-0.5" x-text="'K ' + fmt(preview.net_pay)"></div>
                         </div>
                     </div>
 
@@ -1179,5 +1187,108 @@ function payrollDrawer(config) {
         },
     };
 }
+
+function waSendPopup() {
+    return {
+        open: false,
+        state: 'sending', // sending | success | error
+        name: '',
+        phone: '',
+        message: '',
+        fallbackUrl: '',
+        progress: 15,
+        timer: null,
+        async start(detail) {
+            this.name = detail.name || 'Employee';
+            this.phone = detail.phone || '';
+            this.message = 'Sending payslip PDF via WhatsApp…';
+            this.fallbackUrl = '';
+            this.state = 'sending';
+            this.progress = 20;
+            this.open = true;
+
+            clearInterval(this.timer);
+            this.timer = setInterval(() => {
+                if (this.progress < 85) this.progress += Math.random() * 14;
+            }, 350);
+
+            try {
+                const res = await fetch(detail.url, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const d = await res.json();
+                clearInterval(this.timer);
+                if (!res.ok || !d.ok) {
+                    this.state = 'error';
+                    this.progress = 100;
+                    this.message = d.error || d.message || 'Could not send payslip via WhatsApp.';
+                    return;
+                }
+                this.progress = 100;
+                this.state = 'success';
+                this.message = d.message || 'Payslip sent via WhatsApp!';
+                if (d.fallback_url) {
+                    this.fallbackUrl = d.fallback_url;
+                    window.open(d.fallback_url, '_blank', 'noopener');
+                }
+            } catch (e) {
+                clearInterval(this.timer);
+                this.state = 'error';
+                this.progress = 100;
+                this.message = e.message || 'Network error while sending.';
+            }
+        },
+        close() {
+            clearInterval(this.timer);
+            this.open = false;
+        }
+    };
+}
 </script>
+
+{{-- WhatsApp Send Progress Popup --}}
+<div x-data="waSendPopup()"
+     @wa-send.window="start($event.detail)"
+     @keydown.escape.window="if (open && state !== 'sending') close()"
+     x-show="open" x-cloak
+     class="fixed inset-0 z-[60] flex items-center justify-center p-4"
+     aria-modal="true" role="dialog">
+    <div @click="if (state !== 'sending') close()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full max-w-sm rounded-2xl bg-white border border-slate-200 p-6 space-y-4 text-center">
+        <div class="mx-auto h-12 w-12 rounded-2xl flex items-center justify-center text-xl font-bold"
+             :class="{
+                 'bg-emerald-50 text-emerald-700 border border-emerald-200': state === 'sending' || state === 'success',
+                 'bg-rose-50 text-rose-700 border border-rose-200': state === 'error'
+             }">
+            <span x-show="state === 'sending'" class="animate-spin inline-block h-5 w-5 rounded-full border-2 border-emerald-600 border-t-transparent"></span>
+            <span x-show="state === 'success'" x-cloak>✓</span>
+            <span x-show="state === 'error'" x-cloak>!</span>
+        </div>
+
+        <div>
+            <h3 class="text-base font-bold text-slate-900"
+                x-text="state === 'sending' ? 'Sending via WhatsApp…' : (state === 'success' ? 'Sent!' : 'Could not send')"></h3>
+            <p class="text-xs text-slate-500 mt-1" x-text="name + (phone ? ' · ' + phone : '')"></p>
+            <p class="text-sm text-slate-700 mt-2" x-text="message"></p>
+        </div>
+
+        <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300"
+                 :class="state === 'error' ? 'bg-rose-600' : 'bg-emerald-600'"
+                 :style="'width: ' + Math.min(100, progress) + '%'"></div>
+        </div>
+
+        <div class="flex justify-center gap-2 pt-1" x-show="state !== 'sending'" x-cloak>
+            <a x-show="fallbackUrl" :href="fallbackUrl" target="_blank" rel="noopener"
+               class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                Open WhatsApp
+            </a>
+            <button type="button" @click="close()"
+                    class="px-5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold">
+                Done
+            </button>
+        </div>
+    </div>
+</div>
 @endsection

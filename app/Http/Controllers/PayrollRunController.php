@@ -817,10 +817,20 @@ class PayrollRunController extends Controller
         return $payrollRun->email_batch_id ? Bus::findBatch($payrollRun->email_batch_id) : null;
     }
 
-    public function openWhatsApp(PayrollItem $payrollItem): RedirectResponse
+    public function openWhatsApp(Request $request, PayrollItem $payrollItem): RedirectResponse|JsonResponse
     {
         if (app(\App\Services\WhatsApp\WaApiClient::class)->isConfigured()) {
             $sent = $this->deliveryService->sendViaWaApi($payrollItem);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => $sent['ok'],
+                    'message' => $sent['ok']
+                        ? 'Payslip PDF sent to '.($payrollItem->employee?->full_name ?? 'employee').' via WhatsApp.'
+                        : ($sent['error'] ?? 'Could not send payslip via WhatsApp.'),
+                    'error' => $sent['error'] ?? null,
+                ], $sent['ok'] ? 200 : 422);
+            }
 
             return $sent['ok']
                 ? back()->with('success', 'Payslip sent via WhatsApp.')
@@ -829,10 +839,18 @@ class PayrollRunController extends Controller
 
         $url = $this->deliveryService->buildWhatsAppShareUrl($payrollItem);
         if (! $url) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'error' => 'Employee has no WhatsApp phone number configured.'], 422);
+            }
+
             return back()->withErrors(['whatsapp' => 'Employee has no WhatsApp phone number configured.']);
         }
 
         $this->deliveryService->logWhatsAppShare($payrollItem);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'fallback_url' => $url, 'message' => 'Opening WhatsApp share link…']);
+        }
 
         return redirect()->away($url);
     }
