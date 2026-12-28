@@ -80,7 +80,7 @@
                             <button type="button" @click="open = open === 'history' ? false : 'history'" class="px-3 py-1.5 rounded-lg text-slate-500 hover:text-navy">History</button>
                         @endif
                         @if(in_array($loan->status, ['pending', 'active']) && $loan->repayments->isEmpty())
-                            <form method="POST" action="{{ route('loans.cancel', $loan) }}" onsubmit="return confirm('Cancel this {{ strtolower($loan->typeLabel()) }}?')">@csrf
+                            <form method="POST" action="{{ route('loans.cancel', $loan) }}" data-confirm="Cancel this {{ strtolower($loan->typeLabel()) }}?">@csrf
                                 <button class="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50">Cancel</button>
                             </form>
                         @endif

@@ -71,7 +71,7 @@
                             {{ strtoupper($req->status) }}
                         </span>
                         @if($req->status === 'pending' || ($req->status === 'approved' && $req->start_date->isFuture()))
-                            <form method="POST" action="{{ route('portal.leave.cancel', $req) }}" onsubmit="return confirm('Withdraw this leave request?')">
+                            <form method="POST" action="{{ route('portal.leave.cancel', $req) }}" data-confirm="Withdraw this leave request?">
                                 @csrf
                                 <button class="text-xs text-red-600 hover:underline font-medium">Withdraw</button>
                             </form>

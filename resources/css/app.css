@@ -20,3 +20,30 @@
     [class^="bg-slate-9"], [class*=" bg-slate-9"], [class*="bg-[#0"]) {
     --zs-accent-ink: 74 168 255;
 }
+
+/* Fields flagged by server validation (x-ui.input or the inline-error script in partials/ui-feedback). */
+:is(input, select, textarea)[aria-invalid="true"] {
+    border-color: rgb(225 29 72) !important;
+    box-shadow: 0 0 0 3px rgb(225 29 72 / 0.15);
+}
+
+/* Native <dialog> used by x-ui.modal and the confirm dialog. */
+dialog.zs-dialog {
+    margin: auto;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+}
+dialog.zs-dialog::backdrop {
+    background: rgb(3 22 52 / 0.55);
+    backdrop-filter: blur(2px);
+}
+dialog.zs-dialog[open] {
+    animation: zs-dialog-in 0.16s ease-out;
+}
+@keyframes zs-dialog-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    dialog.zs-dialog[open] { animation: none; }
+}

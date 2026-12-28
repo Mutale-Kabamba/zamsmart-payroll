@@ -144,7 +144,7 @@
     </form>
 
     @if($publication->exists)
-        <form id="delete-publication" method="POST" action="{{ route('platform.publications.destroy', $publication) }}" onsubmit="return confirm('Delete this publication and its file? This cannot be undone.')">
+        <form id="delete-publication" method="POST" action="{{ route('platform.publications.destroy', $publication) }}" data-confirm="Delete this publication and its file? This cannot be undone.">
             @csrf
             @method('DELETE')
         </form>

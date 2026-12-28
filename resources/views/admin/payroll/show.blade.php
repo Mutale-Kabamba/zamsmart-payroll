@@ -11,31 +11,27 @@
     })"
     @keydown.escape.window="close()"
 >
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6 text-center lg:text-left">
-        <div>
-            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                <h1 class="text-2xl font-bold text-slate-900">Payroll Run: {{ $run->period }}</h1>
-                @if($run->isOffCycle())
-                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800">{{ $run->label ?: $run->typeLabel() }} #{{ $run->sequence }}</span>
-                @endif
-                @if($run->revision > 0)
-                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600" title="Reopened {{ $run->revision }} {{ Str::plural('time', $run->revision) }}">Revision {{ $run->revision }}</span>
-                @endif
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold
-                    {{ $run->status === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($run->status === 'approved' ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700') }}">
-                    {{ strtoupper($run->status) }}
-                </span>
-            </div>
-            <p class="text-sm text-slate-500 mt-1">Pay Date: {{ $run->pay_date->format('d M Y') }} • Rule Set: {{ $run->statutoryRuleVersion->name }}</p>
-            <p class="text-xs text-slate-400 mt-1">
-                @if($run->creator) Prepared by {{ $run->creator->name }} @endif
-                @if($run->lastEditor && $run->last_edited_at) • last changed by {{ $run->lastEditor->name }} {{ $run->last_edited_at->diffForHumans() }} @endif
-                @if($run->approver) • approved by {{ $run->approver->name }} {{ $run->approved_at?->format('d M Y H:i') }} @endif
-            </p>
-        </div>
-
-        @include('admin.payroll._actions')
-    </div>
+    @php $__periodTitle = rescue(fn () => \Carbon\Carbon::createFromFormat('Y-m', $run->period)->format('F Y'), $run->period, false); @endphp
+    <x-ui.page-header :title="'Payroll Run: '.$run->period" :crumbs="[['Payroll', route('payroll.index')], [$__periodTitle]]">
+        <x-slot:meta>
+            <x-ui.badge :status="$run->status" size="md" dot />
+            @if($run->isOffCycle())
+                <x-ui.badge tone="sky" size="md">{{ $run->label ?: $run->typeLabel() }} #{{ $run->sequence }}</x-ui.badge>
+            @endif
+            @if($run->revision > 0)
+                <x-ui.badge size="md" title="Reopened {{ $run->revision }} {{ Str::plural('time', $run->revision) }}">Revision {{ $run->revision }}</x-ui.badge>
+            @endif
+        </x-slot:meta>
+        <p class="mt-1 text-sm text-slate-500">Pay date {{ $run->pay_date->format('d M Y') }} · {{ $run->items->count() }} {{ Str::plural('employee', $run->items->count()) }} · Net pay <x-ui.money :amount="$run->total_net" class="font-semibold text-slate-700" /> · Rule set {{ $run->statutoryRuleVersion->name }}</p>
+        <p class="mt-1 text-xs text-slate-400">
+            @if($run->creator) Prepared by {{ $run->creator->name }} @endif
+            @if($run->lastEditor && $run->last_edited_at) • last changed by {{ $run->lastEditor->name }} {{ $run->last_edited_at->diffForHumans() }} @endif
+            @if($run->approver) • approved by {{ $run->approver->name }} {{ $run->approved_at?->format('d M Y H:i') }} @endif
+        </p>
+        <x-slot:actions>
+            @include('admin.payroll._actions')
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @include('admin.payroll._stepper')
     @include('admin.payroll._insights')
@@ -61,7 +57,7 @@
 
     @if(! $run->isLocked() && ! $run->isOffCycle() && auth()->user()->can('use-attendance') && auth()->user()->can('prepare-payroll'))
         <form method="POST" action="{{ route('payroll.attendance.pull', $run) }}" class="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-center sm:text-left"
-              onsubmit="return confirm('Replace overtime hours and unpaid days with the figures from attendance?')">
+              data-confirm="Replace overtime hours and unpaid days with the figures from attendance?">
             @csrf
             <div class="flex-1 text-sm text-slate-600"><strong class="text-slate-800">Attendance</strong> — fill overtime, missed rostered shifts (as unpaid days, on top of unpaid leave) and night allowance from clock-ins for {{ $run->period }}. Review the result before approving.</div>
             <button class="px-4 py-2 rounded-lg bg-navy hover:bg-navy-800 text-white text-sm font-semibold">Pull attendance</button>

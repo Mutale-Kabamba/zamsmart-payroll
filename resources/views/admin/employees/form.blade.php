@@ -42,7 +42,7 @@
     <div class="flex flex-wrap items-center justify-center sm:justify-end gap-3">
         @if($employee->exists && $employee->user)
             <form method="POST" action="{{ route('employees.resend-login', $employee) }}"
-                  onsubmit="return confirm('Send {{ e($employee->first_name) }} a new temporary password by email? Their current password will stop working.')">
+                  data-confirm="Send {{ $employee->first_name }} a new temporary password by email? Their current password will stop working.">
                 @csrf
                 <button type="submit" class="px-3.5 py-1.5 rounded-lg border border-teal-600 text-teal-700 hover:bg-teal-50 text-xs font-semibold">Resend login details</button>
             </form>

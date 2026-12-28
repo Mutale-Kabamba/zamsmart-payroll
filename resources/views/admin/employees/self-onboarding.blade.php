@@ -94,7 +94,7 @@
                         @endif
 
                         @if($invite->status !== 'activated')
-                            <form method="POST" action="{{ route('employees.self-onboarding.destroy', $invite) }}" onsubmit="return confirm('Remove this onboarding link?')">
+                            <form method="POST" action="{{ route('employees.self-onboarding.destroy', $invite) }}" data-confirm="Remove this onboarding link?">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100">Delete</button>

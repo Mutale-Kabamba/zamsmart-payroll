@@ -412,7 +412,7 @@
                                                 <button type="submit" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold hover:bg-rose-100">Reject</button>
                                             </form>
                                         @elseif($batch->isApplied())
-                                            <form method="POST" action="{{ route('payroll.adjustments.revert', $batch) }}" class="inline" onsubmit="return confirm('Revert this adjustment batch?');">
+                                            <form method="POST" action="{{ route('payroll.adjustments.revert', $batch) }}" class="inline" data-confirm="Revert this adjustment batch?">
                                                 @csrf
                                                 <button type="submit" class="px-2 py-1 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold hover:bg-slate-200">Revert Batch</button>
                                             </form>

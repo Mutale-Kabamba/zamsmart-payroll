@@ -133,7 +133,7 @@
                                                     {{ $scale->is_active ? 'Active' : 'Off' }}
                                                 </button>
                                             </form>
-                                            <form method="POST" action="{{ route('settings.cba-scales.destroy', $scale) }}" class="inline" onsubmit="return confirm('Remove this CBA wage scale?');">
+                                            <form method="POST" action="{{ route('settings.cba-scales.destroy', $scale) }}" class="inline" data-confirm="Remove this CBA wage scale?">
                                                 @csrf @method('DELETE')
                                                 <button type="submit" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Remove</button>
                                             </form>

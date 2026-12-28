@@ -1,130 +1,154 @@
-<div class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
-    <a href="{{ route('payroll.wage-bill', $run) }}"
-       class="px-3.5 py-2 rounded-lg border border-navy-900/20 bg-sky-50 hover:bg-sky-100 text-navy-900 text-sm font-semibold">
-        Preview Wage Bill
-    </a>
-    <a href="{{ route('payroll.wage-bill.pdf', $run) }}"
-       class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
-        ↓ PDF
-    </a>
-    <a href="{{ route('payroll.wage-bill.export', [$run, 'format' => 'xlsx']) }}"
-       class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
-        ↓ Excel
-    </a>
+@php
+    $periodLabel = rescue(fn () => \Carbon\Carbon::createFromFormat('Y-m', $run->period)->format('F Y'), $run->period, false);
+    if ($run->isOffCycle()) {
+        $periodLabel .= ' '.($run->label ?: $run->typeLabel());
+    }
+    $staffCount = $run->items->count();
+    $netLabel = 'K '.number_format((float) $run->total_net, 2);
+    $withEmail = $run->items->filter(fn ($i) => filled($i->employee?->email))->count();
+    $withPhone = $run->items->filter(fn ($i) => filled($i->employee?->whatsapp_phone))->count();
+    $skipNote = fn (int $have, string $what) => $have < $staffCount ? "\n\n".($staffCount - $have).' of '.$staffCount.' have no '.$what.' on file and will be skipped.' : '';
+    $lockMessage = "{$staffCount} ".Str::plural('payslip', $staffCount)." · net pay {$netLabel}.\n\nOnce locked, the figures can't be edited. To change anything later you'll need to reopen the run for correction.";
+@endphp
+<div class="flex flex-wrap items-center gap-2 lg:justify-end">
+    {{-- Reports --}}
+    <div class="inline-flex rounded-lg shadow-sm" role="group" aria-label="Wage bill">
+        <a href="{{ route('payroll.wage-bill', $run) }}"
+           class="inline-flex items-center rounded-l-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            Preview Wage Bill
+        </a>
+        <a href="{{ route('payroll.wage-bill.pdf', $run) }}" title="Download wage bill as PDF"
+           class="-ml-px inline-flex items-center border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            ↓ PDF
+        </a>
+        <a href="{{ route('payroll.wage-bill.export', [$run, 'format' => 'xlsx']) }}" title="Download wage bill as Excel"
+           class="-ml-px inline-flex items-center rounded-r-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            ↓ Excel
+        </a>
+    </div>
 
-    @if(! $run->isLocked())
-        @if($approval)
-            {{-- In the approval chain --}}
-            @if($approvalCanAct)
-                <form method="POST" action="{{ route('payroll.approve', $run) }}">
+    {{-- Send payslips --}}
+    <div class="relative inline-block" x-data="{ open: false }" @keydown.escape="open = false" @click.outside="open = false">
+        <x-ui.button type="button" variant="secondary" @click="open = !open" ::aria-expanded="open" aria-haspopup="true">
+            Send All
+            <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </x-ui.button>
+        <div x-show="open" x-cloak x-transition.opacity.duration.100ms
+             class="absolute right-0 z-40 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white py-1.5 text-left text-xs shadow-lg shadow-slate-900/10">
+            <p class="px-3.5 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Send payslips to staff</p>
+            @foreach([
+                ['email', 'Email all', "{$withEmail} with an email address", "Email {$withEmail} ".Str::plural('payslip', $withEmail)." for {$periodLabel}?".$skipNote($withEmail, 'email address'), 'Send emails'],
+                ['whatsapp', 'WhatsApp all', "{$withPhone} with a WhatsApp number", "Send {$withPhone} ".Str::plural('payslip', $withPhone)." for {$periodLabel} by WhatsApp?".$skipNote($withPhone, 'WhatsApp number'), 'Send on WhatsApp'],
+                ['both', 'Both (Email & WhatsApp)', 'Every channel each person has', "Send {$periodLabel} payslips by email ({$withEmail}) and WhatsApp ({$withPhone})?\n\nStaff with both will get two messages.", 'Send both'],
+            ] as [$channel, $label, $hint, $confirm, $button])
+                <form method="POST" action="{{ route('payroll.send-all', $run) }}" data-confirm="{{ $confirm }}" data-confirm-title="Send payslips" data-confirm-button="{{ $button }}">
                     @csrf
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
-                        {{ $approval->current_step >= $approval->stepCount() ? 'Approve & Lock Payroll' : 'Approve (step '.$approval->current_step.' of '.$approval->stepCount().')' }}
+                    <input type="hidden" name="channel" value="{{ $channel }}">
+                    <button type="submit" @click="open = false" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none {{ $channel === 'both' ? 'border-t border-slate-100 mt-1 pt-2.5' : '' }}">
+                        <span class="block font-semibold {{ $channel === 'both' ? 'text-navy-900' : 'text-slate-700' }}">{{ $label }}</span>
+                        <span class="block text-[11px] text-slate-400">{{ $hint }}</span>
                     </button>
                 </form>
-                <form method="POST" action="{{ route('approvals.decide', $approval) }}" x-data
-                      @submit="const n = prompt('Why are you sending this payroll back? The preparer will see this note.'); if (n === null || ! n.trim()) { $event.preventDefault(); return; } $el.querySelector('[name=note]').value = n">
-                    @csrf
-                    <input type="hidden" name="decision" value="reject"><input type="hidden" name="note">
-                    <button type="submit" class="px-3 py-2 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-sm font-semibold">Send back</button>
-                </form>
-            @else
-                <span class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-                    Waiting for {{ app(\App\Services\ApprovalService::class)->approverLabel($approval, $approval->current_step) }} · step {{ $approval->current_step }} of {{ $approval->stepCount() }}
-                </span>
-            @endif
+            @endforeach
+        </div>
+    </div>
+
+    @if(! $run->isLocked())
+        @can('prepare-payroll')
+            <x-ui.button type="submit" form="delete-draft-{{ $run->id }}" variant="danger-ghost"
+                         confirm="Delete the {{ $periodLabel }} draft and all {{ $staffCount }} of its payslips? This can't be undone."
+                         confirm-title="Delete draft payroll" confirm-button="Delete draft">
+                Delete draft
+            </x-ui.button>
+            <form id="delete-draft-{{ $run->id }}" method="POST" action="{{ route('payroll.destroy', $run) }}" class="hidden">@csrf @method('DELETE')</form>
+        @endcan
+
+        @if($approval)
+            {{-- In the approval chain --}}
             @can('prepare-payroll')
-                <form method="POST" action="{{ route('payroll.withdraw', $run) }}" onsubmit="return confirm('Take this payroll back to make changes? Its approvals will start again when you resubmit it.')">
+                <form method="POST" action="{{ route('payroll.withdraw', $run) }}"
+                      data-confirm="Take this payroll back to make changes? Its approvals will start again when you resubmit it."
+                      data-confirm-title="Withdraw from approval" data-confirm-button="Withdraw">
                     @csrf
-                    <button type="submit" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Withdraw</button>
+                    <x-ui.button variant="secondary" size="sm">Withdraw</x-ui.button>
                 </form>
             @endcan
+            @if($approvalCanAct)
+                <x-ui.button type="button" variant="secondary" class="!border-rose-200 !text-rose-700 hover:!bg-rose-50" x-data @click="$dispatch('open-modal', 'send-back-{{ $run->id }}')">
+                    Send back
+                </x-ui.button>
+                @php $isFinalStep = $approval->current_step >= $approval->stepCount(); @endphp
+                <form method="POST" action="{{ route('payroll.approve', $run) }}"
+                      @if($isFinalStep) data-confirm="{{ $lockMessage }}" data-confirm-title="Approve & lock {{ $periodLabel }} payroll?" data-confirm-button="Approve & lock" @endif>
+                    @csrf
+                    <x-ui.button loading-text="Approving…">
+                        {{ $isFinalStep ? 'Approve & Lock Payroll' : 'Approve (step '.$approval->current_step.' of '.$approval->stepCount().')' }}
+                    </x-ui.button>
+                </form>
+            @else
+                <x-ui.badge tone="amber" size="md" dot>
+                    Waiting for {{ app(\App\Services\ApprovalService::class)->approverLabel($approval, $approval->current_step) }} · step {{ $approval->current_step }} of {{ $approval->stepCount() }}
+                </x-ui.badge>
+            @endif
         @elseif($approvalPreview && $approvalPreview['candidate'])
             {{-- Not submitted yet; this person can approve the first step --}}
-            <form method="POST" action="{{ route('payroll.approve', $run) }}">
-                @csrf
-                <button type="submit" @disabled($approvalBlock) title="{{ $approvalBlock }}"
-                        class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed">
-                    {{ count($approvalPreview['steps']) > 1 ? 'Approve & send on' : 'Approve & Lock Payroll' }}
-                </button>
-            </form>
             @if($approvalBlock)
                 <form method="POST" action="{{ route('payroll.submit', $run) }}">
                     @csrf
-                    <button type="submit" class="px-3 py-2 rounded-lg border border-teal-600 text-teal-700 bg-white hover:bg-teal-50 text-sm font-semibold">Submit for approval</button>
+                    <x-ui.button variant="outline" loading-text="Submitting…">Submit for approval</x-ui.button>
                 </form>
             @endif
+            @php $locksNow = count($approvalPreview['steps']) <= 1; @endphp
+            <form method="POST" action="{{ route('payroll.approve', $run) }}"
+                  @if($locksNow && ! $approvalBlock) data-confirm="{{ $lockMessage }}" data-confirm-title="Approve & lock {{ $periodLabel }} payroll?" data-confirm-button="Approve & lock" @endif>
+                @csrf
+                <x-ui.button :disabled="(bool) $approvalBlock" title="{{ $approvalBlock }}" loading-text="Approving…">
+                    {{ $locksNow ? 'Approve & Lock Payroll' : 'Approve & send on' }}
+                </x-ui.button>
+            </form>
         @else
             {{-- Not submitted yet; someone else approves --}}
             @php $previewSteps = $approvalPreview['steps'] ?? []; @endphp
-            <span class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+            <x-ui.badge tone="amber" size="md">
                 @if(count($previewSteps) === 1 && ($previewSteps[0]['approver'] ?? '') === 'admin')
                     An admin approves &amp; locks this payroll
                 @else
                     Approval: {{ collect($previewSteps)->pluck('label')->join(' → ') }}
                 @endif
-            </span>
+            </x-ui.badge>
             @can('prepare-payroll')
                 <form method="POST" action="{{ route('payroll.submit', $run) }}">
                     @csrf
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">Submit for approval</button>
+                    <x-ui.button loading-text="Submitting…">Submit for approval</x-ui.button>
                 </form>
             @endcan
         @endif
     @elseif($run->status === 'approved')
         @can('approve-payroll')
-            <form method="POST" action="{{ route('payroll.mark-paid', $run) }}">
-                @csrf
-                <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
-                    Mark as Paid
-                </button>
-            </form>
-            <button type="button" x-data @click="$dispatch('open-reopen')" class="px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-semibold">
+            <x-ui.button type="button" variant="warning" x-data @click="$dispatch('open-reopen')">
                 Reopen for correction
-            </button>
+            </x-ui.button>
+            <form method="POST" action="{{ route('payroll.mark-paid', $run) }}"
+                  data-confirm="Confirm that the {{ $netLabel }} net pay for {{ $periodLabel }} has been paid out to staff.&#10;&#10;A paid run is final: it can't be reopened. Any later correction goes in an off-cycle run."
+                  data-confirm-title="Mark {{ $periodLabel }} as paid?" data-confirm-button="Yes, mark as paid">
+                @csrf
+                <x-ui.button variant="success" loading-text="Saving…">Mark as Paid</x-ui.button>
+            </form>
         @endcan
     @endif
-    @if(! $run->isLocked())
-        @can('prepare-payroll')
-            <form method="POST" action="{{ route('payroll.destroy', $run) }}" onsubmit="return confirm('Delete this draft run and all its payslips?')">
-                @csrf @method('DELETE')
-                <button type="submit" class="px-3 py-2 rounded-lg text-red-600 hover:bg-red-50 text-sm font-semibold">Delete draft</button>
-            </form>
-        @endcan
-    @endif
-
-    <div class="relative inline-block" x-data="{ open: false }" @keydown.escape.window="open = false">
-        <button type="button" @click="open = !open"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium">
-            <span>Send All</span>
-            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-            </svg>
-        </button>
-        <div x-show="open" x-cloak @click.outside="open = false" role="menu"
-             class="absolute right-0 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white py-1.5 z-40 text-left text-xs">
-            <form method="POST" action="{{ route('payroll.send-all', $run) }}">
-                @csrf
-                <input type="hidden" name="channel" value="email">
-                <button type="submit" role="menuitem" class="w-full text-left px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50 rounded-none bg-transparent border-0">
-                    Email all
-                </button>
-            </form>
-            <form method="POST" action="{{ route('payroll.send-all', $run) }}">
-                @csrf
-                <input type="hidden" name="channel" value="whatsapp">
-                <button type="submit" role="menuitem" class="w-full text-left px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50 rounded-none bg-transparent border-0">
-                    WhatsApp all
-                </button>
-            </form>
-            <div class="my-1 border-t border-slate-100"></div>
-            <form method="POST" action="{{ route('payroll.send-all', $run) }}">
-                @csrf
-                <input type="hidden" name="channel" value="both">
-                <button type="submit" role="menuitem" class="w-full text-left px-3.5 py-2 font-semibold text-slate-900 hover:bg-slate-50 rounded-none bg-transparent border-0">
-                    Both (Email &amp; WhatsApp)
-                </button>
-            </form>
-        </div>
-    </div>
 </div>
+
+@if(! $run->isLocked() && $approval && $approvalCanAct)
+    <x-ui.modal name="send-back-{{ $run->id }}" :open="$errors->has('note')" title="Send payroll back" subtitle="The preparer sees your note and can fix the run before resubmitting.">
+        <form method="POST" action="{{ route('approvals.decide', $approval) }}" class="space-y-4">
+            @csrf
+            <input type="hidden" name="decision" value="reject">
+            <x-ui.textarea name="note" label="What needs to change?" rows="4" required maxlength="500"
+                           placeholder="e.g. Overtime for the Ndola branch is missing. Please pull attendance again." />
+            <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <x-ui.button type="button" variant="secondary" data-modal-close>Cancel</x-ui.button>
+                <x-ui.button variant="danger" loading-text="Sending back…">Send back</x-ui.button>
+            </div>
+        </form>
+    </x-ui.modal>
+@endif

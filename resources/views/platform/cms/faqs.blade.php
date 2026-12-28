@@ -41,7 +41,7 @@
                             </div>
                         </form>
                     </div>
-                    <form x-show="editing" x-cloak method="POST" action="{{ route('platform.faqs.destroy', $faq) }}" class="border-t border-slate-100 px-4 py-2 text-right" onsubmit="return confirm('Delete this question?')">
+                    <form x-show="editing" x-cloak method="POST" action="{{ route('platform.faqs.destroy', $faq) }}" class="border-t border-slate-100 px-4 py-2 text-right" data-confirm="Delete this question?">
                         @csrf
                         @method('DELETE')
                         <button class="text-xs font-semibold text-rose-600 hover:text-rose-800">Delete question</button>

@@ -158,7 +158,7 @@
                         <button type="button" @click="showUpload = !showUpload" class="px-2.5 py-1 rounded bg-teal-50 hover:bg-teal-100 text-teal-700 font-semibold">
                             {{ $doc->file_path ? 'Replace' : 'Upload' }}
                         </button>
-                        <form method="POST" action="{{ route('documents.destroy', $doc) }}" class="inline" onsubmit="return confirm('Remove this document request?')">
+                        <form method="POST" action="{{ route('documents.destroy', $doc) }}" class="inline" data-confirm="Remove this document request?">
                             @csrf @method('DELETE')
                             <button type="submit" class="px-2 py-1 rounded text-slate-400 hover:text-rose-600 font-semibold">✕</button>
                         </form>

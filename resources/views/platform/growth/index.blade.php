@@ -218,7 +218,7 @@
                                             {{ $promo->is_active ? 'Pause' : 'Activate' }}
                                         </button>
                                     </form>
-                                    <form action="{{ route('platform.growth.promos.destroy', $promo) }}" method="POST" class="inline" onsubmit="return confirm('Delete this code?')">
+                                    <form action="{{ route('platform.growth.promos.destroy', $promo) }}" method="POST" class="inline" data-confirm="Delete this code?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="text-xs font-medium text-rose-700 hover:text-rose-900">Delete</button>

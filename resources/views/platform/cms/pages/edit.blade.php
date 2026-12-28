@@ -42,7 +42,7 @@
             </form>
 
             <form method="POST" action="{{ route('platform.pages.reset', $slug) }}" class="mt-6 border-t border-slate-200 pt-6"
-                  onsubmit="return confirm('Put every field on this page back to the original text?')">
+                  data-confirm="Put every field on this page back to the original text?">
                 @csrf
                 <button class="btn btn-danger">Reset page to original text</button>
             </form>

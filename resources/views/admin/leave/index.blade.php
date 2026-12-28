@@ -84,7 +84,7 @@
                                             <button class="px-2 py-1 rounded bg-rose-600 text-white text-xs font-semibold">Decline</button>
                                         </form>
                                     @elseif($req->status === 'approved' && $req->start_date->isFuture())
-                                        <form method="POST" action="{{ route('leave.cancel', $req) }}" onsubmit="return confirm('Cancel this leave and return the days?')">@csrf
+                                        <form method="POST" action="{{ route('leave.cancel', $req) }}" data-confirm="Cancel this leave and return the days?">@csrf
                                             <button class="text-xs font-semibold text-red-600 hover:underline">Cancel</button>
                                         </form>
                                     @else

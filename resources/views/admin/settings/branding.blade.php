@@ -11,7 +11,7 @@
     </div>
     <div class="flex items-center gap-2 text-xs font-semibold">
         @if($brand['allowed'])
-            <form method="POST" action="{{ route('settings.branding.reset') }}" onsubmit="return confirm('Reset all branding settings back to ZamSmart defaults?');">
+            <form method="POST" action="{{ route('settings.branding.reset') }}" data-confirm="Reset all branding settings back to ZamSmart defaults?">
                 @csrf
                 <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Reset to Defaults</button>
             </form>

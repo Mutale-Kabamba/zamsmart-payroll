@@ -73,7 +73,7 @@
                                         @endcan
                                     @endif
                                     @unless($payment->isLocked())
-                                        <form method="POST" action="{{ route('contractors.payments.destroy', $payment) }}" class="inline ml-2" onsubmit="return confirm('Delete this payment?')">@csrf @method('DELETE')<button class="text-red-600 hover:underline">Delete</button></form>
+                                        <form method="POST" action="{{ route('contractors.payments.destroy', $payment) }}" class="inline ml-2" data-confirm="Delete this payment?">@csrf @method('DELETE')<button class="text-red-600 hover:underline">Delete</button></form>
                                     @endunless
                                 </td>
                             </tr>

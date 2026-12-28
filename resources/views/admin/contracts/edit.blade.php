@@ -14,7 +14,7 @@
     <div class="flex flex-wrap gap-2 justify-center">
         <a href="{{ route('contracts.pdf', $doc) }}" target="_blank" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">{{ $editable ? 'Preview PDF' : 'Download PDF' }}</a>
         @if(in_array($doc->status, ['draft', 'sent']))
-            <form method="POST" action="{{ route('contracts.void', $doc) }}" onsubmit="return confirm('Withdraw this contract?')">@csrf
+            <form method="POST" action="{{ route('contracts.void', $doc) }}" data-confirm="Withdraw this contract?">@csrf
                 <button class="px-4 py-2 rounded-lg text-red-600 hover:bg-red-50 text-sm font-semibold">Withdraw</button>
             </form>
         @endif
@@ -80,7 +80,7 @@
         @if($editable)
             <div class="flex flex-wrap gap-2 justify-center sm:justify-end sticky bottom-4">
                 <button name="action" value="save" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 ">Save draft</button>
-                <button name="action" value="send" class="px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold " onclick="return confirm('Send this contract to {{ $doc->employee->first_name }} to sign? You cannot edit it afterwards.')">Save &amp; send for signature</button>
+                <button name="action" value="send" class="px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold " data-confirm="Send this contract to {{ $doc->employee->first_name }} to sign? You cannot edit it afterwards.">Save &amp; send for signature</button>
             </div>
         @endif
     </form>

@@ -83,7 +83,7 @@
                 <button class="btn btn-primary w-full">Save</button>
             </form>
 
-            <form method="POST" action="{{ route('platform.inquiries.destroy', $inquiry) }}" onsubmit="return confirm('Delete this enquiry and its replies?')">
+            <form method="POST" action="{{ route('platform.inquiries.destroy', $inquiry) }}" data-confirm="Delete this enquiry and its replies?">
                 @csrf
                 @method('DELETE')
                 <button class="btn btn-danger w-full">Delete enquiry</button>

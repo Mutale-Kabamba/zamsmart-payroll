@@ -7,12 +7,6 @@
 <h1 class="mt-2 text-3xl font-bold text-navy-900">Employer email <span class="font-light text-accent">senders.</span></h1>
 <p class="mt-2 max-w-3xl text-slate-600">Set who an employer's payslips, approvals, contracts and invites come from: their name and reply-to on ZamSmart's server, or their own mail server and From address. Employers can't see this yet. Only mail settings are shown here, never employee or payroll data.</p>
 
-@if (session('success'))
-    <div class="mt-6 max-w-5xl rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm">{{ session('success') }}</div>
-@endif
-@if (session('error'))
-    <div class="mt-6 max-w-5xl rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-sm">{{ session('error') }}</div>
-@endif
 @if ($errors->any())
     <div class="mt-6 max-w-5xl rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-sm">
         <ul class="list-disc pl-5 space-y-1">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
@@ -183,7 +177,7 @@
                                 <button class="btn btn-ghost">Send test email to {{ auth()->user()->email }}</button>
                             </form>
                         @endif
-                        <form method="POST" action="{{ route('platform.email-senders.reset', $company) }}" onsubmit="return confirm('Remove {{ addslashes($company->name) }}\'s sender settings? Their emails go back to the standard ZamSmart sender.')">
+                        <form method="POST" action="{{ route('platform.email-senders.reset', $company) }}" data-confirm="Remove {{ $company->name }}'s sender settings? Their emails go back to the standard ZamSmart sender.">
                             @csrf
                             <button class="btn btn-ghost text-rose-700">Reset to ZamSmart default</button>
                         </form>

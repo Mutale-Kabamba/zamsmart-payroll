@@ -102,7 +102,7 @@
                                             {{ $dept->is_active ? 'Hide' : 'Show' }}
                                         </button>
                                     </form>
-                                    <form method="POST" action="{{ route('settings.departments.destroy', $dept) }}" class="inline" onsubmit="return confirm('Remove this department? Existing employees keep their department name.')">
+                                    <form method="POST" action="{{ route('settings.departments.destroy', $dept) }}" class="inline" data-confirm="Remove this department? Existing employees keep their department name.">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="text-xs font-medium text-rose-700 hover:text-rose-900">Delete</button>

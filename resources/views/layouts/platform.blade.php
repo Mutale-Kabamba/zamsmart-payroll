@@ -215,11 +215,8 @@
         {{-- Right Content Column --}}
         <div class="flex-1 flex flex-col min-w-0">
             <main id="content" tabindex="-1" class="focus:outline-none max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
-                @if(session('success'))
-                    <div class="mb-6 border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{{ session('success') }}</div>
-                @endif
                 @if($errors->any())
-                    <div class="mb-6 border-l-4 border-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                    <div data-error-summary role="alert" class="mb-6 border-l-4 border-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-800">
                         <ul class="list-disc pl-5 space-y-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
                     </div>
                 @endif
@@ -232,6 +229,7 @@
             </footer>
         </div>
     </div>
+    @include('partials.ui-feedback')
     @include('partials._password-toggle')
 </body>
 </html>

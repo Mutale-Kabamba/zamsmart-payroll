@@ -63,7 +63,7 @@
      }"
      x-init="if (employeeId) calc()">
 
-    <form method="POST" action="{{ route('employees.exit-settlement.pdf') }}" class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4">
+    <form method="POST" action="{{ route('employees.exit-settlement.pdf') }}" data-download class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4">
         @csrf
         <h2 class="text-base font-bold text-slate-900">Exit Details</h2>
 

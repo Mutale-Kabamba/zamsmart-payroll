@@ -2,28 +2,26 @@
 @section('title', 'Payroll Runs — ZamSmart Payroll')
 
 @section('content')
-<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 text-center md:text-left">
-    <div>
-        <h1 class="text-2xl font-bold text-slate-900">Monthly Payroll Runs</h1>
-        <p class="text-sm text-slate-500">Draft, audit anomalies, approve, dispatch payslips, and export statutory returns.</p>
-    </div>
+<x-ui.page-header title="Monthly Payroll Runs" subtitle="Draft, audit anomalies, approve, dispatch payslips, and export statutory returns.">
+    <x-slot:actions>
+        <x-ui.button type="button" variant="secondary" x-data @click="$dispatch('open-offcycle')">+ Off-cycle run</x-ui.button>
+    </x-slot:actions>
+</x-ui.page-header>
 
-    <div class="flex flex-wrap items-center justify-center gap-2 mx-auto md:mx-0" x-data>
-        <form method="POST" action="{{ route('payroll.store') }}" class="flex flex-wrap items-center justify-center gap-2 bg-white p-2 rounded-xl border border-slate-200">
-            @csrf
-            <input type="month" name="period" value="{{ now()->format('Y-m') }}" required class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
-            @if($hasUsd)
-                <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">K per USD
-                    <input type="number" name="exchange_rate" step="0.0001" min="0.01" required value="{{ old('exchange_rate', $lastRate) }}" placeholder="e.g. 26.85" class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal">
-                </label>
-            @endif
-            <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">+ Generate Draft</button>
-        </form>
-        <button type="button" @click="$dispatch('open-offcycle')" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">+ Off-cycle run</button>
-    </div>
-</div>
-
-@error('period')<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</div>@enderror
+<x-ui.card class="mb-6" :padding="false">
+    <form method="POST" action="{{ route('payroll.store') }}" class="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-end sm:p-5">
+        @csrf
+        <div class="sm:mr-auto">
+            <h2 class="text-sm font-bold text-slate-900">Start a new month</h2>
+            <p class="mt-0.5 max-w-md text-xs text-slate-500">Creates a draft for all active staff with PAYE, NAPSA and NHIMA worked out. Nothing is paid or sent until it's approved.</p>
+        </div>
+        <x-ui.input type="month" name="period" label="Payroll month" :value="now()->format('Y-m')" required class="sm:w-44" />
+        @if($hasUsd)
+            <x-ui.input type="number" name="exchange_rate" label="Kwacha per USD" :value="$lastRate" step="0.0001" min="0.01" required placeholder="e.g. 26.85" class="sm:w-36" />
+        @endif
+        <x-ui.button loading-text="Generating…" class="sm:mb-px">Generate Draft</x-ui.button>
+    </form>
+</x-ui.card>
 
 {{-- Off-cycle run: bonus, arrears or final dues paid outside the regular monthly payroll --}}
 <div x-data="{ open: {{ old('run_type') && old('run_type') !== 'regular' ? 'true' : 'false' }}, all: true }" @open-offcycle.window="open = true" x-show="open" x-cloak class="mb-6 bg-white rounded-xl border border-accent/40 p-5">
@@ -80,57 +78,50 @@
     </form>
 </div>
 
-<div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-    <table class="w-full text-sm text-left">
-        <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
-            <tr>
-                <th class="px-4 py-3">Period</th>
-                <th class="px-4 py-3">Pay Date</th>
-                <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3 text-right">Staff</th>
-                <th class="px-4 py-3 text-right">Gross (ZMW)</th>
-                <th class="px-4 py-3 text-right">PAYE</th>
-                <th class="px-4 py-3 text-right">Net Pay</th>
-                <th class="px-4 py-3 text-center">Alerts</th>
-                <th class="px-4 py-3 text-right">Action</th>
+@if($runs->isEmpty())
+    <x-ui.card>
+        <x-ui.empty-state icon="payroll" title="No payroll runs yet">
+            Pick a month above and click <strong>Generate Draft</strong>. You can review and change every figure before anything is approved.
+        </x-ui.empty-state>
+    </x-ui.card>
+@else
+    <x-ui.table>
+        <x-slot:head>
+            <th scope="col" class="px-4 py-3">Period</th>
+            <th scope="col" class="px-4 py-3">Pay date</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+            <th scope="col" class="px-4 py-3 text-right">Staff</th>
+            <th scope="col" class="px-4 py-3 text-right">Gross (ZMW)</th>
+            <th scope="col" class="px-4 py-3 text-right">PAYE</th>
+            <th scope="col" class="px-4 py-3 text-right">Net Pay</th>
+            <th scope="col" class="px-4 py-3 text-center">Alerts</th>
+            <th scope="col" class="px-4 py-3 text-right"><span class="sr-only">Action</span></th>
+        </x-slot:head>
+        @foreach($runs as $run)
+            <tr class="group hover:bg-slate-50/70">
+                <td class="px-4 py-3">
+                    <a href="{{ route('payroll.show', $run) }}" class="font-bold text-slate-900 hover:text-teal-700">{{ $run->period }}</a>
+                    @if($run->isOffCycle())<div class="text-xs font-semibold text-accent">{{ $run->label ?: $run->typeLabel() }} #{{ $run->sequence }}</div>@endif
+                    @if($run->revision > 0)<div class="text-[11px] text-slate-400">Revision {{ $run->revision }}</div>@endif
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap text-slate-600">{{ $run->pay_date->format('d M Y') }}</td>
+                <td class="px-4 py-3"><x-ui.badge :status="$run->status" dot /></td>
+                <td class="px-4 py-3 text-right tabular-nums">{{ $run->items_count }}</td>
+                <td class="px-4 py-3 text-right tabular-nums">{{ number_format($run->total_gross, 2) }}</td>
+                <td class="px-4 py-3 text-right tabular-nums">{{ number_format($run->total_paye, 2) }}</td>
+                <td class="px-4 py-3 text-right font-semibold tabular-nums text-teal-700">{{ number_format($run->total_net, 2) }}</td>
+                <td class="px-4 py-3 text-center">
+                    @if($run->open_anomalies_count > 0)
+                        <x-ui.badge tone="amber">{{ $run->open_anomalies_count }} open</x-ui.badge>
+                    @else
+                        <span class="text-xs font-medium text-emerald-600">Clear</span>
+                    @endif
+                </td>
+                <td class="px-4 py-3 text-right">
+                    <a href="{{ route('payroll.show', $run) }}" class="whitespace-nowrap font-semibold text-teal-700 hover:underline">Manage →</a>
+                </td>
             </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-            @forelse($runs as $run)
-                <tr class="hover:bg-slate-50/70">
-                    <td class="px-4 py-3">
-                        <div class="font-bold text-slate-900">{{ $run->period }}</div>
-                        @if($run->isOffCycle())<div class="text-xs text-accent font-semibold">{{ $run->label ?: $run->typeLabel() }} #{{ $run->sequence }}</div>@endif
-                        @if($run->revision > 0)<div class="text-[11px] text-slate-400">Revision {{ $run->revision }}</div>@endif
-                    </td>
-                    <td class="px-4 py-3 text-slate-600">{{ $run->pay_date->format('d M Y') }}</td>
-                    <td class="px-4 py-3">
-                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold
-                            {{ $run->status === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($run->status === 'approved' ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700') }}">
-                            {{ strtoupper($run->status) }}
-                        </span>
-                    </td>
-                    <td class="px-4 py-3 text-right tabular-nums">{{ $run->items_count }}</td>
-                    <td class="px-4 py-3 text-right tabular-nums">{{ number_format($run->total_gross, 2) }}</td>
-                    <td class="px-4 py-3 text-right tabular-nums">{{ number_format($run->total_paye, 2) }}</td>
-                    <td class="px-4 py-3 text-right font-semibold text-teal-700 tabular-nums">{{ number_format($run->total_net, 2) }}</td>
-                    <td class="px-4 py-3 text-center">
-                        @if($run->open_anomalies_count > 0)
-                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">{{ $run->open_anomalies_count }} open</span>
-                        @else
-                            <span class="text-xs text-emerald-600 font-medium">Clear</span>
-                        @endif
-                    </td>
-                    <td class="px-4 py-3 text-right">
-                        <a href="{{ route('payroll.show', $run) }}" class="text-teal-700 font-semibold hover:underline">Manage →</a>
-                    </td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="9" class="px-4 py-10 text-center text-slate-500">No payroll runs yet. Pick a month above and click <strong>Generate Draft</strong>.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
-</div>
+        @endforeach
+    </x-ui.table>
+@endif
 @endsection

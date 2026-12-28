@@ -2,48 +2,59 @@
 @section('title', 'Dashboard — ZamSmart Payroll')
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 text-center sm:text-left">
-    <div>
-        <h1 class="text-2xl font-bold text-slate-900">{{ $company->name }}</h1>
-        <p class="text-sm text-slate-500">TPIN: {{ $company->tpin }} • Active Statutory Rules: <span class="font-medium text-teal-700">{{ $activeRules?->name }}</span></p>
-    </div>
-    <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
-        <a href="{{ route('employees.create') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50">+ Add Employee</a>
-        <a href="{{ route('payroll.index') }}" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">Run Monthly Payroll</a>
-    </div>
-</div>
+@php
+    $thisMonth = now()->format('Y-m');
+    $thisMonthLabel = now()->format('F Y');
+    $currentRun = $recentRuns->first(fn ($r) => $r->period === $thisMonth && ! $r->isOffCycle());
+    $canRunPayroll = ($employeesWithContracts ?? 0) > 0;
+    $firstName = \Illuminate\Support\Str::of(auth()->user()->name)->before(' ');
+    $hour = (int) now()->format('G');
+    $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+@endphp
+
+<x-ui.page-header :title="$company->name">
+    <p class="mt-1 text-sm text-slate-500">
+        {{ $greeting }}, {{ $firstName }} · TPIN {{ $company->tpin }} · Statutory rules: <span class="font-medium text-teal-700">{{ $activeRules?->name }}</span>
+    </p>
+    <x-slot:actions>
+        <x-ui.button variant="secondary" :href="route('employees.create')">+ Add Employee</x-ui.button>
+        <x-ui.button :href="$currentRun ? route('payroll.show', $currentRun) : route('payroll.index')">
+            {{ $currentRun && ! $currentRun->isLocked() ? 'Continue '.$thisMonthLabel.' payroll' : 'Run Monthly Payroll' }}
+        </x-ui.button>
+    </x-slot:actions>
+</x-ui.page-header>
 
 @if(! ($setupChecklist['complete'] ?? true) && ! empty($setupChecklist['items']))
     @php $pct = (int) round(($setupChecklist['done'] / max(1, $setupChecklist['total'])) * 100); @endphp
-    <div class="mb-6 bg-white rounded-xl border border-slate-200 p-5"
+    <x-ui.card class="mb-6"
          x-data="{ open: localStorage.getItem('zs_setup_open_{{ $company->id }}') !== '0' }"
          x-init="$watch('open', v => localStorage.setItem('zs_setup_open_{{ $company->id }}', v ? '1' : '0'))">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <div class="flex flex-wrap items-center gap-2">
                     <h2 class="text-base font-bold text-slate-900">Getting Started</h2>
-                    <span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-700">{{ $setupChecklist['done'] }} of {{ $setupChecklist['total'] }} done</span>
+                    <x-ui.badge>{{ $setupChecklist['done'] }} of {{ $setupChecklist['total'] }} done</x-ui.badge>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5">Complete these steps in order so payroll, statutory returns, and approvals work smoothly.</p>
+                <p class="mt-0.5 text-xs text-slate-500">Complete these steps in order so payroll, statutory returns, and approvals work smoothly.</p>
             </div>
-            <button type="button" @click="open = !open" class="text-xs font-semibold text-slate-600 hover:text-navy-900 shrink-0">
+            <button type="button" @click="open = !open" :aria-expanded="open" class="shrink-0 self-start text-xs font-semibold text-slate-600 hover:text-navy-900 sm:self-auto">
                 <span x-show="open">Hide steps</span>
                 <span x-show="!open" x-cloak>Show steps</span>
             </button>
         </div>
 
-        <div class="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+        <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Setup progress">
             <div class="h-full bg-emerald-600 transition-all duration-300" style="width: {{ $pct }}%;"></div>
         </div>
 
-        <ul x-show="open" x-cloak class="mt-4 divide-y divide-slate-100">
+        <ol x-show="open" x-cloak class="mt-4 divide-y divide-slate-100">
             @foreach($setupChecklist['items'] as $idx => $item)
-                <li class="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div class="flex items-start gap-2.5 min-w-0">
+                <li class="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex min-w-0 items-start gap-2.5">
                         @if($item['done'])
-                            <span class="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">✓</span>
+                            <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700" aria-hidden="true">✓</span><span class="sr-only">Done:</span>
                         @else
-                            <span class="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 text-slate-500 text-[10px] font-bold shrink-0">{{ $idx + 1 }}</span>
+                            <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 text-[10px] font-bold text-slate-500" aria-hidden="true">{{ $idx + 1 }}</span>
                         @endif
                         <div class="min-w-0">
                             <div class="text-sm font-semibold {{ $item['done'] ? 'text-slate-400 line-through' : 'text-slate-900' }}">
@@ -56,128 +67,120 @@
                         </div>
                     </div>
                     @if(! $item['done'])
-                        <a href="{{ $item['url'] }}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-navy-900 whitespace-nowrap shrink-0 text-center">
-                            Set up →
-                        </a>
+                        <x-ui.button variant="secondary" size="xs" :href="$item['url']" class="shrink-0">Set up →</x-ui.button>
                     @endif
                 </li>
             @endforeach
-        </ul>
-    </div>
+        </ol>
+    </x-ui.card>
 @endif
 
-@if(! empty($todos))
-    <div class="mb-6 bg-white rounded-xl border border-slate-200 p-4">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Needs your attention</h2>
-        <ul class="space-y-1.5">
-            @foreach($todos as $todo)
-                <li>
-                    <a href="{{ $todo['url'] }}" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-slate-50
-                        {{ ['amber' => 'text-amber-800', 'rose' => 'text-rose-700', 'slate' => 'text-slate-700'][$todo['tone']] ?? 'text-slate-700' }}">
-                        <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full {{ ['amber' => 'bg-amber-500', 'rose' => 'bg-rose-500', 'slate' => 'bg-slate-400'][$todo['tone']] ?? 'bg-slate-400' }}"></span>{{ $todo['label'] }}</span>
-                        <span class="text-xs font-semibold">Open →</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 text-center sm:text-left">
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-        <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Active Employees</div>
-        <div class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{{ $activeEmployees->count() }}</div>
-        <div class="mt-1 text-xs text-slate-500">Est. Basic: ZMW {{ number_format($estimatedMonthlyBasic, 2) }}</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-        <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Latest Net Payroll</div>
-        <div class="mt-2 text-2xl font-bold text-teal-700 tabular-nums">
-            ZMW {{ number_format($latestRun?->total_net ?? 0, 2) }}
-        </div>
-        <div class="mt-1 text-xs text-slate-500">{{ $latestRun ? "Period {$latestRun->period} (" . strtoupper($latestRun->status) . ")" : 'No payroll run yet' }}</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-        <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Open Smart Alerts</div>
-        <div class="mt-2 text-2xl font-bold {{ $openAnomalies > 0 ? 'text-amber-600' : 'text-emerald-600' }} tabular-nums">{{ $openAnomalies }}</div>
-        <div class="mt-1 text-xs text-slate-500">Compliance & variance flags</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-        <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pending Leave Requests</div>
-        <div class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{{ $pendingLeaves->count() }}</div>
-        <div class="mt-1 text-xs text-slate-500"><a href="{{ route('leave.index') }}" class="text-teal-700 hover:underline">Review leave queue →</a></div>
-    </div>
-</div>
-
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row items-center sm:justify-between gap-2 mb-4 text-center sm:text-left">
-            <h2 class="text-base font-bold text-slate-900">Recent Payroll Runs</h2>
-            <a href="{{ route('payroll.index') }}" class="text-sm font-medium text-teal-700 hover:underline">View all</a>
-        </div>
-        @if($recentRuns->isEmpty())
-            <div class="text-center py-8 text-sm text-slate-500">
-                No payroll runs yet. Click <strong>Run Monthly Payroll</strong> to generate your first Zambian-compliant payroll.
-            </div>
+<div class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+    {{-- Needs your attention --}}
+    <x-ui.card class="lg:col-span-2" title="Needs your attention" :subtitle="empty($todos) ? null : count($todos).' '.\Illuminate\Support\Str::plural('item', count($todos)).' waiting on you'">
+        @if(empty($todos))
+            <x-ui.empty-state icon="check" title="You're all caught up" compact>
+                No approvals, filings or contracts are waiting on you right now.
+            </x-ui.empty-state>
         @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left">
-                    <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
-                        <tr>
-                            <th class="py-2">Period</th>
-                            <th class="py-2">Status</th>
-                            <th class="py-2 text-right">Gross (ZMW)</th>
-                            <th class="py-2 text-right">Net (ZMW)</th>
-                            <th class="py-2 text-right">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @foreach($recentRuns as $run)
-                            <tr>
-                                <td class="py-3 font-semibold text-slate-900">{{ $run->period }}</td>
-                                <td class="py-3">
-                                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold
-                                        {{ $run->status === 'paid' ? 'bg-emerald-100 text-emerald-700' : ($run->status === 'approved' ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700') }}">
-                                        {{ strtoupper($run->status) }}
-                                    </span>
-                                </td>
-                                <td class="py-3 text-right tabular-nums">{{ number_format($run->total_gross, 2) }}</td>
-                                <td class="py-3 text-right font-semibold tabular-nums">{{ number_format($run->total_net, 2) }}</td>
-                                <td class="py-3 text-right"><a href="{{ route('payroll.show', $run) }}" class="text-teal-700 font-medium hover:underline">Open →</a></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <ul class="-mx-2 divide-y divide-slate-100">
+                @foreach($todos as $todo)
+                    @php
+                        $dot = ['amber' => 'bg-amber-500', 'rose' => 'bg-rose-500', 'slate' => 'bg-slate-400'][$todo['tone']] ?? 'bg-slate-400';
+                        $text = ['amber' => 'text-slate-800', 'rose' => 'text-rose-700', 'slate' => 'text-slate-600'][$todo['tone']] ?? 'text-slate-700';
+                    @endphp
+                    <li>
+                        <a href="{{ $todo['url'] }}" class="group flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                            <span class="flex min-w-0 items-center gap-2.5 {{ $text }}">
+                                <span class="h-2 w-2 shrink-0 rounded-full {{ $dot }}" aria-hidden="true"></span>
+                                <span class="min-w-0">{{ $todo['label'] }}</span>
+                            </span>
+                            <span class="shrink-0 text-xs font-semibold text-teal-700 group-hover:underline">Open →</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
         @endif
-    </div>
+    </x-ui.card>
 
-    <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 text-center sm:text-left">
-        <h2 class="text-base font-bold text-slate-900 mb-3">Quick Start Payroll</h2>
-        @if(($employeesWithContracts ?? 0) === 0)
-            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 space-y-3 text-left">
-                <p><strong>Add staff before running payroll.</strong> Draft payroll needs at least one active employee with an active salary contract.</p>
-                <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('employees.create') }}" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-700">+ Add Employee</a>
-                    <a href="{{ route('employees.import.create') }}" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-amber-900 text-xs font-semibold hover:bg-amber-100">Bulk Import</a>
-                </div>
+    {{-- This month's payroll --}}
+    <x-ui.card :title="$thisMonthLabel.' payroll'">
+        @if(! $canRunPayroll)
+            <x-ui.alert tone="warning" title="Add staff before running payroll.">
+                Draft payroll needs at least one active employee with an active salary contract.
+            </x-ui.alert>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <x-ui.button variant="navy" size="sm" :href="route('employees.create')">+ Add Employee</x-ui.button>
+                <x-ui.button variant="secondary" size="sm" :href="route('employees.import.create')">Bulk Import</x-ui.button>
             </div>
+        @elseif($currentRun)
+            <div class="flex items-center justify-between gap-3">
+                <x-ui.badge :status="$currentRun->status" size="md" dot />
+                <span class="text-xs text-slate-500">Pay date {{ $currentRun->pay_date->format('d M') }}</span>
+            </div>
+            <div class="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Net pay</div>
+            <div class="text-2xl font-bold text-slate-900"><x-ui.money :amount="$currentRun->total_net" /></div>
+            <p class="mt-2 text-xs text-slate-500">
+                @switch($currentRun->status)
+                    @case('paid') Paid and closed. Payslips and returns are on the run page. @break
+                    @case('approved') Approved and locked. Send payslips, download the bank file, then mark it paid. @break
+                    @default Draft: check inputs and alerts, then send it for approval.
+                @endswitch
+            </p>
+            <x-ui.button :href="route('payroll.show', $currentRun)" :variant="$currentRun->status === 'paid' ? 'secondary' : 'primary'" block class="mt-4">
+                {{ $currentRun->status === 'paid' ? 'View run' : 'Open run' }}
+            </x-ui.button>
         @else
-            <p class="text-xs text-slate-500 mb-4">Generates a draft run for all active staff, pulls approved unpaid leave, calculates ZRA PAYE / NAPSA / NHIMA, and scans for anomalies.</p>
-            <form method="POST" action="{{ route('payroll.store') }}" class="space-y-3 text-left">
+            <p class="mb-4 text-xs text-slate-500">Generates a draft run for all active staff, pulls approved unpaid leave, calculates ZRA PAYE / NAPSA / NHIMA, and scans for anomalies. Nothing is paid until it's approved.</p>
+            <form method="POST" action="{{ route('payroll.store') }}" class="space-y-3">
                 @csrf
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payroll Month (YYYY-MM)</label>
-                    <input type="month" name="period" value="{{ now()->format('Y-m') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pay Date (Optional)</label>
-                    <input type="date" name="pay_date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                </div>
-                <button type="submit" class="w-full rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 text-sm">
-                    Generate Draft Payroll
-                </button>
+                <x-ui.input type="month" name="period" label="Payroll month" :value="$thisMonth" required />
+                <x-ui.input type="date" name="pay_date" label="Pay date" optional hint="Leave blank to use your company's pay day." />
+                <x-ui.button block loading-text="Generating draft…">Generate Draft Payroll</x-ui.button>
             </form>
         @endif
-    </div>
+    </x-ui.card>
 </div>
+
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <x-ui.stat label="Active Employees" :value="$activeEmployees->count()" :hint="'Est. basic: ZMW '.number_format($estimatedMonthlyBasic, 2)" :href="route('employees.index')" link-label="View staff" />
+    <x-ui.stat label="Latest Net Payroll" tone="teal" :value="'ZMW '.number_format($latestRun?->total_net ?? 0, 2)"
+               :hint="$latestRun ? 'Period '.$latestRun->period.' · '.\Illuminate\Support\Str::headline($latestRun->status) : 'No payroll run yet'" />
+    <x-ui.stat label="Open Smart Alerts" :tone="$openAnomalies > 0 ? 'amber' : 'emerald'" :value="$openAnomalies" hint="Compliance & variance flags" />
+    <x-ui.stat label="Pending Leave Requests" :value="$pendingLeaves->count()" :href="route('leave.index')" link-label="Review leave queue" />
+</div>
+
+<x-ui.card title="Recent Payroll Runs" :padding="false">
+    <x-slot:actions>
+        <a href="{{ route('payroll.index') }}" class="text-sm font-semibold text-teal-700 hover:underline">View all</a>
+    </x-slot:actions>
+    @if($recentRuns->isEmpty())
+        <x-ui.empty-state icon="payroll" title="No payroll runs yet">
+            @if($canRunPayroll)
+                Use <strong>{{ $thisMonthLabel }} payroll</strong> above to generate your first Zambian-compliant payroll.
+            @else
+                Add your staff first, then generate your first Zambian-compliant payroll.
+            @endif
+        </x-ui.empty-state>
+    @else
+        <x-ui.table bare>
+            <x-slot:head>
+                <th scope="col" class="px-5 py-2.5">Period</th>
+                <th scope="col" class="px-5 py-2.5">Status</th>
+                <th scope="col" class="px-5 py-2.5 text-right">Gross (ZMW)</th>
+                <th scope="col" class="px-5 py-2.5 text-right">Net (ZMW)</th>
+                <th scope="col" class="px-5 py-2.5 text-right"><span class="sr-only">Action</span></th>
+            </x-slot:head>
+            @foreach($recentRuns as $run)
+                <tr class="hover:bg-slate-50/70">
+                    <td class="px-5 py-3 font-semibold text-slate-900">{{ $run->period }}</td>
+                    <td class="px-5 py-3"><x-ui.badge :status="$run->status" dot /></td>
+                    <td class="px-5 py-3 text-right tabular-nums">{{ number_format($run->total_gross, 2) }}</td>
+                    <td class="px-5 py-3 text-right font-semibold tabular-nums">{{ number_format($run->total_net, 2) }}</td>
+                    <td class="px-5 py-3 text-right"><a href="{{ route('payroll.show', $run) }}" class="font-semibold text-teal-700 hover:underline">Open →</a></td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+    @endif
+</x-ui.card>
 @endsection

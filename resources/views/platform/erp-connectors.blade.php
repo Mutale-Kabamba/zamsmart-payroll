@@ -84,7 +84,7 @@
                             @csrf @method('PATCH')
                             <button type="submit" class="btn btn-ghost py-1.5 px-3 text-xs">{{ $selected->is_active ? 'Pause' : 'Activate' }}</button>
                         </form>
-                        <form method="POST" action="{{ route('platform.erp.destroy', $selected) }}" class="inline" onsubmit="return confirm('Delete this connector?');">
+                        <form method="POST" action="{{ route('platform.erp.destroy', $selected) }}" class="inline" data-confirm="Delete this connector?">
                             @csrf @method('DELETE')
                             <button type="submit" class="btn btn-danger py-1.5 px-3 text-xs">Delete</button>
                         </form>

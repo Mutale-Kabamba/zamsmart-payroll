@@ -274,7 +274,7 @@
                     @if($canEdit)
                         <div class="flex items-center gap-3">
                             <button type="submit" name="reset" value="1" formnovalidate x-show="active.configured"
-                                    onclick="return confirm('Reset this approval chain back to the default?')"
+                                    data-confirm="Reset this approval chain back to the default?"
                                     class="text-xs font-semibold text-slate-500 hover:text-rose-600 hover:underline">
                                 Reset to default
                             </button>
@@ -336,8 +336,14 @@ function approvalWizard(cfg) {
             else arr.push(Number(userId));
             this.draftSteps[stepIdx].user_ids = arr;
         },
-        submitPreset(key, label) {
-            if (!confirm('Replace all approval chains with "' + label + '"?')) return;
+        async submitPreset(key, label) {
+            const ok = await window.zsConfirm({
+                title: 'Use the "' + label + '" preset?',
+                message: 'This replaces the approval chain for every workflow with the preset. You can adjust each chain afterwards.',
+                confirmText: 'Replace all chains',
+                tone: 'danger',
+            });
+            if (!ok) return;
             this.$refs.presetInput.value = key;
             this.$refs.presetForm.submit();
         },

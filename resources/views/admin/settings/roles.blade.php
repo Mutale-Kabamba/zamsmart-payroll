@@ -59,7 +59,7 @@
                             </button>
                         @endif
                         @if(! $role->is_system)
-                            <form method="POST" action="{{ route('settings.roles.destroy', $role) }}" onsubmit="return confirm('Delete custom role {{ addslashes($role->name) }}?')">
+                            <form method="POST" action="{{ route('settings.roles.destroy', $role) }}" data-confirm="Delete custom role {{ $role->name }}?">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">

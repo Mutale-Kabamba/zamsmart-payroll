@@ -46,7 +46,7 @@
         </aside>
     </form>
 
-    <form id="legal-reset" method="POST" action="{{ route('platform.legal.reset', $key) }}" onsubmit="return confirm('Replace your version with the original built-in text?')">
+    <form id="legal-reset" method="POST" action="{{ route('platform.legal.reset', $key) }}" data-confirm="Replace your version with the original built-in text?">
         @csrf
     </form>
 @endsection
