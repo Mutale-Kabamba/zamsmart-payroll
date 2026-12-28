@@ -18,7 +18,7 @@
     </style>
 </head>
 @if($isMinimalDark)
-<body class="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-[#16181d] text-white">
+<body class="min-h-[100dvh] w-full max-w-full overflow-x-hidden grid grid-cols-1 lg:grid-cols-2 bg-[#16181d] text-white" style="overscroll-behavior:none;">
     <main class="px-8 py-10 sm:px-14 flex flex-col justify-between bg-[#16181d]">
         <div class="flex items-center gap-2.5">
             @if($darkLogo)
@@ -82,7 +82,7 @@
     </aside>
 </body>
 @else
-<body class="min-h-screen flex items-center justify-center p-4 sm:p-8" style="background: {{ $theme === 'hub' ? $brand['primary'] : '#eef2f8' }};">
+<body class="min-h-[100dvh] w-full max-w-full overflow-x-hidden flex items-stretch sm:items-center justify-center p-0 sm:p-8" style="overscroll-behavior:none;background: {{ $theme === 'hub' ? $brand['primary'] : '#eef2f8' }};">
     <div class="w-full max-w-4xl bg-white {{ $theme === 'curved' ? 'rounded-2xl' : 'rounded-xl' }} overflow-hidden grid grid-cols-1 lg:grid-cols-2 border border-slate-200">
         {{-- Brand Side Panel --}}
         <aside class="relative overflow-hidden p-10 flex flex-col justify-between min-h-[260px] lg:min-h-[460px]"

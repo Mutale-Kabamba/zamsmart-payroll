@@ -24,12 +24,16 @@
         .clip-shard-a { clip-path: polygon(0 0, 100% 0, 0 100%); }
         .clip-shard-b { clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%); }
         .clip-edge-r  { clip-path: polygon(88% 0, 100% 0, 100% 100%, 70% 100%); }
+        html, body { max-width: 100vw; overflow-x: hidden; overscroll-behavior: none; }
+        @media (max-width: 1023px) {
+            body { min-height: 100dvh; min-height: -webkit-fill-available; touch-action: pan-y; }
+        }
     </style>
 </head>
-<body class="zs-ink min-h-screen bg-white text-slate-800 antialiased font-sans lg:overflow-hidden">
+<body class="zs-ink min-h-[100dvh] bg-white text-slate-800 antialiased font-sans overflow-x-hidden lg:overflow-hidden">
     @include('partials.preloader')
     @include('partials.skip-link')
-<div class="min-h-screen lg:h-screen lg:overflow-hidden grid lg:grid-cols-[0.9fr_1.1fr]">
+<div class="min-h-[100dvh] lg:h-screen lg:overflow-hidden grid lg:grid-cols-[0.9fr_1.1fr] w-full max-w-full overflow-x-hidden">
     <aside class="relative overflow-hidden bg-gradient-to-br from-navy-900 via-navy-700 to-navy-950 text-white lg:h-screen">
         <div class="pointer-events-none absolute -left-24 top-0 h-80 w-80 bg-white/5 clip-shard-a"></div>
         <div class="pointer-events-none absolute left-[45%] top-0 h-full w-48 bg-gradient-to-b from-accent/25 to-transparent clip-shard-b"></div>

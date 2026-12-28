@@ -11,7 +11,7 @@
     @include('partials.frontend-assets')
     <style>body { font-family: {!! $brand['font']['css'] !!}; }</style>
 </head>
-<body class="min-h-screen bg-[#eef2f8] flex items-center justify-center p-4 sm:p-8">
+<body class="min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-white sm:bg-[#eef2f8] flex items-stretch sm:items-center justify-center p-0 sm:p-8" style="overscroll-behavior:none;">
     <div class="w-full max-w-5xl bg-white rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 border border-slate-200">
 
         {{-- Left: Geometric Wave & Grid Brand Panel (Image 1 inspiration) --}}

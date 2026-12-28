@@ -11,7 +11,7 @@
     @include('partials.frontend-assets')
     <style>body { font-family: {!! $brand['font']['css'] !!}; }</style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 sm:p-8" style="background: {{ $brand['primary'] }};">
+<body class="min-h-[100dvh] w-full max-w-full overflow-x-hidden flex items-stretch sm:items-center justify-center p-0 sm:p-8" style="overscroll-behavior:none;background: {{ $brand['primary'] }};">
     <div class="w-full max-w-5xl bg-white overflow-hidden grid grid-cols-1 lg:grid-cols-2 border border-white/15">
 
         {{-- Left: Crisp Executive Form with Stacked Left-Striped Inputs (Image 2 inspiration) --}}

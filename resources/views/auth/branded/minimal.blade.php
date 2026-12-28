@@ -11,7 +11,7 @@
     @include('partials.frontend-assets')
     <style>body { font-family: {!! $brand['font']['css'] !!}; }</style>
 </head>
-<body class="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-[#16181d] text-white">
+<body class="min-h-[100dvh] w-full max-w-full overflow-x-hidden grid grid-cols-1 lg:grid-cols-2 bg-[#16181d] text-white" style="overscroll-behavior:none;">
 
     {{-- Left: Sleek Dark Editorial Sign-In Panel (Image 5 inspiration) --}}
     <main class="px-8 py-10 sm:px-14 flex flex-col justify-between bg-[#16181d]">
