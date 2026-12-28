@@ -32,6 +32,16 @@ Disallow: /anomalies/
 Disallow: /leave
 Disallow: /settings
 Disallow: /payslips/
+Disallow: /assistant
+Disallow: /approvals
+Disallow: /loans
+Disallow: /contractors
+Disallow: /compliance
+Disallow: /bank-changes
+Disallow: /companies
+Disallow: /employees-onboarding
+Disallow: /employees-exit-settlement
+Disallow: /onboard/
 
 # AI & Answer Engine Crawlers (public pages only)
 User-agent: GPTBot
@@ -66,4 +76,4 @@ Disallow: /portal
 Disallow: /payroll
 Disallow: /employees
 
-Sitemap: /sitemap.xml
+Sitemap: https://zamsmart.space/sitemap.xml

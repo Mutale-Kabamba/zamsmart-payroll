@@ -23,7 +23,7 @@
             },
         };
     </script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js" crossorigin="anonymous"></script>
     <style>
         .tabular-nums { font-variant-numeric: tabular-nums; }
         [x-cloak] { display: none !important; }

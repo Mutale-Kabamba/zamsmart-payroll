@@ -75,11 +75,13 @@
 <meta property="og:title" content="{{ $seoTitle }}">
 <meta property="og:description" content="{{ $seoDescription }}">
 <meta property="og:url" content="@yield('canonical', $seoCanonical)">
+<meta property="og:image" content="@yield('og_image', asset('img/Zamlogo.png'))">
 
 {{-- Twitter / X Cards --}}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ $seoTitle }}">
 <meta name="twitter:description" content="{{ $seoDescription }}">
+<meta name="twitter:image" content="@yield('og_image', asset('img/Zamlogo.png'))">
 
 {{-- Geographic / Local SEO: head office in Lusaka, serving every province and district of Zambia --}}
 <meta name="geo.region" content="ZM-09">
