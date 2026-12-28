@@ -25,53 +25,98 @@
 </x-ui.page-header>
 
 @if(! ($setupChecklist['complete'] ?? true) && ! empty($setupChecklist['items']))
-    @php $pct = (int) round(($setupChecklist['done'] / max(1, $setupChecklist['total'])) * 100); @endphp
-    <x-ui.card class="mb-6"
-         x-data="{ open: localStorage.getItem('zs_setup_open_{{ $company->id }}') !== '0' }"
-         x-init="$watch('open', v => localStorage.setItem('zs_setup_open_{{ $company->id }}', v ? '1' : '0'))">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    @php
+        $pct = (int) round(($setupChecklist['done'] / max(1, $setupChecklist['total'])) * 100);
+        $nextIdx = $setupChecklist['next'];
+        $nextStep = $nextIdx !== null ? $setupChecklist['items'][$nextIdx] : null;
+        $readyToPay = $setupChecklist['required_left'] === 0;
+        $setupKey = 'zs_setup_'.$company->id;
+        $setupHidden = $readyToPay ? "localStorage.getItem('{$setupKey}_dismissed') === '1'" : 'false';
+    @endphp
+    <x-ui.card class="mb-6" id="getting-started"
+         x-data="{ open: localStorage.getItem('{{ $setupKey }}_open') !== '0', hidden: {{ $setupHidden }} }"
+         x-init="$watch('open', v => localStorage.setItem('{{ $setupKey }}_open', v ? '1' : '0'))"
+         x-show="! hidden">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
                 <div class="flex flex-wrap items-center gap-2">
                     <h2 class="text-base font-bold text-slate-900">Getting Started</h2>
-                    <x-ui.badge>{{ $setupChecklist['done'] }} of {{ $setupChecklist['total'] }} done</x-ui.badge>
+                    <x-ui.badge :tone="$readyToPay ? 'emerald' : 'slate'">{{ $setupChecklist['done'] }} of {{ $setupChecklist['total'] }} done</x-ui.badge>
                 </div>
-                <p class="mt-0.5 text-xs text-slate-500">Complete these steps in order so payroll, statutory returns, and approvals work smoothly.</p>
+                <p class="mt-0.5 text-xs text-slate-500">
+                    @if($readyToPay)
+                        You're ready to pay your staff. The steps left are optional extras.
+                    @else
+                        About {{ $setupChecklist['minutes_left'] }} minutes left ·
+                        {{ $setupChecklist['required_left'] }} {{ \Illuminate\Support\Str::plural('step', $setupChecklist['required_left']) }} needed before your first payroll.
+                    @endif
+                </p>
             </div>
-            <button type="button" @click="open = !open" :aria-expanded="open" class="shrink-0 self-start text-xs font-semibold text-slate-600 hover:text-navy-900 sm:self-auto">
-                <span x-show="open">Hide steps</span>
-                <span x-show="!open" x-cloak>Show steps</span>
-            </button>
+            <div class="flex shrink-0 items-center gap-3 self-start">
+                @if($readyToPay)
+                    <button type="button" @click="localStorage.setItem('{{ $setupKey }}_dismissed', '1'); hidden = true; window.zsToast?.('Getting Started hidden. Find these settings any time under Settings.', 'info')"
+                            class="text-xs font-semibold text-slate-500 hover:text-navy-900">Dismiss</button>
+                @endif
+                <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="setup-steps" class="text-xs font-semibold text-slate-600 hover:text-navy-900">
+                    <span x-show="open">Hide steps</span>
+                    <span x-show="!open" x-cloak>Show steps</span>
+                </button>
+            </div>
         </div>
 
         <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Setup progress">
             <div class="h-full bg-emerald-600 transition-all duration-300" style="width: {{ $pct }}%;"></div>
         </div>
 
-        <ol x-show="open" x-cloak class="mt-4 divide-y divide-slate-100">
-            @foreach($setupChecklist['items'] as $idx => $item)
-                <li class="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="flex min-w-0 items-start gap-2.5">
-                        @if($item['done'])
-                            <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700" aria-hidden="true">✓</span><span class="sr-only">Done:</span>
-                        @else
-                            <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 text-[10px] font-bold text-slate-500" aria-hidden="true">{{ $idx + 1 }}</span>
-                        @endif
-                        <div class="min-w-0">
-                            <div class="text-sm font-semibold {{ $item['done'] ? 'text-slate-400 line-through' : 'text-slate-900' }}">
-                                {{ $item['label'] }}
-                                @if(! $item['done'] && $item['required'])
-                                    <span class="ml-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-600">Required</span>
-                                @endif
-                            </div>
-                            <div class="text-xs text-slate-500">{{ $item['hint'] }}</div>
-                        </div>
+        <div id="setup-steps" x-show="open" x-cloak>
+            @if($nextStep)
+                <div class="mt-4 rounded-xl border border-accent/40 bg-accent/5 p-4">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                        Next step · {{ $nextIdx + 1 }} of {{ $setupChecklist['total'] }}
+                        <span class="font-semibold normal-case tracking-normal text-slate-500">· about {{ $nextStep['minutes'] }} {{ \Illuminate\Support\Str::plural('minute', $nextStep['minutes']) }}{{ $nextStep['required'] ? '' : ' · optional' }}</span>
+                    </p>
+                    <p class="mt-1 text-sm font-bold text-slate-900">{{ $nextStep['label'] }}</p>
+                    <p class="mt-0.5 text-xs text-slate-600">{{ $nextStep['hint'] }}</p>
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <x-ui.button size="sm" :href="$nextStep['url']">{{ $nextStep['action'] }} →</x-ui.button>
+                        @isset($nextStep['alt'])
+                            <x-ui.button variant="secondary" size="sm" :href="$nextStep['alt']['url']">{{ $nextStep['alt']['label'] }}</x-ui.button>
+                        @endisset
                     </div>
-                    @if(! $item['done'])
-                        <x-ui.button variant="secondary" size="xs" :href="$item['url']" class="shrink-0">Set up →</x-ui.button>
-                    @endif
-                </li>
-            @endforeach
-        </ol>
+                </div>
+            @endif
+
+            <ol class="mt-3 divide-y divide-slate-100">
+                @foreach($setupChecklist['items'] as $idx => $item)
+                    @continue($idx === $nextIdx)
+                    <li class="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex min-w-0 items-start gap-2.5">
+                            @if($item['done'])
+                                <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700" aria-hidden="true">✓</span><span class="sr-only">Done:</span>
+                            @else
+                                <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 text-[10px] font-bold text-slate-500" aria-hidden="true">{{ $idx + 1 }}</span>
+                            @endif
+                            <div class="min-w-0">
+                                <div class="text-sm {{ $item['done'] ? 'text-slate-400' : 'font-semibold text-slate-900' }}">
+                                    {{ $item['label'] }}
+                                    @unless($item['done'])
+                                        <span class="ml-1.5 text-[10px] font-bold uppercase tracking-wider {{ $item['required'] ? 'text-rose-600' : 'text-slate-400' }}">{{ $item['required'] ? 'Required' : 'Optional' }}</span>
+                                    @endunless
+                                </div>
+                                @unless($item['done'])
+                                    <div class="text-xs text-slate-500">{{ $item['hint'] }}</div>
+                                @endunless
+                            </div>
+                        </div>
+                        @if($item['done'])
+                            <a href="{{ $item['url'] }}" class="shrink-0 text-xs font-semibold text-slate-400 hover:text-navy-900 hover:underline">Review</a>
+                        @else
+                            <x-ui.button variant="secondary" size="xs" :href="$item['url']" class="shrink-0">{{ $item['action'] }}</x-ui.button>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        </div>
     </x-ui.card>
 @endif
 

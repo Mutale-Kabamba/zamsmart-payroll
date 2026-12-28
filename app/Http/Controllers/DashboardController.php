@@ -56,7 +56,7 @@ class DashboardController extends Controller
     /**
      * Live DB-driven Getting Started checklist ordered strictly by dependency.
      *
-     * @return array{items: array<int, array{label: string, hint: string, url: string, done: bool, required: bool}>, done: int, total: int, complete: bool}
+     * @return array{items: array<int, array<string, mixed>>, done: int, total: int, next: ?int, minutes_left: int, required_left: int, complete: bool}
      */
     private function setupChecklist($company, int $employeesWithContracts, bool $hasPayrollRun): array
     {
@@ -73,44 +73,57 @@ class DashboardController extends Controller
 
         $items = [
             [
-                'label' => 'Company payroll settings',
-                'hint' => 'Set pay day, SDL/WCFCB levies, and company bank account.',
+                'label' => 'Add your pay day and company bank account',
+                'hint' => 'Used on every payslip and bank payment file. You can also set the SDL and WCFCB levies here.',
                 'url' => route('settings.company'),
+                'action' => 'Open company settings',
+                'minutes' => 3,
                 'done' => $hasSettings,
                 'required' => true,
             ],
             [
-                'label' => 'Employee data fields & Excel template',
-                'hint' => 'Choose which fields and documents you collect before importing staff.',
+                'label' => 'Choose what you record about each employee',
+                'hint' => 'Pick the details and documents you collect, so the Excel import template matches.',
                 'url' => route('settings.onboarding.index'),
+                'action' => 'Choose fields',
+                'minutes' => 2,
                 'done' => $hasDataFields,
                 'required' => false,
             ],
             [
-                'label' => 'Add or import employees with contracts',
-                'hint' => 'Payroll requires at least one active employee with an active salary contract.',
+                'label' => 'Add your employees and their salaries',
+                'hint' => 'Each person needs an active contract with a salary before they can be paid.',
                 'url' => route('employees.create'),
+                'action' => 'Add an employee',
+                'alt' => ['label' => 'Import from Excel', 'url' => route('employees.import.create')],
+                'minutes' => 5,
                 'done' => $hasEmployees,
                 'required' => true,
             ],
             [
-                'label' => 'Invite your team (HR / Finance / Approvers)',
-                'hint' => 'Add at least one more staff member to enable separation of duties.',
+                'label' => 'Invite your team',
+                'hint' => 'Bring in HR, finance or an approver so one person does not prepare and approve pay alone.',
                 'url' => route('settings.team.index'),
+                'action' => 'Invite someone',
+                'minutes' => 1,
                 'done' => $hasTeam,
                 'required' => false,
             ],
             [
-                'label' => 'Configure approval workflows',
-                'hint' => 'Choose who initiates, prepares, checks, and approves each action.',
+                'label' => 'Decide who approves what',
+                'hint' => 'Choose who prepares, checks and approves payroll, leave and loans.',
                 'url' => route('settings.approvals.index'),
+                'action' => 'Set up approvals',
+                'minutes' => 2,
                 'done' => $hasApprovals,
                 'required' => false,
             ],
             [
-                'label' => 'Run your first draft payroll',
-                'hint' => 'Generate a draft, review smart alerts, approve & lock.',
+                'label' => 'Run your first payroll',
+                'hint' => 'Start a draft. Nothing is paid or filed until you review it and approve.',
                 'url' => route('payroll.index'),
+                'action' => 'Start a draft payroll',
+                'minutes' => 5,
                 'done' => $hasPayrollRun,
                 'required' => true,
             ],
@@ -118,11 +131,18 @@ class DashboardController extends Controller
 
         $done = count(array_filter($items, fn ($i) => $i['done']));
         $total = count($items);
+        // Steps are in dependency order, so the next step is simply the first one not done.
+        $next = collect($items)->search(fn ($i) => ! $i['done']);
+        $minutesLeft = array_sum(array_map(fn ($i) => $i['done'] ? 0 : $i['minutes'], $items));
+        $requiredLeft = count(array_filter($items, fn ($i) => $i['required'] && ! $i['done']));
 
         return [
             'items' => $items,
             'done' => $done,
             'total' => $total,
+            'next' => $next === false ? null : $next,
+            'minutes_left' => $minutesLeft,
+            'required_left' => $requiredLeft,
             'complete' => $done === $total,
         ];
     }
