@@ -85,6 +85,13 @@ class BankDetailChangeService
         $this->ensurePending($change);
         $change->update(['status' => 'rejected', 'decided_by' => $by->id, 'decided_at' => now(), 'decision_note' => $note]);
         ActivityLog::record('banking', "Declined a payment details change for {$change->employee->full_name}", route('bank-changes.index'));
+
+        app(\App\Services\WhatsApp\WhatsAppNotificationService::class)->notifyDecision(
+            $change->employee,
+            'Payment details change request',
+            'declined',
+            $note
+        );
     }
 
     /** @return array<string, ?string> */
@@ -104,6 +111,13 @@ class BankDetailChangeService
         $change->employee->forceFill($change->proposed)->save();
         $change->update(['status' => 'approved', 'decided_by' => $by->id, 'decided_at' => now(), 'decision_note' => $note]);
         ActivityLog::record('banking', "Payment details changed for {$change->employee->full_name}", route('bank-changes.index'));
+
+        app(\App\Services\WhatsApp\WhatsAppNotificationService::class)->notifyDecision(
+            $change->employee,
+            'Payment details change request',
+            'approved',
+            $note
+        );
     }
 
     private function ensurePending(BankDetailChange $change): void

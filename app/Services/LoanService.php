@@ -62,6 +62,13 @@ class LoanService
         $this->ensureStatus($loan, 'pending');
         $loan->update(['status' => 'active', 'approved_by' => $by->id, 'approved_at' => now(), 'decision_note' => $note]);
         ActivityLog::record('loans', "Approved {$loan->typeLabel()} of K".number_format($loan->principal, 2)." for {$loan->employee->full_name}", route('loans.index'));
+
+        app(\App\Services\WhatsApp\WhatsAppNotificationService::class)->notifyDecision(
+            $loan->employee,
+            "{$loan->typeLabel()} of ZMW ".number_format($loan->principal, 2),
+            'approved',
+            $note
+        );
     }
 
     public function reject(EmployeeLoan $loan, User $by, string $note): void
@@ -69,6 +76,13 @@ class LoanService
         $this->ensureStatus($loan, 'pending');
         $loan->update(['status' => 'rejected', 'approved_by' => $by->id, 'approved_at' => now(), 'decision_note' => $note]);
         ActivityLog::record('loans', "Declined {$loan->typeLabel()} for {$loan->employee->full_name}", route('loans.index'));
+
+        app(\App\Services\WhatsApp\WhatsAppNotificationService::class)->notifyDecision(
+            $loan->employee,
+            "{$loan->typeLabel()} of ZMW ".number_format($loan->principal, 2),
+            'declined',
+            $note
+        );
     }
 
     public function cancel(EmployeeLoan $loan): void

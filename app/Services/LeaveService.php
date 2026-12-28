@@ -125,6 +125,13 @@ class LeaveService
             $this->ledger($employee, $type->code, 'taken', -$request->days, $balanceAfter, $by,
                 $request->start_date->format('d M').' – '.$request->end_date->format('d M Y'), request: $request);
         });
+
+        app(\App\Services\WhatsApp\WhatsAppNotificationService::class)->notifyDecision(
+            $employee,
+            "Leave request ({$request->days} day(s), ".$request->start_date->format('d M').'–'.$request->end_date->format('d M').')',
+            'approved',
+            $note
+        );
     }
 
     public function reject(LeaveRequest $request, User $by, ?string $note = null): void
@@ -133,6 +140,13 @@ class LeaveService
             throw new RuntimeException('This leave request has already been processed.');
         }
         $request->update(['status' => 'rejected', 'reviewed_by' => $by->id, 'reviewed_at' => now(), 'review_note' => $note]);
+
+        app(\App\Services\WhatsApp\WhatsAppNotificationService::class)->notifyDecision(
+            $request->employee,
+            "Leave request ({$request->days} day(s), ".$request->start_date->format('d M').'–'.$request->end_date->format('d M').')',
+            'declined',
+            $note
+        );
     }
 
     /** Cancel leave that has not started yet; approved days go back to the balance. */

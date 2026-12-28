@@ -624,6 +624,15 @@ class ApprovalService
             } catch (Throwable $e) {
                 Log::warning('Approval request email failed', ['request' => $request->id, 'to' => $user->id, 'error' => $e->getMessage()]);
             }
+            if ($company = \App\Models\CompanyProfile::find($request->company_profile_id)) {
+                app(\App\Services\WhatsApp\WhatsAppNotificationService::class)->notifyApprovalNeeded(
+                    $user,
+                    $company,
+                    ucfirst(str_replace('_', ' ', (string) ($request->type ?: class_basename((string) $request->subject_type)))),
+                    $this->summary($request),
+                    $this->inboxUrlFor($user)
+                );
+            }
         }
     }
 
@@ -640,6 +649,14 @@ class ApprovalService
                 Mail::to($user->email)->send((new ApprovalDecidedMail($request, $user, $this->summary($request), $approved, $note))->fromCompany($request->company_profile_id));
             } catch (Throwable $e) {
                 Log::warning('Approval decision email failed', ['request' => $request->id, 'to' => $user->id, 'error' => $e->getMessage()]);
+            }
+            if ($user->employee) {
+                app(\App\Services\WhatsApp\WhatsAppNotificationService::class)->notifyDecision(
+                    $user->employee,
+                    $this->summary($request),
+                    $approved ? 'approved' : 'declined',
+                    $note
+                );
             }
         }
     }
