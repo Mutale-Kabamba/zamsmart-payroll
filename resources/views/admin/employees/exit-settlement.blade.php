@@ -18,6 +18,7 @@
          reason: 'resignation',
          noticeDays: 0,
          includeGratuity: false,
+         gratuityRate: 25,
          includeSeverance: false,
          busy: false,
          error: '',
@@ -26,7 +27,7 @@
          onReasonChange() {
              if (this.reason === 'redundancy') this.includeSeverance = true;
              if (this.reason === 'end_of_contract') this.includeGratuity = true;
-             this.calc();
+             this.$nextTick(() => this.calc());
          },
          async calc() {
              if (!this.employeeId) return;
@@ -46,6 +47,7 @@
                          reason: this.reason,
                          notice_days: Number(this.noticeDays || 0),
                          include_gratuity: !!this.includeGratuity,
+                         gratuity_rate: Number(this.gratuityRate || 0),
                          include_severance: !!this.includeSeverance
                      })
                  });
@@ -98,11 +100,15 @@
 
         <div class="space-y-2 pt-1">
             <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
-                <input type="checkbox" name="include_gratuity" value="1" x-model="includeGratuity" @change="calc()" class="mt-0.5 rounded border-slate-300">
+                <input type="checkbox" name="include_gratuity" value="1" x-model="includeGratuity" @change="$nextTick(() => calc())" class="mt-0.5 rounded border-slate-300">
                 <span><strong>Include Fixed-Term Gratuity</strong> <span class="text-slate-500">(contract rate or 25% default)</span></span>
             </label>
+            <div x-show="includeGratuity" x-cloak class="pl-6">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Gratuity Rate (%)</label>
+                <input type="number" name="gratuity_rate" min="0" max="100" step="0.5" x-model="gratuityRate" @input="$nextTick(() => calc())" class="w-32 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm">
+            </div>
             <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
-                <input type="checkbox" name="include_severance" value="1" x-model="includeSeverance" @change="calc()" class="mt-0.5 rounded border-slate-300">
+                <input type="checkbox" name="include_severance" value="1" x-model="includeSeverance" @change="$nextTick(() => calc())" class="mt-0.5 rounded border-slate-300">
                 <span><strong>Include Severance Pay</strong> <span class="text-slate-500">(2 months' basic per completed year)</span></span>
             </label>
         </div>
@@ -130,7 +136,13 @@
             <div class="py-2.5 flex justify-between"><span class="text-slate-600">Pro-rata Salary (<span x-text="s?.working_days_served"></span> working days)</span><span class="font-semibold tabular-nums" x-text="fmt(s?.pro_rata_salary)"></span></div>
             <div class="py-2.5 flex justify-between"><span class="text-slate-600">Accrued Leave Payout (<span x-text="s?.leave_days"></span> days)</span><span class="font-semibold tabular-nums" x-text="fmt(s?.leave_payout)"></span></div>
             <div class="py-2.5 flex justify-between"><span class="text-slate-600">Notice Pay (<span x-text="s?.notice_days"></span> days)</span><span class="font-semibold tabular-nums" x-text="fmt(s?.notice_pay)"></span></div>
-            <div class="py-2.5 flex justify-between"><span class="text-slate-600">Fixed-Term Gratuity (<span x-text="s?.gratuity_rate_pct"></span>%)</span><span class="font-semibold tabular-nums" x-text="fmt(s?.gratuity)"></span></div>
+            <div class="py-2.5 flex justify-between gap-2">
+                <span class="text-slate-600">
+                    Fixed-Term Gratuity (<span x-text="s?.gratuity_rate_pct"></span>%)
+                    <span x-show="s?.include_gratuity && s?.months_served === 0" x-cloak class="block text-[11px] text-amber-700">0 full months served — gratuity accrues after 1+ month.</span>
+                </span>
+                <span class="font-semibold tabular-nums whitespace-nowrap" x-text="fmt(s?.gratuity)"></span>
+            </div>
             <div class="py-2.5 flex justify-between"><span class="text-slate-600">Severance Pay (Redundancy)</span><span class="font-semibold tabular-nums" x-text="fmt(s?.severance)"></span></div>
             <div class="py-2.5 flex justify-between font-semibold text-slate-900 bg-slate-50/60 px-2 rounded"><span>Total Gross Entitlements</span><span class="tabular-nums" x-text="fmt(s?.total_earnings)"></span></div>
             <div class="py-2.5 flex justify-between text-rose-700"><span>Less: Pending Loan Balances</span><span class="font-semibold tabular-nums" x-text="'- ' + fmt(s?.loan_balance)"></span></div>

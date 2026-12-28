@@ -122,6 +122,20 @@ class ExitSettlementTest extends TestCase
         $expectedTotal = 10000 + 11000 + 22000 + 132000 + 88000;
         $this->assertEquals($expectedTotal, $res['total_earnings']);
         $this->assertEquals($expectedTotal - 2500, $res['net_settlement']);
+
+        // When contract gratuity_rate is 0, checking include_gratuity still defaults to 25%
+        $this->employee->activeContract->update(['gratuity_rate' => 0]);
+        $fallback = $this->actingAs($this->admin)
+            ->postJson(route('employees.exit-settlement.calculate'), [
+                'employee_id' => $this->employee->id,
+                'exit_date' => '2026-01-01',
+                'reason' => 'resignation',
+                'include_gratuity' => true,
+            ])
+            ->assertOk()
+            ->json();
+        $this->assertEquals(25.0, $fallback['gratuity_rate_pct']);
+        $this->assertEquals(132000.00, $fallback['gratuity']);
     }
 
     public function test_pdf_endpoint_downloads_certificate_of_service_pdf(): void

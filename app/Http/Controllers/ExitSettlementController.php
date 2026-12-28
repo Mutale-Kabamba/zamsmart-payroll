@@ -72,6 +72,7 @@ class ExitSettlementController extends Controller
             'notice_days' => ['nullable', 'integer', 'min:0', 'max:180'],
             'working_days_served' => ['nullable', 'integer', 'min:0', 'max:31'],
             'include_gratuity' => ['nullable', 'boolean'],
+            'gratuity_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'include_severance' => ['nullable', 'boolean'],
         ]);
 
@@ -101,9 +102,16 @@ class ExitSettlementController extends Controller
         $noticeDays = (int) ($data['notice_days'] ?? 0);
         $noticePay = round($noticeDays * $dailyRate, 2);
 
-        // Fixed-term gratuity (uses contract gratuity_rate or 25% statutory default)
+        // Fixed-term gratuity (uses explicit override, else contract rate if > 0, else 25% statutory default)
         $includeGratuity = (bool) ($data['include_gratuity'] ?? ($contract?->contract_type === 'fixed_term'));
-        $gratuityRate = (float) ($contract?->gratuity_rate ?? 0.25);
+        $rawContractRate = (float) ($contract?->gratuity_rate ?? 0);
+        if (array_key_exists('gratuity_rate', $data) && $data['gratuity_rate'] !== null && $data['gratuity_rate'] !== '') {
+            $gratuityRate = (float) $data['gratuity_rate'];
+        } elseif ($rawContractRate > 0) {
+            $gratuityRate = $rawContractRate;
+        } else {
+            $gratuityRate = 0.25;
+        }
         if ($gratuityRate > 1) {
             $gratuityRate = $gratuityRate / 100.0;
         }
