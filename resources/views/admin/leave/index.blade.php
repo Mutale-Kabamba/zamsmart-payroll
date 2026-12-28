@@ -93,7 +93,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No leave requests here.</td></tr>
+                            <tr><td colspan="5"><x-ui.empty-state icon="calendar" title="No leave requests here." compact>Requests staff make in their portal appear here. You can also record leave for someone with the form.</x-ui.empty-state></td></tr>
                         @endforelse
                     </tbody>
                 </table>

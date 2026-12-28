@@ -58,7 +58,11 @@
             </div>
         </div>
     @empty
-        <div class="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Nothing waiting. 👍</div>
+        <x-ui.card>
+            <x-ui.empty-state icon="check" title="Nothing waiting" compact>
+                New bank or mobile-money details from staff appear here for approval before they reach payroll.
+            </x-ui.empty-state>
+        </x-ui.card>
     @endforelse
 </div>
 

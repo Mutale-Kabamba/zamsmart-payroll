@@ -29,8 +29,10 @@
 @forelse($list as $r)
     <div class="mb-3">@include('admin.approvals._row', ['r' => $r, 'canAct' => $tab === 'mine'])</div>
 @empty
-    <div class="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-8 text-sm text-slate-500 text-center">
-        {{ $tab === 'mine' ? 'Nothing is waiting for you. 🎉' : 'Nothing is waiting for anyone else.' }}
-    </div>
+    <x-ui.card>
+        <x-ui.empty-state icon="check" :title="$tab === 'mine' ? 'Nothing is waiting for you.' : 'Nothing is waiting for anyone else.'" compact>
+            {{ $tab === 'mine' ? 'Anything that needs your decision (payroll, leave, loans, payment details or contractor payments) will appear here.' : 'Requests waiting on someone else\'s decision show here.' }}
+        </x-ui.empty-state>
+    </x-ui.card>
 @endforelse
 @endsection

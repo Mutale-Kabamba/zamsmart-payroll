@@ -16,19 +16,19 @@
 
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-center sm:text-left">
     <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <div class="text-xs font-semibold uppercase text-slate-500">{{ $ytd['year'] }} YTD Gross</div>
+        <div class="text-xs font-semibold uppercase text-slate-500"><x-ui.term term="gross">{{ $ytd['year'] }} YTD Gross</x-ui.term></div>
         <div class="text-xl font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($ytd['gross_pay'], 2) }}</div>
     </div>
     <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <div class="text-xs font-semibold uppercase text-slate-500">{{ $ytd['year'] }} YTD PAYE Paid</div>
+        <div class="text-xs font-semibold uppercase text-slate-500"><x-ui.term term="paye" align="right">{{ $ytd['year'] }} YTD PAYE Paid</x-ui.term></div>
         <div class="text-xl font-bold text-rose-700 tabular-nums mt-1">K {{ number_format($ytd['paye'], 2) }}</div>
     </div>
     <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <div class="text-xs font-semibold uppercase text-slate-500">{{ $ytd['year'] }} YTD NAPSA</div>
+        <div class="text-xs font-semibold uppercase text-slate-500"><x-ui.term term="napsa">{{ $ytd['year'] }} YTD NAPSA</x-ui.term></div>
         <div class="text-xl font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($ytd['napsa_employee'], 2) }}</div>
     </div>
     <div class="bg-teal-50 rounded-xl border border-teal-200 p-4">
-        <div class="text-xs font-semibold uppercase text-teal-700">{{ $ytd['year'] }} YTD Net Pay</div>
+        <div class="text-xs font-semibold uppercase text-teal-700"><x-ui.term term="net" align="right">{{ $ytd['year'] }} YTD Net Pay</x-ui.term></div>
         <div class="text-xl font-bold text-teal-800 tabular-nums mt-1">K {{ number_format($ytd['net_pay'], 2) }}</div>
     </div>
 </div>
@@ -38,7 +38,9 @@
        class="mb-4 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">You're offline. Payslips you opened recently, and your latest three, still open.</p>
 
     @if($payslips->isEmpty())
-        <p class="text-sm text-slate-500 py-8 text-center">No approved payslips available yet.</p>
+        <x-ui.empty-state icon="document" title="No payslips yet">
+            Your payslips appear here as soon as your employer approves a payroll that includes you. You'll be able to open them even without signal.
+        </x-ui.empty-state>
     @else
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">

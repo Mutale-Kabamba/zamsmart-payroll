@@ -162,3 +162,13 @@ html[data-zs-mode="dark"] dialog.zs-dialog :is(input, select, textarea) {
     color: #f1f5f9 !important;
     border-color: #334155 !important;
 }
+
+/* Glossary "?" (x-ui.term): keep it a small round chip despite the layout's 38px phone button height. */
+main button.zs-term-btn.zs-term-btn,
+button.zs-term-btn.zs-term-btn {
+    min-height: 0 !important;
+    height: 1.25rem !important;
+    width: 1.25rem !important;
+    padding: 0 !important;
+    border-radius: 9999px !important;
+}

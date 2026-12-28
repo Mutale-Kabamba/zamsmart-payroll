@@ -108,7 +108,9 @@
 {{-- Document Checklist --}}
 <div class="bg-white rounded-xl border {{ $pendingDocsCount > 0 ? 'border-amber-300' : 'border-slate-200' }} p-5 sm:p-6">
     @if($documents->isEmpty())
-        <p class="text-sm text-slate-500 py-8 text-center">No documents have been requested by HR yet.</p>
+        <x-ui.empty-state icon="document" title="No document requests">
+            When HR asks for a document, such as a copy of your NRC or a certificate, it appears here for you to upload from your phone.
+        </x-ui.empty-state>
     @else
         <div class="space-y-3">
             @foreach($documents as $doc)

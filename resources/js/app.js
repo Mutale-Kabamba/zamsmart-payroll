@@ -15,7 +15,10 @@ function headingLabels(table) {
     const row = table.tHead.rows[table.tHead.rows.length - 1];
     if (!row || [...table.tHead.querySelectorAll('th, td')].some((c) => c.colSpan > 1 || c.rowSpan > 1)) return null;
     return [...row.cells].map((c) => {
-        const text = c.textContent.replace(/\s+/g, ' ').trim();
+        // Ignore glossary "?" buttons and their tooltips inside headings.
+        const copy = c.cloneNode(true);
+        copy.querySelectorAll('button, [role="tooltip"], .sr-only').forEach((n) => n.remove());
+        const text = copy.textContent.replace(/\s+/g, ' ').trim();
         return ACTION_LABELS.test(text) ? '' : text;
     });
 }

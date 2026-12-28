@@ -170,23 +170,23 @@
     {{-- Totals KPI Strip --}}
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6 text-center sm:text-left">
         <div class="bg-white rounded-xl border border-slate-200 p-4">
-            <div class="text-[11px] uppercase font-semibold text-slate-500">Total Gross</div>
+            <div class="text-[11px] uppercase font-semibold text-slate-500"><x-ui.term term="gross">Total Gross</x-ui.term></div>
             <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_gross, 2) }}</div>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4">
-            <div class="text-[11px] uppercase font-semibold text-slate-500">ZRA PAYE</div>
+            <div class="text-[11px] uppercase font-semibold text-slate-500"><x-ui.term term="paye">ZRA PAYE</x-ui.term></div>
             <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_paye, 2) }}</div>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4">
-            <div class="text-[11px] uppercase font-semibold text-slate-500">NAPSA (10%)</div>
+            <div class="text-[11px] uppercase font-semibold text-slate-500"><x-ui.term term="napsa">NAPSA (10%)</x-ui.term></div>
             <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_napsa_employee + $run->total_napsa_employer, 2) }}</div>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4">
-            <div class="text-[11px] uppercase font-semibold text-slate-500">NHIMA (2%)</div>
+            <div class="text-[11px] uppercase font-semibold text-slate-500"><x-ui.term term="nhima" align="right">NHIMA (2%)</x-ui.term></div>
             <div class="text-lg font-bold text-slate-900 tabular-nums mt-1">K {{ number_format($run->total_nhima_employee + $run->total_nhima_employer, 2) }}</div>
         </div>
         <div class="bg-teal-50 rounded-xl border border-teal-200 p-4">
-            <div class="text-[11px] uppercase font-semibold text-teal-700">Total Net Pay</div>
+            <div class="text-[11px] uppercase font-semibold text-teal-700"><x-ui.term term="net">Total Net Pay</x-ui.term></div>
             <div class="text-lg font-bold text-teal-800 tabular-nums mt-1">K {{ number_format($run->total_net, 2) }}</div>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4">

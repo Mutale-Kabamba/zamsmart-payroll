@@ -90,6 +90,17 @@
         </div>
     @endif
 
+@if($employees->isEmpty())
+    <x-ui.card>
+        <x-ui.empty-state icon="users" title="Add your first employees">
+            Add people one at a time, or import everyone at once from an Excel sheet. Each employee needs an active salary contract before they appear on payroll.
+            <x-slot:actions>
+                <x-ui.button :href="route('employees.create')">+ Add Employee</x-ui.button>
+                <x-ui.button variant="secondary" :href="route('employees.import.create')">↑ Import from Excel</x-ui.button>
+            </x-slot:actions>
+        </x-ui.empty-state>
+    </x-ui.card>
+@else
 <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
     <table class="w-full text-sm text-left">
         <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
@@ -219,5 +230,6 @@
         </tbody>
     </table>
 </div>
+@endif
 </div>
 @endsection

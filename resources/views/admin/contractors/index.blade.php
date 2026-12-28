@@ -78,7 +78,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No contractor payments this month.</td></tr>
+                            <tr><td colspan="7"><x-ui.empty-state icon="payroll" title="No contractor payments this month." compact>Record a consultant or supplier invoice and the withholding tax due to ZRA is worked out for you.</x-ui.empty-state></td></tr>
                         @endforelse
                     </tbody>
                 </table>

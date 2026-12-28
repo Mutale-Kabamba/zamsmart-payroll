@@ -114,9 +114,11 @@
                 </div>
             </div>
         @empty
-            <div class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
-                No {{ $status ? strtolower(\App\Models\EmployeeLoan::STATUSES[$status]) : 'open' }} loans or advances.
-            </div>
+            <x-ui.card>
+                <x-ui.empty-state icon="payroll" title="No {{ $status ? strtolower(\App\Models\EmployeeLoan::STATUSES[$status]) : 'open' }} loans or advances.">
+                    Staff can ask for a salary advance from their portal, or you can record a loan with the form. Approved loans are deducted on each payroll automatically.
+                </x-ui.empty-state>
+            </x-ui.card>
         @endforelse
     </div>
 

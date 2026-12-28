@@ -81,7 +81,12 @@
             </form>
         </div>
     @empty
-        <div class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">Nothing to file yet. Returns appear here once a payroll run is approved.</div>
+        <x-ui.card>
+            <x-ui.empty-state icon="document" title="Nothing to file yet">
+                Returns appear here once a payroll run is approved.
+                <x-slot:actions><x-ui.button variant="secondary" size="sm" :href="route('payroll.index')">Go to payroll runs</x-ui.button></x-slot:actions>
+            </x-ui.empty-state>
+        </x-ui.card>
     @endforelse
 </div>
 

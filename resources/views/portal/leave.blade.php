@@ -79,7 +79,9 @@
                     </div>
                 </div>
             @empty
-                <p class="text-sm text-slate-500 py-8 text-center">No leave requests submitted yet.</p>
+                <x-ui.empty-state icon="calendar" title="No leave requests yet" compact>
+                    Use the form to ask for leave. Each request and its approval status shows here.
+                </x-ui.empty-state>
             @endforelse
         </div>
     </div>

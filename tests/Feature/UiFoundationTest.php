@@ -168,4 +168,53 @@ class UiFoundationTest extends TestCase
             ->assertSee('Compared with 2026-10: net pay', false)
             ->assertSee('1 no longer paid.', false);
     }
+
+    public function test_glossary_term_explains_jargon_with_a_tap_tip(): void
+    {
+        $html = Blade::render('<x-ui.term term="napsa" />');
+        $this->assertStringContainsString('aria-label="What is NAPSA?"', $html);
+        $this->assertStringContainsString('role="tooltip"', $html);
+        $this->assertStringContainsString('National Pension Scheme Authority', $html);
+
+        // Unknown terms render as plain text, no button.
+        $this->assertStringNotContainsString('<button', Blade::render('<x-ui.term term="nope">Something</x-ui.term>'));
+    }
+
+    public function test_portal_home_leads_with_latest_payslip_and_leave(): void
+    {
+        $employeeUser = User::where('email', 'mwansa@zamsmart.co.zm')->firstOrFail();
+
+        $this->actingAs($employeeUser)->get(route('portal.index'))
+            ->assertOk()
+            ->assertSee('Your first payslip will appear here')
+            ->assertSee('days available')
+            ->assertSee('Request leave')
+            ->assertSee('aria-label="What is PAYE?"', false);
+
+        $this->actingAs($this->admin)->post('/payroll', ['period' => '2026-10'])->assertSessionHasNoErrors();
+        $run = PayrollRun::where('period', '2026-10')->firstOrFail();
+        $this->actingAs($this->admin)->post(route('payroll.approve', $run))->assertSessionHasNoErrors();
+        $slip = $run->items()->where('employee_id', $employeeUser->employee->id)->firstOrFail();
+
+        $this->actingAs($employeeUser)->get(route('portal.index'))
+            ->assertOk()
+            ->assertSee('Latest payslip')
+            ->assertSee('October 2026')
+            ->assertSee('K '.number_format((float) $slip->net_pay, 2))
+            ->assertSee(route('payslips.download', $slip), false);
+    }
+
+    public function test_empty_lists_explain_what_goes_there(): void
+    {
+        $this->actingAs($this->admin)->get(route('bank-changes.index'))
+            ->assertOk()->assertSee('before they reach payroll');
+
+        \App\Support\Tenant::set($this->admin->company);
+        \App\Models\Employee::query()->each(fn ($e) => $e->forceDelete());
+
+        $this->actingAs($this->admin)->get(route('employees.index'))
+            ->assertOk()
+            ->assertSee('Add your first employees')
+            ->assertSee('Import from Excel');
+    }
 }
