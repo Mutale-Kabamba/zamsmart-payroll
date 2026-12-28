@@ -50,7 +50,7 @@ class SearchController extends Controller
                             'group' => 'Employees',
                             'label' => $e->full_name,
                             'sub' => trim("{$e->staff_no} · {$e->job_title}".($e->status !== 'active' ? ' · '.ucfirst($e->status) : ''), ' ·'),
-                            'url' => route('employees.edit', $e),
+                            'url' => route('employees.show', $e),
                         ];
                     });
             }
@@ -97,11 +97,14 @@ class SearchController extends Controller
     {
         $pages = [
             ['label' => 'Dashboard', 'keywords' => 'home overview', 'url' => route('dashboard')],
+            ['label' => 'Ask ZamSmart', 'keywords' => 'assistant ai health score query variance', 'url' => route('assistant.index')],
         ];
         if ($user->can('manage-people')) {
             array_push($pages,
                 ['label' => 'Employees', 'keywords' => 'staff people', 'url' => route('employees.index')],
                 ['label' => 'Add employee', 'keywords' => 'new hire create', 'url' => route('employees.create')],
+                ['label' => 'Self-onboarding links', 'keywords' => 'invite new hire link', 'url' => route('employees.self-onboarding.index')],
+                ['label' => 'Exit & gratuity calculator', 'keywords' => 'termination severance settlement certificate', 'url' => route('employees.exit-settlement.index')],
                 ['label' => 'Import employees', 'keywords' => 'bulk upload excel csv', 'url' => route('employees.import.create')],
                 ['label' => 'Documents', 'keywords' => 'files nrc', 'url' => route('documents.index')],
                 ['label' => 'Leave', 'keywords' => 'holiday sick absence', 'url' => route('leave.index')],
@@ -112,6 +115,7 @@ class SearchController extends Controller
         if ($user->can('prepare-payroll')) {
             array_push($pages,
                 ['label' => 'Payroll runs', 'keywords' => 'pay salaries run payslips', 'url' => route('payroll.index')],
+                ['label' => 'Gross-up calculator', 'keywords' => 'net to gross reverse paye salary', 'url' => route('payroll.gross-up.index')],
                 ['label' => 'Contractors', 'keywords' => 'withholding tax wht consultants', 'url' => route('contractors.index')],
             );
         }
@@ -121,7 +125,9 @@ class SearchController extends Controller
         if ($user->can('manage-settings')) {
             array_push($pages,
                 ['label' => 'Settings', 'keywords' => 'company profile', 'url' => route('settings.index')],
-                ['label' => 'Leave types', 'keywords' => 'settings annual sick maternity', 'url' => route('settings.leave-types.index')],
+                ['label' => 'Departments', 'keywords' => 'teams units org structure', 'url' => route('settings.departments.index')],
+                ['label' => 'WhatsApp alerts', 'keywords' => 'waapi notifications otp reminders', 'url' => route('settings.whatsapp.index')],
+                ['label' => 'Leave types', 'keywords' => 'settings annual sick maternity rates divisor', 'url' => route('settings.leave-types.index')],
             );
         }
         if ($user->memberships()->whereNull('deactivated_at')->count() > 1) {

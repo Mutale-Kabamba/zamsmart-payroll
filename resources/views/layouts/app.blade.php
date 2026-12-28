@@ -682,12 +682,6 @@
         {{-- Right Main Workspace Column --}}
         <div class="flex-1 flex flex-col min-w-0">
             <main id="content" tabindex="-1" class="focus:outline-none max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
-                @if(session('success'))
-                    <div class="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm font-medium text-center sm:text-left">
-                        {{ session('success') }}
-                    </div>
-                @endif
-
                 @if($errors->any())
                     <div class="mb-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-sm text-center sm:text-left">
                         <ul class="list-disc pl-5 space-y-1 inline-block text-left">
@@ -721,6 +715,7 @@
     @else
         @include('partials.portal-tabbar')
     @endif
+    @include('partials.ui-feedback')
     @include('partials.pwa')
     @include('partials._password-toggle')
     @include('partials._zambia-inputs')
