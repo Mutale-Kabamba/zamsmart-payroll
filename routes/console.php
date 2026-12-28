@@ -21,6 +21,9 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=55')
 // Statutory returns due within a week or overdue: one email a day to each employer's admins and HR.
 Schedule::command('zamsmart:filing-reminders')->dailyAt('07:30')->timezone('Africa/Lusaka')->withoutOverlapping();
 
+// WhatsApp statutory reminders (WaAPI): sent 7 days and 2 days before the 10th-of-month deadline.
+Schedule::command('compliance:send-whatsapp-reminders')->dailyAt('08:00')->timezone('Africa/Lusaka')->withoutOverlapping();
+
 // Lenco: confirm online invoice payments whose webhook never arrived (no-op until LENCO_ENABLED=true).
 Schedule::command('lenco:reconcile')->everyFifteenMinutes()->withoutOverlapping();
 
