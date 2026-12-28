@@ -97,4 +97,50 @@ class PayslipDeliveryService
             'sent_at' => now(),
         ]);
     }
+
+    /**
+     * Sends the payslip directly via WaAPI (PDF document + signed fallback link)
+     * and logs the result in payslip_deliveries.
+     *
+     * @return array{ok: bool, error?: string}
+     */
+    public function sendViaWaApi(PayrollItem $item): array
+    {
+        $item->loadMissing(['employee', 'payrollRun.company']);
+        $phone = (string) ($item->employee->whatsapp_phone ?? '');
+        if ($phone === '') {
+            return ['ok' => false, 'error' => 'Employee has no WhatsApp phone number.'];
+        }
+
+        $company = $item->payrollRun->company;
+        $signedUrl = URL::temporarySignedRoute(
+            'payslips.signed-download',
+            now()->addDays(14),
+            ['payrollItem' => $item->id]
+        );
+        $filename = 'Payslip_'.$item->payrollRun->period.'_'.preg_replace('/[^A-Za-z0-9_-]/', '_', $item->employee->staff_no ?: $item->employee->id).'.pdf';
+        $caption = "Hello {$item->employee->first_name},\n\n"
+            ."Your payslip from *{$company->name}* for *{$item->payrollRun->period}* is ready.\n"
+            .'Net Pay: *ZMW '.number_format((float) $item->net_pay, 2)."*\n\n"
+            ."Download PDF (valid 14 days):\n{$signedUrl}";
+
+        $waApi = app(\App\Services\WhatsApp\WaApiClient::class);
+        $result = $waApi->sendDocument($phone, $signedUrl, $filename, $caption);
+
+        if (! $result['ok']) {
+            // Fallback: send plain WhatsApp message containing the signed link
+            $result = $waApi->sendMessage($phone, $caption);
+        }
+
+        PayslipDelivery::create([
+            'payroll_item_id' => $item->id,
+            'channel' => 'whatsapp_api',
+            'recipient' => $phone,
+            'status' => $result['ok'] ? 'sent' : 'failed',
+            'error_message' => $result['ok'] ? null : ($result['error'] ?? 'WaAPI send failed'),
+            'sent_at' => $result['ok'] ? now() : null,
+        ]);
+
+        return $result['ok'] ? ['ok' => true] : ['ok' => false, 'error' => $result['error'] ?? 'WaAPI send failed'];
+    }
 }

@@ -164,6 +164,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified'])->group(functio
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::get('/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
+    Route::post('/profile/phone/send-otp', [\App\Http\Controllers\PhoneVerificationController::class, 'sendOtp'])->middleware('throttle:5,1')->name('profile.phone.send-otp');
+    Route::post('/profile/phone/verify-otp', [\App\Http\Controllers\PhoneVerificationController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('profile.phone.verify-otp');
 });
 
 // ZamSmart Super Admin console: employer verification and national statutory rules only.
@@ -224,6 +226,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
     Route::get('/email', [\App\Http\Controllers\Platform\EmailDeliveryController::class, 'index'])->name('email.index');
     Route::post('/email/test', [\App\Http\Controllers\Platform\EmailDeliveryController::class, 'sendTest'])->name('email.test')->middleware('throttle:10,1');
     Route::get('/email/preview/{template}', [EmailPreviewController::class, 'show'])->name('email.preview');
+    Route::get('/whatsapp', [\App\Http\Controllers\Platform\WhatsAppController::class, 'index'])->name('whatsapp.index');
+    Route::post('/whatsapp/test', [\App\Http\Controllers\Platform\WhatsAppController::class, 'sendTest'])->name('whatsapp.test')->middleware('throttle:10,1');
 
     // Employer email senders (branded name / reply-to / own SMTP): Super Admin only for now.
     Route::prefix('email-senders')->name('email-senders.')->group(function () {

@@ -33,6 +33,16 @@ return [
         'currency' => 'ZMW',
     ],
 
+    // WaAPI (WhatsApp API): OTP, phone verification, notifications & payslip delivery.
+    // Keys live only in the hosting provider's encrypted environment, never in git.
+    'waapi' => [
+        'enabled' => (bool) env('WAAPI_ENABLED', false),
+        'base_url' => rtrim((string) env('WAAPI_BASE_URL', 'https://waapi.app/api/v1'), '/'),
+        'instance_id' => env('WAAPI_INSTANCE_ID'),
+        'token' => env('WAAPI_API_TOKEN'),
+        'timeout' => (int) env('WAAPI_TIMEOUT', 15),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

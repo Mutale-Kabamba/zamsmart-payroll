@@ -742,6 +742,14 @@ class PayrollRunController extends Controller
 
     public function openWhatsApp(PayrollItem $payrollItem): RedirectResponse
     {
+        if (app(\App\Services\WhatsApp\WaApiClient::class)->isConfigured()) {
+            $sent = $this->deliveryService->sendViaWaApi($payrollItem);
+
+            return $sent['ok']
+                ? back()->with('success', 'Payslip sent via WhatsApp.')
+                : back()->withErrors(['whatsapp' => $sent['error'] ?? 'Could not send payslip via WhatsApp.']);
+        }
+
         $url = $this->deliveryService->buildWhatsAppShareUrl($payrollItem);
         if (! $url) {
             return back()->withErrors(['whatsapp' => 'Employee has no WhatsApp phone number configured.']);
