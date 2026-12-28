@@ -25,7 +25,8 @@
         .clip-edge-r  { clip-path: polygon(88% 0, 100% 0, 100% 100%, 70% 100%); }
     </style>
 </head>
-<body class="min-h-screen bg-white text-slate-800 antialiased font-sans lg:overflow-hidden">
+<body class="zs-ink min-h-screen bg-white text-slate-800 antialiased font-sans lg:overflow-hidden">
+    @include('partials.skip-link')
 <div class="min-h-screen lg:h-screen lg:overflow-hidden grid lg:grid-cols-[0.9fr_1.1fr]">
     <aside class="relative overflow-hidden bg-gradient-to-br from-navy-900 via-navy-700 to-navy-950 text-white lg:h-screen">
         <div class="pointer-events-none absolute -left-24 top-0 h-80 w-80 bg-white/5 clip-shard-a"></div>
@@ -46,7 +47,7 @@
         </div>
     </aside>
 
-    <main class="flex justify-center px-6 py-12 sm:px-12 lg:h-screen lg:overflow-y-auto">
+    <main id="content" tabindex="-1" class="focus:outline-none flex justify-center px-6 py-12 sm:px-12 lg:h-screen lg:overflow-y-auto">
         <div class="w-full max-w-xl h-fit">
             @if(session('success'))
                 <div class="mb-6 border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{{ session('success') }}</div>

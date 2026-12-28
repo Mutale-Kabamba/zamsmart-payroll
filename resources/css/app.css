@@ -1,3 +1,22 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Accent text contrast (WCAG AA). Inside .zs-ink (marketing, auth and platform layouts) text-accent
+ * uses a darker ink (#0b6bcb, >= 4.8:1) on light surfaces and the bright brand accent (#4aa8ff,
+ * >= 6.2:1) on navy/dark surfaces. Fills, borders and buttons keep the normal accent. The nearest
+ * ancestor with a known background wins, because the variable inherits.
+ */
+.zs-ink,
+.zs-ink :is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-slate-200, .bg-gray-50, .bg-gray-100, .bg-sky-50,
+    .bg-blue-50, .bg-teal-50, .bg-emerald-50, .bg-amber-50, .bg-rose-50, .bg-red-50, .bg-green-50,
+    .bg-yellow-50, .bg-indigo-50) {
+    --zs-accent-ink: 11 107 203;
+}
+
+.zs-ink :is([class^="bg-navy"], [class*=" bg-navy"], [class^="from-navy"], [class*=" from-navy"],
+    [class^="bg-black"], [class*=" bg-black"], [class^="bg-slate-8"], [class*=" bg-slate-8"],
+    [class^="bg-slate-9"], [class*=" bg-slate-9"], [class*="bg-[#0"]) {
+    --zs-accent-ink: 74 168 255;
+}

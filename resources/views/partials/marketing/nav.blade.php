@@ -36,6 +36,7 @@
         </details>
     </div>
 </header>
+<div id="content" tabindex="-1" class="outline-none"></div>
 @once
 @push('scripts')
 <script>

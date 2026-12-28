@@ -26,7 +26,8 @@
         .btn-danger { border: 1px solid rgb(254 205 211); color: rgb(190 18 60); background: #fff; } .btn-danger:hover { background: rgb(255 241 242); }
     </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800 antialiased font-sans" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
+<body class="zs-ink min-h-screen bg-slate-50 text-slate-800 antialiased font-sans" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
+    @include('partials.skip-link')
     @php $user = auth()->user(); @endphp
 
     <div class="min-h-screen flex flex-col md:flex-row">
@@ -213,7 +214,7 @@
 
         {{-- Right Content Column --}}
         <div class="flex-1 flex flex-col min-w-0">
-            <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
+            <main id="content" tabindex="-1" class="focus:outline-none max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
                 @if(session('success'))
                     <div class="mb-6 border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{{ session('success') }}</div>
                 @endif

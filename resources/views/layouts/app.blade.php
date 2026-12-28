@@ -370,6 +370,7 @@
     </style>
 </head>
 <body data-zs-theme="{{ $__layoutBrand['portal_theme'] }}" class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
+    @include('partials.skip-link')
     @php
         $user = auth()->user();
         // Things waiting for this person's approval (staff), and whether an employee manages anyone (portal).
@@ -680,7 +681,7 @@
 
         {{-- Right Main Workspace Column --}}
         <div class="flex-1 flex flex-col min-w-0">
-            <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
+            <main id="content" tabindex="-1" class="focus:outline-none max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
                 @if(session('success'))
                     <div class="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm font-medium text-center sm:text-left">
                         {{ session('success') }}

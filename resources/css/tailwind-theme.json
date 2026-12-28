@@ -29,5 +29,10 @@
             "900": "rgb(var(--zs-teal-900, 19 78 74) / <alpha-value>)",
             "950": "rgb(var(--zs-teal-950, 4 47 46) / <alpha-value>)"
         }
+    },
+    "textColor": {
+        "accent": {
+            "DEFAULT": "rgb(var(--zs-accent-ink, var(--zs-accent, 74 168 255)) / <alpha-value>)"
+        }
     }
 }

@@ -149,10 +149,13 @@
     </style>
     @include('partials.marketing.rich-text-styles')
 </head>
-<body class="bg-white text-slate-800 antialiased font-sans">
+<body class="zs-ink bg-white text-slate-800 antialiased font-sans">
+    @include('partials.skip-link')
     @include('partials.marketing.announcement')
 
-    @yield('content')
+    <main>
+        @yield('content')
+    </main>
 
     @include('partials.marketing.footer')
 
