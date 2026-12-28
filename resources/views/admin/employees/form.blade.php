@@ -321,23 +321,26 @@
                     <input name="bank_sort_code" :disabled="method !== 'bank'" inputmode="numeric" value="{{ old('bank_sort_code', $employee->bank_sort_code) }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
                 </div>
 
-                {{-- Mobile Money Provider (hidden on Bank & Cash) --}}
+                {{-- Account / Mobile Number (placed BEFORE Mobile Money Provider so typing auto-selects provider) --}}
+                <div x-show="method !== 'cash'" x-cloak>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="method === 'mobile_money' ? 'Mobile Money Number' : 'Account Number'">Account Number</label>
+                    <input name="bank_account_no" :disabled="method === 'cash'" value="{{ old('bank_account_no', $employee->bank_account_no) }}"
+                           :placeholder="method === 'mobile_money' ? '097 / 077 / 057 / 096 / 095…' : 'Account number'"
+                           @input="if (method === 'mobile_money') { const d = ($event.target.value || '').replace(/\D+/g, ''); const p = d.startsWith('260') ? d.slice(3, 5) : (d.startsWith('0') ? d.slice(1, 3) : d.slice(0, 2)); const prov = $el.closest('form').querySelector('[data-zs-momo-provider]'); if (prov) { if (['97','77','57'].includes(p)) prov.value = 'Airtel Money'; else if (['96','76','56'].includes(p)) prov.value = 'MTN MoMo'; else if (['95','75','55'].includes(p)) prov.value = 'Zamtel Kwacha'; } }"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                    <p x-show="method === 'mobile_money'" class="text-[11px] text-slate-400 mt-1">Airtel: 097/077/057 · MTN: 096/076/056 · Zamtel: 095/075/055.</p>
+                </div>
+
+                {{-- Mobile Money Provider (auto-populated from number, hidden on Bank & Cash) --}}
                 <div x-show="method === 'mobile_money'" x-cloak>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Money Provider</label>
-                    <select name="bank_name" :disabled="method !== 'mobile_money'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Money Provider <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                    <select name="bank_name" data-zs-momo-provider :disabled="method !== 'mobile_money'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                         <option value="">Select provider…</option>
                         @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)
                             <option value="{{ $p['label'] }}" @selected(old('bank_name', $employee->bank_name) === $p['label'])>{{ $p['label'] }}</option>
                         @endforeach
                     </select>
-                </div>
-
-                {{-- Account / Mobile Number (hidden on Cash) --}}
-                <div x-show="method !== 'cash'" x-cloak>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="method === 'mobile_money' ? 'Mobile Money Number' : 'Account Number'">Account Number</label>
-                    <input name="bank_account_no" :disabled="method === 'cash'" value="{{ old('bank_account_no', $employee->bank_account_no) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
-                    <p x-show="method === 'mobile_money'" class="text-[11px] text-slate-400 mt-1">Airtel: 097/077/057 · MTN: 096/076/056 · Zamtel: 095/075/055.</p>
                 </div>
             </div>
         </div>

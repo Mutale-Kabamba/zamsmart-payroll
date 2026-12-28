@@ -9,9 +9,9 @@ namespace App\Support;
 class PaymentDetails
 {
     public const PROVIDERS = [
-        'airtel' => ['label' => 'Airtel Money', 'prefixes' => ['097', '077']],
-        'mtn' => ['label' => 'MTN MoMo', 'prefixes' => ['096', '076']],
-        'zamtel' => ['label' => 'Zamtel Kwacha', 'prefixes' => ['095', '075']],
+        'airtel' => ['label' => 'Airtel Money', 'prefixes' => ['097', '077', '057']],
+        'mtn' => ['label' => 'MTN MoMo', 'prefixes' => ['096', '076', '056']],
+        'zamtel' => ['label' => 'Zamtel Kwacha', 'prefixes' => ['095', '075', '055']],
     ];
 
     /** "+260 97 123 4567", "260971234567" or "0971234567" → "0971234567"; null when it is not a Zambian mobile. */

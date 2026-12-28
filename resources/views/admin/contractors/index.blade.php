@@ -196,15 +196,16 @@
                         <input name="bank_sort_code" :disabled="method !== 'bank'" value="{{ old('bank_sort_code', $c->bank_sort_code) }}" placeholder="Sort code" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono">
                     </div>
                 </div>
-                <select x-show="method === 'mobile_money'" x-cloak name="bank_name" :disabled="method !== 'mobile_money'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <input x-show="method !== 'cash'" x-cloak name="bank_account_no" :disabled="method === 'cash'" value="{{ old('bank_account_no', $c->bank_account_no) }}"
+                       :placeholder="method === 'mobile_money' ? 'Mobile money number (097/077/057…)' : 'Account number'"
+                       @input="if (method === 'mobile_money') { const d = ($event.target.value || '').replace(/\D+/g, ''); const p = d.startsWith('260') ? d.slice(3, 5) : (d.startsWith('0') ? d.slice(1, 3) : d.slice(0, 2)); const prov = $el.closest('form').querySelector('[data-zs-momo-provider]'); if (prov) { if (['97','77','57'].includes(p)) prov.value = 'Airtel Money'; else if (['96','76','56'].includes(p)) prov.value = 'MTN MoMo'; else if (['95','75','55'].includes(p)) prov.value = 'Zamtel Kwacha'; } }"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select x-show="method === 'mobile_money'" x-cloak name="bank_name" data-zs-momo-provider :disabled="method !== 'mobile_money'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                     <option value="">Select mobile money provider…</option>
                     @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)
                         <option value="{{ $p['label'] }}" @selected(old('bank_name', $c->bank_name) === $p['label'])>{{ $p['label'] }}</option>
                     @endforeach
                 </select>
-                <input x-show="method !== 'cash'" x-cloak name="bank_account_no" :disabled="method === 'cash'" value="{{ old('bank_account_no', $c->bank_account_no) }}"
-                       :placeholder="method === 'mobile_money' ? 'Mobile money number (097/077/057…)' : 'Account number'"
-                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             @if($editing)
                 <label class="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" name="is_active" value="1" @checked($c->is_active)> Active</label>

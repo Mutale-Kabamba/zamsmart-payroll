@@ -67,15 +67,26 @@
                     </select>
                     @error('bank_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                 </div>
-                <div x-show="method === 'mobile_money'">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Money Provider</label>
-                    <select name="bank_name" :disabled="method !== 'mobile_money'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                        <option value="">Select provider…</option>
-                        @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)
-                            <option value="{{ $p['label'] }}" @selected(old('bank_name') === $p['label'])>{{ $p['label'] }}</option>
-                        @endforeach
-                    </select>
-                    @error('bank_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                <div x-show="method === 'mobile_money'" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Money Number</label>
+                        <input name="bank_account_no" :disabled="method !== 'mobile_money'" inputmode="tel" value="{{ old('bank_account_no') }}"
+                               placeholder="097 / 077 / 057 / 096 / 095…"
+                               @input="const d = ($event.target.value || '').replace(/\D+/g, ''); const p = d.startsWith('260') ? d.slice(3, 5) : (d.startsWith('0') ? d.slice(1, 3) : d.slice(0, 2)); const prov = $el.closest('form').querySelector('[data-zs-momo-provider]'); if (prov) { if (['97','77','57'].includes(p)) prov.value = 'Airtel Money'; else if (['96','76','56'].includes(p)) prov.value = 'MTN MoMo'; else if (['95','75','55'].includes(p)) prov.value = 'Zamtel Kwacha'; }"
+                               class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                        <p class="text-[11px] text-slate-400 mt-1">Airtel: 097/077/057 · MTN: 096/076/056 · Zamtel: 095/075/055.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Money Provider <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                        <select name="bank_name" data-zs-momo-provider :disabled="method !== 'mobile_money'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="">Select provider…</option>
+                            @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)
+                                <option value="{{ $p['label'] }}" @selected(old('bank_name') === $p['label'])>{{ $p['label'] }}</option>
+                            @endforeach
+                        </select>
+                        @error('bank_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                    </div>
                 </div>
                 <div x-show="method === 'bank'" class="space-y-3">
                     <div class="flex flex-col sm:grid sm:grid-cols-2 gap-3">
@@ -99,9 +110,9 @@
                         </div>
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="method === 'mobile_money' ? 'Mobile number' : 'Account number'"></label>
-                    <input name="bank_account_no" inputmode="numeric" value="{{ old('bank_account_no') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                <div x-show="method === 'bank'">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Account number</label>
+                    <input name="bank_account_no" :disabled="method !== 'bank'" inputmode="numeric" value="{{ old('bank_account_no') }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                     @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                 </div>
             </div>
