@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\FrontendAssets;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -73,13 +74,21 @@ class SecurityHeaders
         }
 
         if (! $headers->has('Content-Security-Policy')) {
+            // Tailwind's CDN is only allowed while pages are on the CDN fallback (no Vite build).
+            // 'unsafe-eval' stays: Alpine's standard build evaluates x-data/x-on expressions.
+            // jsdelivr stays for the Quill editor and the Alpine fallback.
+            $tailwindCdn = FrontendAssets::built() ? '' : ' https://cdn.tailwindcss.com';
+            $hot = FrontendAssets::hot();
+            $dev = $hot ? ' '.$hot : '';
+            $devSocket = $hot ? ' '.preg_replace('#^http#', 'ws', $hot) : '';
+
             $headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://pay.lenco.co https://pay.sandbox.lenco.co",
-                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
-                "font-src 'self' data: https://fonts.gstatic.com",
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval'{$tailwindCdn}{$dev} https://cdn.jsdelivr.net https://pay.lenco.co https://pay.sandbox.lenco.co",
+                "style-src 'self' 'unsafe-inline'{$dev} https://fonts.googleapis.com https://cdn.jsdelivr.net",
+                "font-src 'self' data:{$dev} https://fonts.gstatic.com",
                 "img-src 'self' data: blob: https:",
-                "connect-src 'self' https://*.lenco.co",
+                "connect-src 'self'{$dev}{$devSocket} https://*.lenco.co",
                 "frame-src 'self' https://*.lenco.co",
                 "object-src 'none'",
                 "form-action 'self'",

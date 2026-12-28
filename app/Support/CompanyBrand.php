@@ -264,6 +264,12 @@ class CompanyBrand
         );
     }
 
+    /** "r g b" channels for CSS variables used as rgb(var(--x) / <alpha-value>) in Tailwind. */
+    public static function rgbChannels(string $hex): string
+    {
+        return implode(' ', self::hexToRgb($hex));
+    }
+
     /** @return array{0: int, 1: int, 2: int} */
     private static function hexToRgb(string $hex): array
     {

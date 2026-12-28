@@ -8,8 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>New Hire Onboarding — {{ $company->name }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    @include('partials.frontend-assets', ['alpine' => true])
     <style>[x-cloak]{display:none !important;}</style>
 </head>
 <body class="bg-slate-50 min-h-screen py-8 px-4">

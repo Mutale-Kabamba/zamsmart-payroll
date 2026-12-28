@@ -8,7 +8,13 @@ class SecurityAndSeoTest extends TestCase
 {
     public function test_csp_allows_every_external_stylesheet_and_script_the_views_load(): void
     {
-        $csp = $this->get(route('home'))->headers->get('Content-Security-Policy');
+        // Check the CDN-fallback policy: it is the one under which every <script src> in the views can load.
+        \App\Support\FrontendAssets::$forceBuilt = false;
+        try {
+            $csp = $this->get(route('home'))->headers->get('Content-Security-Policy');
+        } finally {
+            \App\Support\FrontendAssets::$forceBuilt = null;
+        }
         preg_match_all('/(\w+-src) ([^;]+)/', $csp, $m);
         $directives = array_combine($m[1], $m[2]);
 

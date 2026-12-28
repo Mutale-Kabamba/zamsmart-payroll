@@ -18,37 +18,36 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     @php
         $__layoutBrand = \App\Support\CompanyBrand::for(auth()->user()?->company);
         $__pal = $__layoutBrand['palette'];
+        $__b = $__layoutBrand['allowed'];
+        // Tenant palette -> Tailwind colour variables (rgb channels; see resources/css/tailwind-theme.json).
+        $__twColors = [
+            'navy' => $__pal['btn_primary_bg'], 'navy-700' => $__pal['btn_primary_hover'], 'navy-800' => $__pal['btn_primary_bg'],
+            'navy-900' => $__pal['primary_on_light'], 'navy-950' => $__pal['primary_on_light'],
+            'accent' => $__pal['accent_on_light'], 'accent-light' => $__pal['accent_hover'],
+            'teal-50' => $__b ? $__pal['primary_soft'] : '#eff7ff',
+            'teal-100' => $__b ? $__pal['accent_soft'] : '#dbeeff',
+            'teal-200' => $__b ? $__pal['primary_border'] : '#bfe0ff',
+            'teal-300' => $__b ? $__pal['accent_on_light'] : '#7cc0ff',
+            'teal-400' => $__b ? $__pal['accent_on_light'] : '#4aa8ff',
+            'teal-500' => $__b ? $__pal['accent_on_light'] : '#1d7be0',
+            'teal-600' => $__b ? $__pal['btn_primary_bg'] : '#0a3d8f',
+            'teal-700' => $__b ? $__pal['primary_on_light'] : '#082f70',
+            'teal-800' => $__b ? $__pal['primary_on_light'] : '#05214f',
+            'teal-900' => $__b ? $__pal['primary_on_light'] : '#031634',
+        ];
     @endphp
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: [{!! json_encode($__layoutBrand['font']['css']) !!}] },
-                    colors: {
-                        navy: { DEFAULT: '{{ $__pal['btn_primary_bg'] }}', 700: '{{ $__pal['btn_primary_hover'] }}', 800: '{{ $__pal['btn_primary_bg'] }}', 900: '{{ $__pal['primary_on_light'] }}', 950: '{{ $__pal['primary_on_light'] }}' },
-                        accent: { DEFAULT: '{{ $__pal['accent_on_light'] }}', light: '{{ $__pal['accent_hover'] }}' },
-                        teal: {
-                            50: '{{ $__layoutBrand['allowed'] ? $__pal['primary_soft'] : '#eff7ff' }}',
-                            100: '{{ $__layoutBrand['allowed'] ? $__pal['accent_soft'] : '#dbeeff' }}',
-                            200: '{{ $__layoutBrand['allowed'] ? $__pal['primary_border'] : '#bfe0ff' }}',
-                            300: '{{ $__layoutBrand['allowed'] ? $__pal['accent_on_light'] : '#7cc0ff' }}',
-                            400: '{{ $__layoutBrand['allowed'] ? $__pal['accent_on_light'] : '#4aa8ff' }}',
-                            500: '{{ $__layoutBrand['allowed'] ? $__pal['accent_on_light'] : '#1d7be0' }}',
-                            600: '{{ $__layoutBrand['allowed'] ? $__pal['btn_primary_bg'] : '#0a3d8f' }}',
-                            700: '{{ $__layoutBrand['allowed'] ? $__pal['primary_on_light'] : '#082f70' }}',
-                            800: '{{ $__layoutBrand['allowed'] ? $__pal['primary_on_light'] : '#05214f' }}',
-                            900: '{{ $__layoutBrand['allowed'] ? $__pal['primary_on_light'] : '#031634' }}',
-                        },
-                    },
-                },
-            },
-        };
-    </script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js" crossorigin="anonymous"></script>
+    <style>
+        :root {
+            --zs-font-sans: {!! $__layoutBrand['font']['css'] !!};
+            @foreach($__twColors as $__name => $__hex)
+            --zs-{{ $__name }}: {{ \App\Support\CompanyBrand::rgbChannels($__hex) }};
+            @endforeach
+        }
+    </style>
+    @include('partials.frontend-assets', ['alpine' => true])
     <style>
         body { font-family: {!! $__layoutBrand['font']['css'] !!}; }
         :root {

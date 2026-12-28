@@ -1,0 +1,33 @@
+{
+    "fontFamily": {
+        "sans": [
+            "var(--zs-font-sans, \"Titillium Web\", ui-sans-serif, system-ui, sans-serif)"
+        ]
+    },
+    "colors": {
+        "navy": {
+            "DEFAULT": "rgb(var(--zs-navy, 5 33 79) / <alpha-value>)",
+            "700": "rgb(var(--zs-navy-700, 10 61 143) / <alpha-value>)",
+            "800": "rgb(var(--zs-navy-800, 8 47 112) / <alpha-value>)",
+            "900": "rgb(var(--zs-navy-900, 5 33 79) / <alpha-value>)",
+            "950": "rgb(var(--zs-navy-950, 3 22 52) / <alpha-value>)"
+        },
+        "accent": {
+            "DEFAULT": "rgb(var(--zs-accent, 74 168 255) / <alpha-value>)",
+            "light": "rgb(var(--zs-accent-light, 124 192 255) / <alpha-value>)"
+        },
+        "teal": {
+            "50": "rgb(var(--zs-teal-50, 240 253 250) / <alpha-value>)",
+            "100": "rgb(var(--zs-teal-100, 204 251 241) / <alpha-value>)",
+            "200": "rgb(var(--zs-teal-200, 153 246 228) / <alpha-value>)",
+            "300": "rgb(var(--zs-teal-300, 94 234 212) / <alpha-value>)",
+            "400": "rgb(var(--zs-teal-400, 45 212 191) / <alpha-value>)",
+            "500": "rgb(var(--zs-teal-500, 20 184 166) / <alpha-value>)",
+            "600": "rgb(var(--zs-teal-600, 13 148 136) / <alpha-value>)",
+            "700": "rgb(var(--zs-teal-700, 15 118 110) / <alpha-value>)",
+            "800": "rgb(var(--zs-teal-800, 17 94 89) / <alpha-value>)",
+            "900": "rgb(var(--zs-teal-900, 19 78 74) / <alpha-value>)",
+            "950": "rgb(var(--zs-teal-950, 4 47 46) / <alpha-value>)"
+        }
+    }
+}

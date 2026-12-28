@@ -8,7 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign in — {{ $company->name }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    @include('partials.frontend-assets')
     <style>body { font-family: {!! $brand['font']['css'] !!}; }</style>
 </head>
 <body class="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-[#16181d] text-white">
