@@ -218,6 +218,18 @@ class EmployeePortalController extends Controller
             return back()->withErrors(['bank_account_no' => $problems])->withInput();
         }
 
+        // Security gate: when WaAPI is active and employee has a WhatsApp phone, confirm 6-digit OTP.
+        if (app(\App\Services\WhatsApp\WaApiClient::class)->isConfigured() && filled($employee->whatsapp_phone)) {
+            $otpCode = trim((string) $request->input('whatsapp_otp', ''));
+            if ($otpCode === '') {
+                return back()->withErrors(['whatsapp_otp' => 'Please enter the 6-digit WhatsApp security code before submitting a bank change.'])->withInput();
+            }
+            $check = app(\App\Services\WhatsApp\WhatsAppOtpService::class)->verifyOtp(Auth::user(), $otpCode);
+            if (! $check['ok']) {
+                return back()->withErrors(['whatsapp_otp' => $check['error'] ?? 'Invalid or expired WhatsApp security code.'])->withInput();
+            }
+        }
+
         $change = $changes->propose($employee, $details, Auth::user(), 'portal', $data['reason'] ?? null);
 
         return back()->with('success', $change

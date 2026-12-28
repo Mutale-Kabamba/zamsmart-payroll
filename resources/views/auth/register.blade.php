@@ -73,6 +73,11 @@
         </section>
 
         <div>
+            <div class="mb-4">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Promo / Referral Code <span class="font-normal text-slate-400">(optional)</span></label>
+                <input type="text" name="referral_code" value="{{ old('referral_code', $refCode ?? '') }}" maxlength="40" placeholder="e.g. PARTNER20"
+                       class="w-full sm:w-64 border border-slate-300 px-3 py-2 text-sm uppercase">
+            </div>
             <label class="flex items-start gap-3 text-sm text-slate-600">
                 <input type="checkbox" name="accept_terms" value="1" @checked(old('accept_terms')) required class="mt-0.5 h-4 w-4 border-slate-300 text-accent focus:ring-accent">
                 <span>I confirm I am authorised to register this company, and I accept the

@@ -120,6 +120,42 @@
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Reason <span class="font-normal text-slate-400">(optional)</span></label>
                 <input name="reason" value="{{ old('reason') }}" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
             </div>
+
+            @if(app(\App\Services\WhatsApp\WaApiClient::class)->isConfigured() && filled($employee->whatsapp_phone))
+                <div class="rounded-lg border border-teal-200 bg-teal-50/50 p-3 space-y-2" x-data="{
+                    sending: false,
+                    sentMsg: '',
+                    errMsg: '',
+                    async sendBankOtp() {
+                        this.sending = true; this.sentMsg = ''; this.errMsg = '';
+                        try {
+                            const res = await fetch(@js(route('profile.phone.send-otp')), {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                                body: JSON.stringify({ phone: @js((string) $employee->whatsapp_phone) }),
+                            });
+                            const d = await res.json();
+                            if (!res.ok || !d.ok) throw new Error(d.error || d.message || 'Could not send OTP.');
+                            this.sentMsg = '6-digit security code sent to your WhatsApp.';
+                        } catch (e) { this.errMsg = e.message; } finally { this.sending = false; }
+                    }
+                }">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-semibold text-slate-800">WhatsApp Security Code (OTP)</label>
+                        <button type="button" @click="sendBankOtp()" :disabled="sending"
+                                class="px-2.5 py-1 rounded border border-teal-300 bg-white hover:bg-teal-50 text-[11px] font-semibold text-teal-800 disabled:opacity-50">
+                            <span x-show="!sending">Send OTP</span>
+                            <span x-show="sending" x-cloak>Sending…</span>
+                        </button>
+                    </div>
+                    <input type="text" name="whatsapp_otp" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit code from WhatsApp"
+                           class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono">
+                    @error('whatsapp_otp')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
+                    <p x-show="sentMsg" x-cloak x-text="sentMsg" class="text-[11px] text-teal-700 font-medium"></p>
+                    <p x-show="errMsg" x-cloak x-text="errMsg" class="text-[11px] text-rose-600"></p>
+                </div>
+            @endif
+
             <p class="text-xs text-slate-500">For your safety, HR confirms every change before it is used. You keep being paid to your current account until then.</p>
             <button type="submit" class="w-full rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 text-sm">Send request</button>
         </form>
