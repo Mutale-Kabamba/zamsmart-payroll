@@ -334,6 +334,11 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/{invite}/activate', [\App\Http\Controllers\EmployeeOnboardingController::class, 'activate'])->name('activate');
             Route::delete('/{invite}', [\App\Http\Controllers\EmployeeOnboardingController::class, 'destroy'])->name('destroy');
         });
+        Route::prefix('employees-exit-settlement')->name('employees.exit-settlement.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ExitSettlementController::class, 'index'])->name('index');
+            Route::post('/calculate', [\App\Http\Controllers\ExitSettlementController::class, 'calculate'])->name('calculate');
+            Route::post('/pdf', [\App\Http\Controllers\ExitSettlementController::class, 'pdf'])->name('pdf');
+        });
         Route::post('/employees/{employee}/resend-login', [EmployeeController::class, 'resendLogin'])->name('employees.resend-login')->middleware('throttle:6,1');
         Route::get('/employees/{employee}/documents', [EmployeeDocumentController::class, 'employeeIndex'])->name('employees.documents.index');
         Route::post('/employees/{employee}/documents/prompt', [EmployeeDocumentController::class, 'prompt'])->name('employees.documents.prompt');

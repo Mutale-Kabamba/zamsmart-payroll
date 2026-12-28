@@ -407,6 +407,7 @@
                 'items' => [
                     ['route' => 'employees.index', 'pattern' => ['employees.index', 'employees.create', 'employees.edit', 'employees.documents*'], 'label' => 'Employees'],
                     ['route' => 'employees.self-onboarding.index', 'pattern' => 'employees.self-onboarding.*', 'label' => 'Self-Onboarding Links'],
+                    ['route' => 'employees.exit-settlement.index', 'pattern' => 'employees.exit-settlement.*', 'label' => 'Exit & Gratuity'],
                     ['route' => 'employees.import.create', 'pattern' => 'employees.import.*', 'label' => 'Bulk Import'],
                     ['route' => 'documents.index', 'pattern' => 'documents.*', 'label' => 'Documents'],
                     ['route' => 'bank-changes.index', 'pattern' => 'bank-changes.*', 'label' => 'Bank Changes', 'badge' => $bankPendingCount],
