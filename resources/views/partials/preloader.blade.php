@@ -26,22 +26,37 @@
         }
     } catch (e) {}
 
+    // Show preloader ONLY once when opening the app (per tab/session), never on internal page clicks.
+    var alreadyOpened = false;
+    try {
+        alreadyOpened = sessionStorage.getItem('zs_app_opened') === '1';
+        if (!alreadyOpened) {
+            sessionStorage.setItem('zs_app_opened', '1');
+        }
+    } catch (e) {}
+
     var hidden = false;
-    function hide() {
+    function hide(immediate) {
         if (hidden) return;
         hidden = true;
         var el = document.getElementById('zs-preloader');
-        if (el) {
-            el.classList.add('zs-done');
-            setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+        if (!el) return;
+        if (immediate) {
+            if (el.parentNode) el.parentNode.removeChild(el);
+            return;
         }
+        el.classList.add('zs-done');
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
     }
-    if (document.readyState === 'complete') {
-        hide();
+
+    if (alreadyOpened) {
+        hide(true);
+    } else if (document.readyState === 'complete') {
+        hide(false);
     } else {
-        window.addEventListener('load', hide, { once: true });
-        document.addEventListener('DOMContentLoaded', function () { setTimeout(hide, 220); }, { once: true });
-        setTimeout(hide, 1800); // hard safety fallback
+        window.addEventListener('load', function () { hide(false); }, { once: true });
+        document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { hide(false); }, 260); }, { once: true });
+        setTimeout(function () { hide(false); }, 1800); // hard safety fallback
     }
 })();
 </script>
