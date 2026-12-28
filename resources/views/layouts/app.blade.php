@@ -508,11 +508,12 @@
                         <p class="font-semibold text-slate-900 truncate">{{ $user->name }}</p>
                         <p class="text-[11px] text-slate-500 truncate">{{ $user->roleLabel() }}</p>
                     </div>
-                    <a href="{{ route('profile.show') }}" role="menuitem" class="block px-3.5 py-2 font-medium hover:bg-slate-50">My Profile &amp; Display</a>
+                    <a href="{{ route('profile.show') }}" role="menuitem" class="block px-3.5 py-2 font-medium hover:bg-slate-50">Profile</a>
+                    <a href="{{ route('display.show') }}" role="menuitem" class="block px-3.5 py-2 font-medium hover:bg-slate-50">Display</a>
                     <button type="button" role="menuitem"
                             @click="mode = mode === 'dark' ? 'light' : 'dark'; window.zsDisplay && window.zsDisplay.setMode(mode)"
                             class="w-full text-left px-3.5 py-2 font-medium hover:bg-slate-50">
-                        <span x-text="mode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'"></span>
+                        <span x-text="mode === 'dark' ? 'Light Mode' : 'Dark Mode'"></span>
                     </button>
                     <div class="my-1 border-t border-slate-100"></div>
                     <form method="POST" action="{{ route('logout') }}" onsubmit="window.zsClearPrivate && zsClearPrivate()">
@@ -689,7 +690,15 @@
                     <svg class="w-4 h-4 shrink-0 {{ $profileActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                     </svg>
-                    <span>Account &amp; Display</span>
+                    <span>Profile</span>
+                </a>
+                @php $displayActive = request()->routeIs('display.*'); @endphp
+                <a href="{{ route('display.show') }}"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ $displayActive ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="w-4 h-4 shrink-0 {{ $displayActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <span>Display</span>
                 </a>
             </nav>
 

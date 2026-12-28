@@ -16,14 +16,9 @@
 
         {{-- Left: Crisp Executive Form with Stacked Left-Striped Inputs (Image 2 inspiration) --}}
         <main class="p-8 sm:p-14 flex flex-col justify-between bg-white min-h-[520px]">
-            @php $hubLoginLogo = \App\Support\CompanyBrand::logoUrl($company, 'light'); @endphp
             <div class="flex items-center gap-2.5">
-                @if($hubLoginLogo)
-                    <img src="{{ $hubLoginLogo }}" alt="{{ $company->name }}" class="h-9 max-w-[180px] object-contain">
-                @else
-                    <span class="h-7 w-7 inline-flex items-center justify-center font-extrabold text-xs text-white" style="background: {{ $brand['primary'] }};">{{ strtoupper(substr($company->name, 0, 1)) }}</span>
-                    <span class="text-sm font-extrabold tracking-tight text-slate-800">{{ $company->name }}</span>
-                @endif
+                <span class="h-7 w-7 inline-flex items-center justify-center font-extrabold text-xs text-white" style="background: {{ $brand['primary'] }};">{{ strtoupper(substr($company->name, 0, 1)) }}</span>
+                <span class="text-sm font-extrabold tracking-tight text-slate-800">{{ $company->name }}</span>
             </div>
 
             <div class="my-10 space-y-6 max-w-sm">

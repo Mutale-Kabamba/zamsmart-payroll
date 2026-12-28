@@ -15,15 +15,10 @@
 
     {{-- Left: Sleek Dark Editorial Sign-In Panel (Image 5 inspiration) --}}
     <main class="px-8 py-10 sm:px-14 flex flex-col justify-between bg-[#16181d]">
-        @php $minimalLoginLogo = \App\Support\CompanyBrand::logoUrl($company, 'dark'); @endphp
         <div class="flex items-center gap-2.5">
-            @if($minimalLoginLogo)
-                <img src="{{ $minimalLoginLogo }}" alt="{{ $company->name }}" class="h-8 max-w-[180px] object-contain">
-            @else
-                <span class="h-7 w-7 rounded-md inline-flex items-center justify-center font-bold text-xs"
-                      style="background: {{ $brand['accent'] }}; color: {{ $pal['on_accent'] }};">{{ strtoupper(substr($company->name, 0, 1)) }}</span>
-                <span class="text-sm font-bold tracking-tight text-white">{{ $company->name }}</span>
-            @endif
+            <span class="h-7 w-7 rounded-md inline-flex items-center justify-center font-bold text-xs"
+                  style="background: {{ $brand['accent'] }}; color: {{ $pal['on_accent'] }};">{{ strtoupper(substr($company->name, 0, 1)) }}</span>
+            <span class="text-sm font-bold tracking-tight text-white">{{ $company->name }}</span>
         </div>
 
         <div class="my-12 max-w-md w-full mx-auto rounded-2xl border border-white/10 bg-[#1f2229] p-8 sm:p-10 space-y-6">

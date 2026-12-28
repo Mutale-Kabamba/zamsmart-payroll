@@ -1,9 +1,9 @@
-{{-- Minimal, flat, Light/Dark-aware app preloader (auto-dismisses cleanly on load) --}}
+{{-- Minimal, flat, Light/Dark-aware app preloader (shown cleanly on app open & login) --}}
 <div id="zs-preloader" aria-hidden="true"
-     style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f8fafc;transition:opacity 260ms ease,visibility 260ms ease;">
-    <div style="height:40px;width:40px;border-radius:12px;background:#05214f;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;letter-spacing:-0.02em;">Z</div>
-    <div style="width:96px;height:3px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
-        <div id="zs-preloader-bar" style="width:38%;height:100%;border-radius:999px;background:#4aa8ff;animation:zs-slide 950ms ease-in-out infinite;"></div>
+     style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f8fafc;transition:opacity 280ms ease,visibility 280ms ease;">
+    <div style="height:42px;width:42px;border-radius:12px;background:#05214f;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;letter-spacing:-0.02em;">Z</div>
+    <div style="width:100px;height:3px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+        <div id="zs-preloader-bar" style="width:40%;height:100%;border-radius:999px;background:#4aa8ff;animation:zs-slide 900ms ease-in-out infinite;"></div>
     </div>
 </div>
 <style>
@@ -17,46 +17,21 @@
 </style>
 <script>
 (function () {
-    // If launched as an installed PWA on the marketing landing page, go straight into the app.
-    try {
-        var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        if (isStandalone && window.location.pathname === '/') {
-            window.location.replace('/dashboard?source=pwa');
-            return;
-        }
-    } catch (e) {}
-
-    // Show preloader ONLY once when opening the app (per tab/session), never on internal page clicks.
-    var alreadyOpened = false;
-    try {
-        alreadyOpened = sessionStorage.getItem('zs_app_opened') === '1';
-        if (!alreadyOpened) {
-            sessionStorage.setItem('zs_app_opened', '1');
-        }
-    } catch (e) {}
-
     var hidden = false;
-    function hide(immediate) {
+    function hide() {
         if (hidden) return;
         hidden = true;
         var el = document.getElementById('zs-preloader');
         if (!el) return;
-        if (immediate) {
-            if (el.parentNode) el.parentNode.removeChild(el);
-            return;
-        }
         el.classList.add('zs-done');
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 320);
     }
-
-    if (alreadyOpened) {
-        hide(true);
-    } else if (document.readyState === 'complete') {
-        hide(false);
+    if (document.readyState === 'complete') {
+        setTimeout(hide, 320);
     } else {
-        window.addEventListener('load', function () { hide(false); }, { once: true });
-        document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { hide(false); }, 260); }, { once: true });
-        setTimeout(function () { hide(false); }, 1800); // hard safety fallback
+        window.addEventListener('load', function () { setTimeout(hide, 280); }, { once: true });
+        document.addEventListener('DOMContentLoaded', function () { setTimeout(hide, 420); }, { once: true });
+        setTimeout(hide, 1800); // hard safety fallback
     }
 })();
 </script>

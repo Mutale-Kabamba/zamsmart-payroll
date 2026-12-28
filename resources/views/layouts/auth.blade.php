@@ -18,6 +18,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
     @include('partials.frontend-assets')
+    @include('partials.display-preferences')
     <style>
         .tabular-nums { font-variant-numeric: tabular-nums; }
         .clip-shard-a { clip-path: polygon(0 0, 100% 0, 0 100%); }
@@ -26,6 +27,7 @@
     </style>
 </head>
 <body class="zs-ink min-h-screen bg-white text-slate-800 antialiased font-sans lg:overflow-hidden">
+    @include('partials.preloader')
     @include('partials.skip-link')
 <div class="min-h-screen lg:h-screen lg:overflow-hidden grid lg:grid-cols-[0.9fr_1.1fr]">
     <aside class="relative overflow-hidden bg-gradient-to-br from-navy-900 via-navy-700 to-navy-950 text-white lg:h-screen">

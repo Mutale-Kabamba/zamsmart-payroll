@@ -161,6 +161,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified'])->group(functio
     Route::post('/account/resubmit', [AccountStatusController::class, 'resubmit'])->name('account.resubmit');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/display', fn () => view('profile.display'))->name('display.show');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::get('/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
