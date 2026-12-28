@@ -300,10 +300,10 @@
                 <p class="mt-4 text-lg text-slate-600 leading-relaxed">Professional PDF payslips with your company details and every earning and deduction itemised.</p>
                 <div class="mt-8 grid sm:grid-cols-2 gap-6">
                     @foreach([
-                        ['Queued bulk email', 'Send every payslip in a run in the background with live delivery status, or resend to a single employee.'],
-                        ['WhatsApp links', 'Share a secure, signed download link that expires after 14 days. No app or login needed.'],
+                        ['Bulk Email, WhatsApp or Both', 'Send every payslip in one click via Email, direct WhatsApp PDF attachment, or both — with live delivery tracking.'],
+                        ['Direct WhatsApp PDF & OTP', 'Deliver payslip PDFs straight to staff on WhatsApp, send approval & decision alerts, and verify bank changes with 6-digit OTPs.'],
+                        ['Employee PDF unlock code', 'Staff set their own password/PIN to natively encrypt every payslip, P9 tax certificate, and employment letter PDF.'],
                         ['QR & code verification', 'Every approved payslip includes a unique verification code and QR code anyone can verify at /verify.'],
-                        ['Year-to-date totals', 'Each payslip shows running year-to-date figures alongside the current month.'],
                     ] as [$t, $b])
                         <div class="border-t-2 border-accent pt-4">
                             <p class="font-semibold text-navy-900">{{ $t }}</p>
@@ -311,6 +311,32 @@
                         </div>
                     @endforeach
                 </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- 4b. Smart Automation & Tools --}}
+    <section id="automation" class="scroll-mt-16 bg-white border-t border-slate-200">
+        <div class="max-w-7xl mx-auto px-6 lg:px-12 py-20">
+            <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-accent"><span class="h-3 w-3 bg-accent"></span> Smart Automation</p>
+            <h2 class="mt-4 text-4xl font-bold tracking-tight text-navy-900">Built to feel <span class="font-light text-accent">effortless.</span></h2>
+            <p class="mt-4 text-lg text-slate-600 max-w-2xl leading-relaxed">Everything modern Zambian HR &amp; finance teams need — built right in, zero extra add-ons required.</p>
+            <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                @foreach([
+                    ['Ask ZamSmart & Health Score', 'Instant answers from live payroll data plus a 0–100 pre-flight readiness score flagging missing IDs, contracts, and alerts.'],
+                    ['Exit & Gratuity Calculator', 'Compute pro-rata pay, leave encashment, notice, fixed-term gratuity, redundancy severance, and loan deductions with Certificate of Service PDF.'],
+                    ['Gross-Up (Net → Gross)', 'Enter any target take-home pay and instantly solve the exact basic salary, PAYE, NAPSA, NHIMA, and employer cost.'],
+                    ['Self-Onboarding Links', 'Send a private link on WhatsApp so new hires submit NRC, TPIN, SSN, and bank/MoMo details straight from their phone.'],
+                    ['Official Letters on Demand', 'Employees download branded Employment Verification Letters (for bank loans, landlords & visas) and P9 PDFs in one click.'],
+                    ['BOZ 17-Bank Auto-Fill', 'Pick any Zambian bank & branch to auto-populate Bank Code, SWIFT/BIC & Sort Code, plus instant 055/056/057 MoMo detection.'],
+                    ['Per-Org Departments & Leave Rates', 'Set standard/custom departments, monthly leave accrual (≥2.0 days/mo), and daily payout divisors with optional per-contract overrides.'],
+                    ['Dark Mode & View Size', 'Every user chooses Light or Dark mode and Small, Medium, or Large view size across desktop and mobile.'],
+                ] as [$t, $b])
+                    <div class="border-t-2 border-accent pt-4">
+                        <p class="font-semibold text-navy-900">{{ $t }}</p>
+                        <p class="mt-1 text-sm text-slate-600 leading-relaxed">{{ $b }}</p>
+                    </div>
+                @endforeach
             </div>
         </div>
     </section>

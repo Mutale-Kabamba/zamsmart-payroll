@@ -11,10 +11,11 @@
         ['Written consent for deductions', 'Section 68 requires an employee\'s written consent for deductions beyond those required by law. ZamSmart tracks consent for each voluntary deduction and warns when it is missing.'],
         ['Minimum wages', 'Basic pay is checked against the minimum wage floor for each employee\'s sector and grade (or their registered CBA scale). A shortfall blocks the payroll run until it is fixed.'],
         ['Overtime', 'Normal and public-holiday overtime are paid at separate multipliers of the hourly rate, derived from standard monthly hours.'],
-        ['Annual leave', 'Leave accrues monthly at the configured rate, and approved annual leave is deducted from the balance automatically.'],
-        ['Fixed-term contracts & gratuity', 'Gratuity accrues on fixed-term contracts, and you are reminded 30 days before a contract ends to prepare the payout.'],
+        ['Annual leave & org rates', 'Leave accrues monthly at your organisation\'s configured rate (enforced ≥ 2.0 days/month statutory minimum) with optional per-contract overrides and customizable daily payout divisors.'],
+        ['Fixed-term contracts & exit gratuity', 'Gratuity accrues on fixed-term contracts, with an automated Exit & Gratuity Settlement Calculator plus printable Certificate of Service PDF.'],
         ['Written contracts & e-signing', 'Generate ECA 2019 written contracts, send them to the employee portal, and record electronic acceptance or decline with timestamps.'],
-        ['Bank-change gates & verifiable payslips', 'Employee bank or mobile-money changes require admin approval before payroll uses them. Every approved payslip carries a QR/code verifiable at /verify.'],
+        ['WhatsApp OTP & encrypted PDFs', 'Employee bank/mobile-money changes are gated by a 6-digit WhatsApp OTP and admin approval. Every employee can lock their PDF payslips, P9s, and letters with a personal password.'],
+        ['Automated filing reminders', 'Org admins receive automatic Email and WhatsApp statutory reminders before ZRA PAYE, NAPSA, and NHIMA due dates with exact estimated totals.'],
         ['Payslip records & safe reopen', 'Approved runs are locked with frozen snapshots. Reopening keeps a complete revision history, and off-cycle/back-pay runs preserve prior periods.'],
     ];
 @endphp

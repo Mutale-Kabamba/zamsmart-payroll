@@ -51,8 +51,8 @@
             'points' => [
                 'Download the bank payment batch and the ZRA PAYE, NAPSA and NHIMA return files.',
                 'Mark the run as paid once salaries have gone out.',
-                'Email every payslip in one go, or share secure WhatsApp links.',
-                'Employees can also download payslips from their portal at any time.',
+                'Send PDF payslips in one click via Email, direct WhatsApp attachment, or Both — locked with each employee\'s personal PDF unlock code.',
+                'Employees download payslips, P9 tax certificates, and official Employment Verification Letters anytime from their portal.',
             ],
             'visual' => 'pay',
         ],

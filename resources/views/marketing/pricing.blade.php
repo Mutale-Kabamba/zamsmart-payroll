@@ -17,7 +17,7 @@
         'eyebrow' => 'Pricing (ZMW)',
         'title' => 'Simple Kwacha Pricing.',
         'subtitle' => 'No Forced Upgrades.',
-        'intro' => 'Zero mandatory setup fee. Pay per extra employee mid-month, save 2 months with annual billing, and pay locally via MTN, Airtel, Zamtel MoMo or Bank transfer.',
+        'intro' => 'Zero mandatory setup fee. Pay per extra employee mid-month, save 2 months with annual billing, and pay online via Lenco (MTN, Airtel, Zamtel MoMo & Card) or bank transfer. Promo & partner referral codes supported.',
     ])
 
     @if($freeActive)
