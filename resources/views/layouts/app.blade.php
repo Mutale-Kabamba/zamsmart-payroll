@@ -505,13 +505,33 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                 </svg>
             </button>
-            <a href="{{ route('profile.show') }}" class="absolute right-3" title="My Profile">
-                @if($user->avatar_path)
-                    <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-8 w-8 rounded-full object-cover border {{ $__mobileLight ? 'border-slate-300' : 'border-accent' }}">
-                @else
-                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold border {{ $__mobileLight ? 'bg-slate-100 border-slate-200 text-slate-700' : 'bg-accent/25 border-accent/60 text-white' }}">{{ $user->initials() }}</span>
-                @endif
-            </a>
+            <div class="absolute right-3" x-data="{ open: false, mode: window.zsDisplay ? window.zsDisplay.mode() : 'light' }" @keydown.escape.window="open = false">
+                <button type="button" @click="open = !open" aria-label="Account menu" class="inline-flex items-center focus:outline-none">
+                    @if($user->avatar_path)
+                        <img src="{{ route('profile.avatar') }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}" class="h-8 w-8 rounded-full object-cover border {{ $__mobileLight ? 'border-slate-300' : 'border-accent' }}">
+                    @else
+                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold border {{ $__mobileLight ? 'bg-slate-100 border-slate-200 text-slate-700' : 'bg-accent/25 border-accent/60 text-white' }}">{{ $user->initials() }}</span>
+                    @endif
+                </button>
+                <div x-show="open" x-cloak @click.outside="open = false" role="menu"
+                     class="fixed right-3 top-14 z-50 w-52 rounded-xl border border-slate-200 bg-white py-1.5 text-left text-xs text-slate-700">
+                    <div class="px-3.5 py-2 border-b border-slate-100">
+                        <p class="font-semibold text-slate-900 truncate">{{ $user->name }}</p>
+                        <p class="text-[11px] text-slate-500 truncate">{{ $user->roleLabel() }}</p>
+                    </div>
+                    <a href="{{ route('profile.show') }}" role="menuitem" class="block px-3.5 py-2 font-medium hover:bg-slate-50">My Profile &amp; Display</a>
+                    <button type="button" role="menuitem"
+                            @click="mode = mode === 'dark' ? 'light' : 'dark'; window.zsDisplay && window.zsDisplay.setMode(mode)"
+                            class="w-full text-left px-3.5 py-2 font-medium hover:bg-slate-50">
+                        <span x-text="mode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'"></span>
+                    </button>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <form method="POST" action="{{ route('logout') }}" onsubmit="window.zsClearPrivate && zsClearPrivate()">
+                        @csrf
+                        <button type="submit" role="menuitem" class="w-full text-left px-3.5 py-2 font-medium text-rose-600 hover:bg-rose-50">Sign out</button>
+                    </form>
+                </div>
+            </div>
         </header>
 
         {{-- Mobile Sidebar Backdrop --}}
@@ -532,22 +552,14 @@
         <aside data-zs-sidebar :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
                class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-navy-900 text-white border-r border-white/10 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
 
-            {{-- Brand Header --}}
-            @php $__defaultLogo = \App\Support\CompanyBrand::logoUrl($user->company, $__layoutBrand['palette']['sidebar_is_light'] ? 'light' : 'dark'); @endphp
+            {{-- Brand Header (clean wordmark, no logo image in side nav) --}}
             <div class="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
                 <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight min-w-0">
-                    @if($__defaultLogo)
-                        @if(! $__layoutBrand['palette']['sidebar_is_light'])
-                            <span class="inline-flex items-center rounded-lg bg-white px-2.5 py-1">
-                                <img src="{{ $__defaultLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-6 max-w-[155px] object-contain">
-                            </span>
-                        @else
-                            <img src="{{ $__defaultLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-8 max-w-[170px] object-contain">
-                        @endif
-                    @else
-                        <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
-                        <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
-                    @endif
+                    <span class="inline-flex h-7 w-7 rounded-lg items-center justify-center text-xs font-black shrink-0"
+                          style="background: {{ $__layoutBrand['accent'] }}; color: {{ $__pal['on_accent'] }};">
+                        {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 1)) }}
+                    </span>
+                    <span class="truncate">{{ $user->company?->name ?? 'ZamSmart Payroll' }}</span>
                 </a>
                 <button type="button" @click="sidebarOpen = false" class="md:hidden p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10" aria-label="Close menu">✕</button>
             </div>

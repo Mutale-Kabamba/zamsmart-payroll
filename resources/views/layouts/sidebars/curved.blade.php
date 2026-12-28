@@ -31,21 +31,14 @@
        style="background: {{ $__layoutBrand['primary'] }}; color: {{ $__pal['on_primary'] }};"
        class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen">
 
-    {{-- Uploaded Brand Logo or Circular Monogram + Bold Wordmark --}}
-    @php $__curvedLogo = \App\Support\CompanyBrand::logoUrl($user->company, 'dark'); @endphp
+    {{-- Clean Monogram + Bold Wordmark (no logo clash on custom palettes) --}}
     <div class="px-6 pt-7 pb-6 flex items-center justify-between shrink-0">
         <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-3 font-extrabold text-xl tracking-tight min-w-0" style="color: {{ $__pal['on_primary'] }};">
-            @if($__curvedLogo)
-                <span class="inline-flex items-center rounded-xl bg-white px-2.5 py-1.5">
-                    <img src="{{ $__curvedLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-7 max-w-[155px] object-contain">
-                </span>
-            @else
-                <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-black shrink-0"
-                      style="color: {{ $__layoutBrand['primary'] }};">
-                    {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 1)) }}
-                </span>
-                <span class="truncate">{{ $user->company?->name ?? 'ZamSmart' }}</span>
-            @endif
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-black shrink-0"
+                  style="color: {{ $__layoutBrand['primary'] }};">
+                {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 1)) }}
+            </span>
+            <span class="truncate">{{ $user->company?->name ?? 'ZamSmart' }}</span>
         </a>
         <button type="button" @click="sidebarOpen = false" class="md:hidden p-1.5 rounded-lg opacity-75 hover:opacity-100" aria-label="Close menu">✕</button>
     </div>
