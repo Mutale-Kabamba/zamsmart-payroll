@@ -33,11 +33,17 @@ class DashboardController extends Controller
         $estimatedMonthlyBasic = $activeEmployees->sum(fn ($e) => (float) ($e->activeContract?->basic_salary ?? 0));
 
         $todos = $this->todos();
+        $employeesWithContracts = $activeEmployees->filter(fn ($e) => $e->activeContract !== null)->count();
+        $setupChecklist = Auth::user()->can('manage-settings')
+            ? $this->setupChecklist($company, $employeesWithContracts, $recentRuns->isNotEmpty())
+            : ['items' => [], 'done' => 0, 'total' => 0, 'complete' => true];
 
         return view('admin.dashboard', compact(
             'todos',
             'company',
             'activeEmployees',
+            'employeesWithContracts',
+            'setupChecklist',
             'latestRun',
             'recentRuns',
             'pendingLeaves',
@@ -45,6 +51,80 @@ class DashboardController extends Controller
             'activeRules',
             'estimatedMonthlyBasic',
         ));
+    }
+
+    /**
+     * Live DB-driven Getting Started checklist ordered strictly by dependency.
+     *
+     * @return array{items: array<int, array{label: string, hint: string, url: string, done: bool, required: bool}>, done: int, total: int, complete: bool}
+     */
+    private function setupChecklist($company, int $employeesWithContracts, bool $hasPayrollRun): array
+    {
+        $hasSettings = (bool) ($company && $company->pay_day && filled($company->bank_account_no));
+        $hasDataFields = (bool) $company?->onboarding_completed_at;
+        $hasEmployees = $employeesWithContracts > 0;
+        $staffCount = $company
+            ? \App\Models\User::query()->staffOf($company->id)->count()
+            : 1;
+        $hasTeam = $staffCount >= 2;
+        $hasApprovals = $company
+            ? \App\Models\ApprovalPolicy::where('company_profile_id', $company->id)->exists()
+            : false;
+
+        $items = [
+            [
+                'label' => 'Company payroll settings',
+                'hint' => 'Set pay day, SDL/WCFCB levies, and company bank account.',
+                'url' => route('settings.company'),
+                'done' => $hasSettings,
+                'required' => true,
+            ],
+            [
+                'label' => 'Employee data fields & Excel template',
+                'hint' => 'Choose which fields and documents you collect before importing staff.',
+                'url' => route('settings.onboarding.index'),
+                'done' => $hasDataFields,
+                'required' => false,
+            ],
+            [
+                'label' => 'Add or import employees with contracts',
+                'hint' => 'Payroll requires at least one active employee with an active salary contract.',
+                'url' => route('employees.create'),
+                'done' => $hasEmployees,
+                'required' => true,
+            ],
+            [
+                'label' => 'Invite your team (HR / Finance / Approvers)',
+                'hint' => 'Add at least one more staff member to enable separation of duties.',
+                'url' => route('settings.team.index'),
+                'done' => $hasTeam,
+                'required' => false,
+            ],
+            [
+                'label' => 'Configure approval workflows',
+                'hint' => 'Choose who initiates, prepares, checks, and approves each action.',
+                'url' => route('settings.approvals.index'),
+                'done' => $hasApprovals,
+                'required' => false,
+            ],
+            [
+                'label' => 'Run your first draft payroll',
+                'hint' => 'Generate a draft, review smart alerts, approve & lock.',
+                'url' => route('payroll.index'),
+                'done' => $hasPayrollRun,
+                'required' => true,
+            ],
+        ];
+
+        $done = count(array_filter($items, fn ($i) => $i['done']));
+        $total = count($items);
+
+        return [
+            'items' => $items,
+            'done' => $done,
+            'total' => $total,
+            'complete' => $done === $total,
+        ];
     }
 
     /** @return array<int, array{label: string, url: string, tone: string}> things waiting on the employer */

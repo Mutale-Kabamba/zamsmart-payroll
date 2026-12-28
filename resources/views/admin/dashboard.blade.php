@@ -13,16 +13,56 @@
     </div>
 </div>
 
-@if(! $company->onboarding_completed_at && auth()->user()->can('manage-settings'))
-    <div class="mb-6 rounded-xl border-2 border-accent bg-sky-50/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-accent">First-Time Setup</p>
-            <h2 class="text-base font-bold text-navy-900 mt-0.5">Set up your employee data fields &amp; document checklist</h2>
-            <p class="text-sm text-slate-600 mt-0.5">Pick the exact columns your organization collects (e.g. TS/Employee No, TPIN, NRC, NAPSA) to generate your custom Excel import template.</p>
+@if(! ($setupChecklist['complete'] ?? true) && ! empty($setupChecklist['items']))
+    @php $pct = (int) round(($setupChecklist['done'] / max(1, $setupChecklist['total'])) * 100); @endphp
+    <div class="mb-6 bg-white rounded-xl border border-slate-200 p-5"
+         x-data="{ open: localStorage.getItem('zs_setup_open_{{ $company->id }}') !== '0' }"
+         x-init="$watch('open', v => localStorage.setItem('zs_setup_open_{{ $company->id }}', v ? '1' : '0'))">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-base font-bold text-slate-900">Getting Started</h2>
+                    <span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-700">{{ $setupChecklist['done'] }} of {{ $setupChecklist['total'] }} done</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Complete these steps in order so payroll, statutory returns, and approvals work smoothly.</p>
+            </div>
+            <button type="button" @click="open = !open" class="text-xs font-semibold text-slate-600 hover:text-navy-900 shrink-0">
+                <span x-show="open">Hide steps</span>
+                <span x-show="!open" x-cloak>Show steps</span>
+            </button>
         </div>
-        <a href="{{ route('settings.onboarding.index') }}" class="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold text-center shrink-0">
-            Configure Setup →
-        </a>
+
+        <div class="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full bg-emerald-600 transition-all duration-300" style="width: {{ $pct }}%;"></div>
+        </div>
+
+        <ul x-show="open" x-cloak class="mt-4 divide-y divide-slate-100">
+            @foreach($setupChecklist['items'] as $idx => $item)
+                <li class="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                        @if($item['done'])
+                            <span class="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">✓</span>
+                        @else
+                            <span class="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 text-slate-500 text-[10px] font-bold shrink-0">{{ $idx + 1 }}</span>
+                        @endif
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold {{ $item['done'] ? 'text-slate-400 line-through' : 'text-slate-900' }}">
+                                {{ $item['label'] }}
+                                @if(! $item['done'] && $item['required'])
+                                    <span class="ml-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-600">Required</span>
+                                @endif
+                            </div>
+                            <div class="text-xs text-slate-500">{{ $item['hint'] }}</div>
+                        </div>
+                    </div>
+                    @if(! $item['done'])
+                        <a href="{{ $item['url'] }}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-navy-900 whitespace-nowrap shrink-0 text-center">
+                            Set up →
+                        </a>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
     </div>
 @endif
 
@@ -113,21 +153,31 @@
 
     <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 text-center sm:text-left">
         <h2 class="text-base font-bold text-slate-900 mb-3">Quick Start Payroll</h2>
-        <p class="text-xs text-slate-500 mb-4">Generates a draft run for all active staff, pulls approved unpaid leave, calculates ZRA PAYE / NAPSA / NHIMA, and scans for anomalies.</p>
-        <form method="POST" action="{{ route('payroll.store') }}" class="space-y-3 text-left">
-            @csrf
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Payroll Month (YYYY-MM)</label>
-                <input type="month" name="period" value="{{ now()->format('Y-m') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        @if(($employeesWithContracts ?? 0) === 0)
+            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 space-y-3 text-left">
+                <p><strong>Add staff before running payroll.</strong> Draft payroll needs at least one active employee with an active salary contract.</p>
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('employees.create') }}" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-700">+ Add Employee</a>
+                    <a href="{{ route('employees.import.create') }}" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-amber-900 text-xs font-semibold hover:bg-amber-100">Bulk Import</a>
+                </div>
             </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Pay Date (Optional)</label>
-                <input type="date" name="pay_date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            </div>
-            <button type="submit" class="w-full rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 text-sm">
-                Generate Draft Payroll
-            </button>
-        </form>
+        @else
+            <p class="text-xs text-slate-500 mb-4">Generates a draft run for all active staff, pulls approved unpaid leave, calculates ZRA PAYE / NAPSA / NHIMA, and scans for anomalies.</p>
+            <form method="POST" action="{{ route('payroll.store') }}" class="space-y-3 text-left">
+                @csrf
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payroll Month (YYYY-MM)</label>
+                    <input type="month" name="period" value="{{ now()->format('Y-m') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pay Date (Optional)</label>
+                    <input type="date" name="pay_date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <button type="submit" class="w-full rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 text-sm">
+                    Generate Draft Payroll
+                </button>
+            </form>
+        @endif
     </div>
 </div>
 @endsection
