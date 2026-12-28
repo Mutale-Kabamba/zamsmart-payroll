@@ -4,6 +4,23 @@
     $slides = collect(range(1, 4))->map(fn ($n) => [cms("home.slide{$n}_title"), cms("home.slide{$n}_subtitle"), cms("home.slide{$n}_body")])
         ->filter(fn ($slide) => filled($slide[0]))->values()->all();
 
+    // Extra flagship feature slides showcasing the newest capabilities.
+    $slides[] = [
+        'Ask ZamSmart',
+        'Instant Answers',
+        'Query live payroll totals, compare two months, spot missing NRCs or TPINs, and check your 0–100 pre-flight health score in seconds.',
+    ];
+    $slides[] = [
+        'Direct WhatsApp',
+        'PDF & OTP Alerts',
+        'Send password-protected PDF payslips straight to WhatsApp, gate bank changes with 6-digit OTPs, and automate approval & filing reminders.',
+    ];
+    $slides[] = [
+        'Exit & Gratuity',
+        'One-Click Settlement',
+        'Automatically compute pro-rata salary, accrued leave, notice pay, fixed-term gratuity, redundancy severance, and loan deductions with Certificate of Service PDF.',
+    ];
+
     $featureIcons = [
         'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z',
         'M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z',
@@ -68,39 +85,160 @@
                 </div>
             </div>
 
-            {{-- Payslip card sitting inside the angled panel --}}
-            <div class="relative mx-auto lg:mx-0 lg:justify-self-end lg:mt-6 lg:mr-4 w-full max-w-sm">
-                <div class="keep-left bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6">
-                    <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                        <div>
-                            <p class="text-xs uppercase tracking-widest text-slate-400">Payslip</p>
-                            <p class="text-lg font-semibold text-navy-900">Sample Employee</p>
+            {{-- Dynamic per-slide visual card sitting inside the angled panel --}}
+            <div class="relative mx-auto lg:mx-0 lg:justify-self-end lg:mt-6 lg:mr-4 w-full max-w-sm min-h-[390px]">
+                {{-- Visual 0: Approved Payslip --}}
+                <div class="slide keep-left" data-visual="0" aria-hidden="false">
+                    <div class="bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6">
+                        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                            <div>
+                                <p class="text-xs uppercase tracking-widest text-slate-400">Payslip</p>
+                                <p class="text-lg font-semibold text-navy-900">Sample Employee</p>
+                            </div>
+                            <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1 shrink-0">Approved</span>
                         </div>
-                        <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1 shrink-0">Approved</span>
-                    </div>
-                    <dl class="divide-y divide-slate-100 text-[15px] tabular-nums">
-                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">Basic salary</dt><dd class="font-semibold">K 12,000.00</dd></div>
-                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">Housing allowance</dt><dd class="font-semibold">K 3,000.00</dd></div>
-                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">PAYE</dt><dd class="text-rose-600">− K 3,176.00</dd></div>
-                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">NAPSA (5%)</dt><dd class="text-rose-600">− K 750.00</dd></div>
-                        <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">NHIMA (1%)</dt><dd class="text-rose-600">− K 120.00</dd></div>
-                    </dl>
-                    <div class="mt-2 flex justify-between items-baseline gap-4 bg-navy-900 text-white px-4 py-4">
-                        <span class="text-sm font-semibold text-accent-light uppercase tracking-wider">Net pay</span>
-                        <span class="text-2xl font-bold tabular-nums">K 10,954.00</span>
-                    </div>
-                    <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-                        <span>QR &amp; code verified</span>
-                        <a href="{{ route('payslips.verify.form') }}" class="font-semibold text-accent hover:text-navy-900 transition">Verify a payslip →</a>
+                        <dl class="divide-y divide-slate-100 text-[15px] tabular-nums">
+                            <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">Basic salary</dt><dd class="font-semibold">K 12,000.00</dd></div>
+                            <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">Housing allowance</dt><dd class="font-semibold">K 3,000.00</dd></div>
+                            <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">PAYE</dt><dd class="text-rose-600">− K 3,176.00</dd></div>
+                            <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">NAPSA (5%)</dt><dd class="text-rose-600">− K 750.00</dd></div>
+                            <div class="flex justify-between gap-4 py-2.5"><dt class="text-slate-500">NHIMA (1%)</dt><dd class="text-rose-600">− K 120.00</dd></div>
+                        </dl>
+                        <div class="mt-2 flex justify-between items-baseline gap-4 bg-navy-900 text-white px-4 py-4">
+                            <span class="text-sm font-semibold text-accent-light uppercase tracking-wider">Net pay</span>
+                            <span class="text-2xl font-bold tabular-nums">K 10,954.00</span>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500">
+                            <span>QR &amp; code verified</span>
+                            <a href="{{ route('payslips.verify.form') }}" class="font-semibold text-accent hover:text-navy-900 transition">Verify a payslip →</a>
+                        </div>
                     </div>
                 </div>
-                <div class="keep-left absolute -bottom-5 left-2 sm:-left-5 flex items-center gap-3 bg-white px-4 py-3 shadow-xl text-slate-800">
-                    <span class="inline-flex h-8 w-8 items-center justify-center bg-accent text-white">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    </span>
-                    <div class="text-xs leading-tight">
-                        <p class="font-semibold text-navy-900">No anomalies found</p>
-                        <p class="text-slate-500">Checked before approval</p>
+
+                {{-- Visual 1: Smart Statutory & Compliance --}}
+                <div class="slide keep-left absolute inset-0" data-visual="1" aria-hidden="true">
+                    <div class="bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <p class="text-[11px] uppercase tracking-widest text-slate-400">Compliance Check</p>
+                                <p class="text-lg font-semibold text-navy-900">ZRA · NAPSA · NHIMA</p>
+                            </div>
+                            <span class="bg-teal-50 text-teal-800 text-xs font-bold px-2.5 py-1">96 / 100</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 overflow-hidden"><div class="h-full bg-accent" style="width:96%"></div></div>
+                        <div class="space-y-2.5 text-sm">
+                            <div class="flex items-center justify-between"><span class="text-slate-600">Minimum wage floor</span><span class="text-emerald-700 font-semibold">Pass</span></div>
+                            <div class="flex items-center justify-between"><span class="text-slate-600">NAPSA ceiling applied</span><span class="text-emerald-700 font-semibold">Pass</span></div>
+                            <div class="flex items-center justify-between"><span class="text-slate-600">ECA s.68 consent</span><span class="text-emerald-700 font-semibold">Verified</span></div>
+                            <div class="flex items-center justify-between"><span class="text-slate-600">Duplicate bank check</span><span class="text-emerald-700 font-semibold">Clear</span></div>
+                        </div>
+                        <div class="bg-navy-900 text-white px-4 py-3 flex items-center justify-between text-xs">
+                            <span class="text-accent-light font-semibold">Due 10th of month</span>
+                            <span>Auto-reminded</span>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Visual 2: Approvals & Payment Files --}}
+                <div class="slide keep-left absolute inset-0" data-visual="2" aria-hidden="true">
+                    <div class="bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <p class="text-[11px] uppercase tracking-widest text-slate-400">Payment Files</p>
+                                <p class="text-lg font-semibold text-navy-900">Ready to Disburse</p>
+                            </div>
+                            <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1">All Ready</span>
+                        </div>
+                        <div class="space-y-2.5 text-sm tabular-nums">
+                            <div class="flex items-center justify-between bg-slate-50 px-3 py-2.5"><span class="font-medium text-slate-700">Zanaco / FNB / Stanbic</span><span class="font-bold text-navy-900">K 184,200</span></div>
+                            <div class="flex items-center justify-between bg-slate-50 px-3 py-2.5"><span class="font-medium text-slate-700">Airtel Money (097/057)</span><span class="font-bold text-navy-900">K 42,500</span></div>
+                            <div class="flex items-center justify-between bg-slate-50 px-3 py-2.5"><span class="font-medium text-slate-700">MTN MoMo (096/056)</span><span class="font-bold text-navy-900">K 31,800</span></div>
+                            <div class="flex items-center justify-between bg-slate-50 px-3 py-2.5"><span class="font-medium text-slate-700">Zamtel Kwacha (095/055)</span><span class="font-bold text-navy-900">K 12,400</span></div>
+                        </div>
+                        <div class="bg-navy-900 text-white px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider">17 BOZ Banks · Auto Sort &amp; SWIFT</div>
+                    </div>
+                </div>
+
+                {{-- Visual 3: Employee Self-Service Portal --}}
+                <div class="slide keep-left absolute inset-0" data-visual="3" aria-hidden="true">
+                    <div class="bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6 space-y-4">
+                        <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+                            <div class="h-10 w-10 bg-navy-900 text-white font-bold text-sm flex items-center justify-center">BM</div>
+                            <div>
+                                <p class="text-sm font-bold text-navy-900">Bwalya Mutale</p>
+                                <p class="text-xs text-slate-500">Employee Portal · Mobile PWA</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 text-center">
+                            <div class="bg-slate-50 p-3"><p class="text-[10px] uppercase text-slate-400 font-semibold">Leave Left</p><p class="text-base font-bold text-navy-900">14.0 d</p></div>
+                            <div class="bg-slate-50 p-3"><p class="text-[10px] uppercase text-slate-400 font-semibold">YTD Net</p><p class="text-base font-bold text-navy-900">K 124k</p></div>
+                        </div>
+                        <div class="space-y-2 text-xs">
+                            <div class="flex items-center justify-between border border-slate-200 px-3 py-2"><span class="font-medium text-slate-700">Employment Letter PDF</span><span class="text-accent font-semibold">Download</span></div>
+                            <div class="flex items-center justify-between border border-slate-200 px-3 py-2"><span class="font-medium text-slate-700">2026 P9 Tax Certificate</span><span class="text-accent font-semibold">Download</span></div>
+                            <div class="flex items-center justify-between border border-slate-200 px-3 py-2"><span class="font-medium text-slate-700">PDF Unlock Code</span><span class="text-emerald-700 font-semibold">Locked</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Visual 4: Ask ZamSmart Assistant --}}
+                <div class="slide keep-left absolute inset-0" data-visual="4" aria-hidden="true">
+                    <div class="bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <p class="text-base font-bold text-navy-900">Ask ZamSmart</p>
+                            <span class="bg-sky-50 text-accent text-[11px] font-semibold px-2 py-0.5">Live Data</span>
+                        </div>
+                        <div class="bg-slate-100 px-3.5 py-2.5 text-xs text-slate-700 font-medium">“How much PAYE &amp; NAPSA do we owe?”</div>
+                        <div class="bg-navy-900 text-white p-4 space-y-2 text-xs tabular-nums">
+                            <div class="flex justify-between"><span class="text-white/70">ZRA PAYE</span><span class="font-bold">K 42,180.00</span></div>
+                            <div class="flex justify-between"><span class="text-white/70">NAPSA (10%)</span><span class="font-bold">K 18,450.00</span></div>
+                            <div class="flex justify-between"><span class="text-white/70">NHIMA (2%)</span><span class="font-bold">K 3,240.00</span></div>
+                            <div class="border-t border-white/15 pt-2 flex justify-between text-accent-light font-bold"><span>Total Due</span><span>K 63,870.00</span></div>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Zero guesswork · Instant answers from your real payroll.</p>
+                    </div>
+                </div>
+
+                {{-- Visual 5: Direct WhatsApp PDF & OTP --}}
+                <div class="slide keep-left absolute inset-0" data-visual="5" aria-hidden="true">
+                    <div class="bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <p class="text-base font-bold text-navy-900">WhatsApp Delivery</p>
+                            <span class="bg-emerald-50 text-emerald-700 text-[11px] font-semibold px-2 py-0.5">WaAPI Live</span>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 p-3.5 text-xs space-y-1.5">
+                            <p class="font-bold text-navy-900">Payslip — December 2026.pdf</p>
+                            <p class="text-slate-600">Gross: K 18,000.00 · Ded: K 5,166.00</p>
+                            <p class="font-bold text-emerald-800">Net Pay: ZMW 12,834.00</p>
+                            <p class="text-[11px] text-slate-500 pt-1">Protected PDF · Open with your unlock code</p>
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-50 px-3 py-2 text-xs">
+                            <span class="text-slate-600">Bank Change OTP</span>
+                            <span class="font-mono font-bold text-navy-900">482 • 910</span>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Visual 6: Exit & Gratuity Settlement --}}
+                <div class="slide keep-left absolute inset-0" data-visual="6" aria-hidden="true">
+                    <div class="bg-white text-slate-800 shadow-2xl shadow-navy-950/50 p-6 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <p class="text-[11px] uppercase tracking-widest text-slate-400">ECA No. 3 of 2019</p>
+                                <p class="text-base font-bold text-navy-900">Final Settlement</p>
+                            </div>
+                            <span class="bg-sky-50 text-navy-900 text-[11px] font-semibold px-2 py-0.5">PDF Ready</span>
+                        </div>
+                        <dl class="divide-y divide-slate-100 text-xs tabular-nums">
+                            <div class="flex justify-between py-2"><dt class="text-slate-500">Pro-rata Salary</dt><dd class="font-semibold">K 10,000.00</dd></div>
+                            <div class="flex justify-between py-2"><dt class="text-slate-500">Accrued Leave Payout</dt><dd class="font-semibold">K 11,000.00</dd></div>
+                            <div class="flex justify-between py-2"><dt class="text-slate-500">Fixed-Term Gratuity (25%)</dt><dd class="font-semibold">K 66,000.00</dd></div>
+                            <div class="flex justify-between py-2"><dt class="text-rose-600">Less: Active Loan</dt><dd class="text-rose-600 font-semibold">− K 2,500.00</dd></div>
+                        </dl>
+                        <div class="bg-navy-900 text-white px-4 py-3 flex justify-between items-baseline tabular-nums">
+                            <span class="text-xs text-accent-light font-semibold uppercase">Net Payable</span>
+                            <span class="text-lg font-bold">K 84,500.00</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -195,12 +333,14 @@
     <script>
         (function () {
             const slides = document.querySelectorAll('[data-slide]');
+            const visuals = document.querySelectorAll('[data-visual]');
             const dots = document.querySelectorAll('[data-dot]');
             let current = 0, timer;
 
             function show(index) {
                 current = index;
                 slides.forEach((s, i) => s.setAttribute('aria-hidden', i === index ? 'false' : 'true'));
+                visuals.forEach((v, i) => v.setAttribute('aria-hidden', i === index ? 'false' : 'true'));
                 dots.forEach((d, i) => {
                     d.classList.toggle('h-3.5', i === index);
                     d.classList.toggle('w-3.5', i === index);
