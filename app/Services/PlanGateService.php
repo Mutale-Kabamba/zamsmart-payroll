@@ -119,7 +119,7 @@ class PlanGateService
     public function calculateBill(CompanyProfile $company, string $planSlug, string $cycle = 'monthly'): array
     {
         $sub = $this->subscriptionFor($company);
-        $plan = config("plans.plans.{$planSlug}", config('plans.plans.starter'));
+        $plan = \App\Support\PlanCatalog::plan($planSlug);
         $isAnnual = $cycle === 'annual';
         $multiplier = $isAnnual ? 10 : 1; // Annual = pay 10 months, get 12 months.
 

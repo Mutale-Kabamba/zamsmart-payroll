@@ -262,6 +262,13 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
         Route::patch('/promos/{promoCode}/toggle', [\App\Http\Controllers\Platform\GrowthController::class, 'togglePromo'])->name('promos.toggle');
         Route::delete('/promos/{promoCode}', [\App\Http\Controllers\Platform\GrowthController::class, 'destroyPromo'])->name('promos.destroy');
     });
+
+    Route::prefix('plans')->name('plans.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Platform\PlanCatalogController::class, 'index'])->name('index');
+        Route::put('/', [\App\Http\Controllers\Platform\PlanCatalogController::class, 'updatePlans'])->name('update');
+        Route::put('/matrix', [\App\Http\Controllers\Platform\PlanCatalogController::class, 'updateMatrix'])->name('matrix');
+        Route::post('/reset', [\App\Http\Controllers\Platform\PlanCatalogController::class, 'reset'])->name('reset');
+    });
 });
 
 // Employer features: only for users of an approved employer (never the Super Admin).

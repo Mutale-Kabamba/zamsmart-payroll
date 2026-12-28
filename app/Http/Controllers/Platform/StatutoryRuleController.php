@@ -56,6 +56,9 @@ class StatutoryRuleController extends Controller
             'wht_rate_non_resident' => ['nullable', 'numeric', 'min:0', 'max:0.5'],
             'standard_monthly_hours' => ['nullable', 'numeric', 'min:1', 'max:300'],
             'shop_standard_monthly_hours' => ['nullable', 'numeric', 'min:1', 'max:300'],
+            'overtime_normal_multiplier' => ['nullable', 'numeric', 'min:1', 'max:5'],
+            'overtime_holiday_multiplier' => ['nullable', 'numeric', 'min:1', 'max:5'],
+            'annual_leave_days_per_month' => ['nullable', 'numeric', 'min:0', 'max:10'],
             'night_shift_multiplier' => ['nullable', 'numeric', 'min:0', 'max:2'],
             'filing_due_days' => ['nullable', 'array'],
             'filing_due_days.*' => ['nullable', 'integer', 'min:1', 'max:28'],
@@ -95,6 +98,9 @@ class StatutoryRuleController extends Controller
             'wht_rate_non_resident' => $data['wht_rate_non_resident'] ?? $statutoryRuleVersion->wht_rate_non_resident,
             'standard_monthly_hours' => $data['standard_monthly_hours'] ?? $statutoryRuleVersion->standard_monthly_hours,
             'shop_standard_monthly_hours' => $data['shop_standard_monthly_hours'] ?? $statutoryRuleVersion->shop_standard_monthly_hours,
+            'overtime_normal_multiplier' => $data['overtime_normal_multiplier'] ?? $statutoryRuleVersion->overtime_normal_multiplier,
+            'overtime_holiday_multiplier' => $data['overtime_holiday_multiplier'] ?? $statutoryRuleVersion->overtime_holiday_multiplier,
+            'annual_leave_days_per_month' => $data['annual_leave_days_per_month'] ?? $statutoryRuleVersion->annual_leave_days_per_month,
             'night_shift_multiplier' => $data['night_shift_multiplier'] ?? $statutoryRuleVersion->night_shift_multiplier,
             'filing_due_days' => isset($data['filing_due_days'])
                 ? array_map('intval', array_filter(array_intersect_key($data['filing_due_days'], config('zambia.filing_due_days')), fn ($d) => $d !== null && $d !== ''))

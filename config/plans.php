@@ -190,7 +190,11 @@ return [
             ['label' => 'Off-cycle / bonus runs, safe reopen (revisions) & back pay', 'status' => 'Live', 'tiers' => ['—', '—', 'Yes', 'Yes']],
         ],
         'Payslips, Portal & Distribution' => [
-            ['label' => 'Queued email PDF payslips & 14-day signed WhatsApp links', 'status' => 'Live', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
+            ['label' => 'Bulk Email, direct WhatsApp PDF & Both (with PDF unlock code)', 'status' => 'Live', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
+            ['label' => 'WhatsApp OTP bank-change verification & approval alerts', 'status' => 'Live', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
+            ['label' => 'Ask ZamSmart assistant & 0–100 pre-flight health score', 'status' => 'Live', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
+            ['label' => 'Exit & Gratuity Settlement Calculator + Certificate of Service PDF', 'status' => 'Live', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
+            ['label' => 'Gross-Up (Net → Gross) calculator & Self-Onboarding Links', 'status' => 'Live', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
             ['label' => 'Offline-ready Employee Portal PWA (Home, Payslips, Leave, Docs, Requests)', 'status' => 'Live', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],
             ['label' => 'Public QR / code payslip authenticity verification (/verify)', 'status' => 'Live', 'tiers' => ['—', 'Yes', 'Yes', 'Yes']],
             ['label' => 'Branded email sender name & reply-to address', 'status' => 'Planned', 'tiers' => ['Yes', 'Yes', 'Yes', 'Yes']],

@@ -101,9 +101,10 @@
                         'key' => 'platform',
                         'label' => 'Platform & System',
                         'icon' => 'rules',
-                        'patterns' => ['platform.billing.*', 'platform.growth.*', 'platform.statutory-rules.*', 'platform.email.*', 'platform.email-senders.*', 'platform.whatsapp.*', 'platform.erp.*', 'platform.activity'],
+                        'patterns' => ['platform.billing.*', 'platform.growth.*', 'platform.plans.*', 'platform.statutory-rules.*', 'platform.email.*', 'platform.email-senders.*', 'platform.whatsapp.*', 'platform.erp.*', 'platform.activity'],
                         'items' => [
                             ['Growth & Revenue', 'platform.growth.index', 'platform.growth.*', 0],
+                            ['Plans & Matrix', 'platform.plans.index', 'platform.plans.*', 0],
                             ['Billing & Invoices', 'platform.billing.index', 'platform.billing.*', 0],
                             ['Statutory Rules', 'platform.statutory-rules.index', 'platform.statutory-rules.*', 0],
                             ['Email & Delivery', 'platform.email.index', 'platform.email.*', 0],

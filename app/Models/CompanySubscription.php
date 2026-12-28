@@ -49,7 +49,7 @@ class CompanySubscription extends Model
 
     public function planConfig(): array
     {
-        return config("plans.plans.{$this->plan_slug}", config('plans.plans.starter'));
+        return \App\Support\PlanCatalog::plan($this->plan_slug ?: 'starter');
     }
 
     public function planName(): string

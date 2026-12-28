@@ -4,8 +4,8 @@
 @section('description', 'Simple Kwacha SaaS pricing for Zambian payroll. No forced upgrades, 2 months free on annual billing, local MTN/Airtel/Zamtel MoMo & Bank payments, and all features free until 1 April 2027.')
 
 @php
-    $plans = config('plans.plans');
-    $matrix = config('plans.matrix');
+    $plans = \App\Support\PlanCatalog::plans();
+    $matrix = \App\Support\PlanCatalog::matrix();
     $addons = config('plans.addons');
     $gate = app(\App\Services\PlanGateService::class);
     $freeActive = $gate->isFreePromoActive();
