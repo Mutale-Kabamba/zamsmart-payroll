@@ -18,7 +18,6 @@ class SeoController extends Controller
             ['loc' => route('how-it-works'), 'priority' => '0.9', 'changefreq' => 'monthly'],
             ['loc' => route('compliance'), 'priority' => '0.9', 'changefreq' => 'monthly'],
             ['loc' => route('publications.index'), 'priority' => '0.8', 'changefreq' => 'weekly'],
-            ['loc' => route('payslips.verify.form'), 'priority' => '0.6', 'changefreq' => 'monthly'],
             ['loc' => route('contact.show'), 'priority' => '0.7', 'changefreq' => 'monthly'],
             ['loc' => route('legal.terms'), 'priority' => '0.4', 'changefreq' => 'yearly'],
             ['loc' => route('legal.privacy'), 'priority' => '0.4', 'changefreq' => 'yearly'],

@@ -17,6 +17,12 @@ class SecurityGuardrailsTest extends TestCase
 
     /** Raw Blade output reviewed as safe: fixed markup, e()-escaped text, or JSON with JSON_HEX_TAG. */
     private const RAW_OUTPUT_ALLOWED = [
+        // font-family CSS comes only from the CompanyBrand::FONTS constant map (key is allowlisted).
+        'auth/branded/curved.blade.php',
+        'auth/branded/hub.blade.php',
+        'auth/branded/minimal.blade.php',
+        'auth/branded/two-factor.blade.php',
+        'layouts/app.blade.php',
         'admin/employees/form.blade.php',
         'pdf/contract.blade.php',
         'emails/employer-status.blade.php',

@@ -1,6 +1,7 @@
 @php
-    $seoTitle = trim($__env->yieldContent('title', cms('home.meta_title')));
-    $seoDescription = trim($__env->yieldContent('description', cms('home.meta_description')));
+    // yieldContent() returns already-escaped text; decode once so {{ }} below doesn't double-escape (&amp;amp;).
+    $seoTitle = html_entity_decode(trim($__env->yieldContent('title', cms('home.meta_title'))), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $seoDescription = html_entity_decode(trim($__env->yieldContent('description', cms('home.meta_description'))), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $seoCanonical = url()->current();
     $seoSiteUrl = url('/');
 
@@ -72,16 +73,23 @@
 <meta property="og:type" content="@yield('og_type', 'website')">
 <meta property="og:site_name" content="ZamSmart Payroll">
 <meta property="og:locale" content="en_ZM">
+{{-- Icons --}}
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
 <meta property="og:title" content="{{ $seoTitle }}">
 <meta property="og:description" content="{{ $seoDescription }}">
 <meta property="og:url" content="@yield('canonical', $seoCanonical)">
-<meta property="og:image" content="@yield('og_image', asset('img/Zamlogo.png'))">
+<meta property="og:image" content="@yield('og_image', asset('img/og-default.png'))">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 
 {{-- Twitter / X Cards --}}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ $seoTitle }}">
 <meta name="twitter:description" content="{{ $seoDescription }}">
-<meta name="twitter:image" content="@yield('og_image', asset('img/Zamlogo.png'))">
+<meta name="twitter:image" content="@yield('og_image', asset('img/og-default.png'))">
 
 {{-- Geographic / Local SEO: head office in Lusaka, serving every province and district of Zambia --}}
 <meta name="geo.region" content="ZM-09">

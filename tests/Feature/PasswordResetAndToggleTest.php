@@ -48,10 +48,10 @@ class PasswordResetAndToggleTest extends TestCase
         $this->post(route('password.update'), [
             'token' => $token,
             'email' => $user->email,
-            'password' => 'new-strong-password',
-            'password_confirmation' => 'new-strong-password',
+            'password' => 'new-strong-passw0rd',
+            'password_confirmation' => 'new-strong-passw0rd',
         ])->assertRedirect(route('login'));
 
-        $this->assertTrue(Hash::check('new-strong-password', $user->fresh()->password));
+        $this->assertTrue(Hash::check('new-strong-passw0rd', $user->fresh()->password));
     }
 }

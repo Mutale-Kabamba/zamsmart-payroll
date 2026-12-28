@@ -54,7 +54,9 @@
             <div class="relative min-h-[340px]">
                 @foreach($slides as $i => [$title, $subtitle, $body])
                     <div class="slide {{ $i ? 'absolute inset-0' : 'relative' }}" data-slide="{{ $i }}" aria-hidden="{{ $i ? 'true' : 'false' }}">
-                        <h1 class="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight">{{ $title }}</h1>
+                        {{-- Only the first slide is the page's H1; rotating slides use <p> so the homepage has one H1. --}}
+                        @php $headingTag = $i ? 'p' : 'h1'; @endphp
+                        <{{ $headingTag }} class="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight">{{ $title }}</{{ $headingTag }}>
                         <p class="mt-2 text-4xl sm:text-5xl lg:text-[56px] font-light text-accent leading-tight">{{ $subtitle }}</p>
                         <p class="mt-8 max-w-md text-lg text-white/85 leading-relaxed">{{ $body }}</p>
                     </div>
