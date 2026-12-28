@@ -297,6 +297,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
     // HR / Admin routes
     Route::middleware('admin')->group(function () {
         Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
+        Route::get('/assistant', [\App\Http\Controllers\SmartAssistantController::class, 'index'])->name('assistant.index');
+        Route::post('/assistant/ask', [\App\Http\Controllers\SmartAssistantController::class, 'ask'])->middleware('throttle:60,1')->name('assistant.ask');
         Route::get('/approvals', [ApprovalInboxController::class, 'index'])->name('approvals.index');
         Route::prefix('settings/approvals')->name('settings.approvals.')->group(function () {
             Route::get('/', [ApprovalSettingsController::class, 'index'])->middleware('can:manage-people')->name('index');
