@@ -142,6 +142,15 @@ class PlanGateService
         $extraAmount = round($extraStaff * $extraRate * ($isAnnual ? 12 : 1), 2);
 
         $discountPct = max(0, min(100, (int) ($sub?->bureau_discount_pct ?? 0)));
+        if (filled($company->referral_code)) {
+            $promo = \App\Models\PromoCode::query()
+                ->where('code', strtoupper((string) $company->referral_code))
+                ->where('is_active', true)
+                ->first();
+            if ($promo && ! $promo->isExpired()) {
+                $discountPct = max($discountPct, min(100, (int) $promo->discount_pct));
+            }
+        }
         $subtotal = $baseAmount + $extraAmount;
         $discountAmount = round($subtotal * ($discountPct / 100), 2);
         $total = max(0, round($subtotal - $discountAmount, 2));

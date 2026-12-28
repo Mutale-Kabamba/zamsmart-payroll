@@ -109,6 +109,24 @@ class GrowthController extends Controller
         $approvedCompanies = CompanyProfile::query()->where('status', CompanyProfile::STATUS_APPROVED)->count();
         $promoCodes = PromoCode::query()->latest()->get();
 
+        // Compute partner commission owed per promo code from paid invoices of referred companies
+        $referredCompanyIds = CompanyProfile::query()
+            ->whereNotNull('referral_code')
+            ->get(['id', 'referral_code'])
+            ->groupBy(fn ($c) => strtoupper((string) $c->referral_code));
+
+        $promoCommissions = [];
+        foreach ($promoCodes as $promo) {
+            $ids = ($referredCompanyIds[$promo->code] ?? collect())->pluck('id');
+            $revenue = $ids->isNotEmpty()
+                ? (float) SubscriptionInvoice::query()->whereIn('company_profile_id', $ids)->where('status', 'paid')->sum('total_amount')
+                : 0.0;
+            $promoCommissions[$promo->id] = [
+                'revenue' => round($revenue, 2),
+                'commission' => round($revenue * ($promo->commission_pct / 100), 2),
+            ];
+        }
+
         return view('platform.growth.index', compact(
             'mrr',
             'arr',
@@ -123,7 +141,8 @@ class GrowthController extends Controller
             'planRows',
             'expiringTrials',
             'upsellLeads',
-            'promoCodes'
+            'promoCodes',
+            'promoCommissions'
         ));
     }
 

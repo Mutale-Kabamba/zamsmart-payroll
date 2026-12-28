@@ -183,6 +183,7 @@
                             <th class="px-3.5 py-2.5 text-left text-xs font-semibold text-slate-600 uppercase">Campaign / Partner</th>
                             <th class="px-3.5 py-2.5 text-right text-xs font-semibold text-slate-600 uppercase">Discount</th>
                             <th class="px-3.5 py-2.5 text-right text-xs font-semibold text-slate-600 uppercase">Partner Comm.</th>
+                            <th class="px-3.5 py-2.5 text-right text-xs font-semibold text-slate-600 uppercase">Earned</th>
                             <th class="px-3.5 py-2.5 text-right text-xs font-semibold text-slate-600 uppercase">Used</th>
                             <th class="px-3.5 py-2.5 text-left text-xs font-semibold text-slate-600 uppercase">Referral Link</th>
                             <th class="px-3.5 py-2.5 text-right text-xs font-semibold text-slate-600 uppercase">Actions</th>
@@ -200,6 +201,7 @@
                                 </td>
                                 <td class="px-3.5 py-2.5 text-right tabular-nums text-slate-800">{{ $promo->discount_pct }}%</td>
                                 <td class="px-3.5 py-2.5 text-right tabular-nums text-slate-800">{{ $promo->commission_pct }}%</td>
+                                <td class="px-3.5 py-2.5 text-right tabular-nums font-medium text-teal-800">K{{ number_format((float) ($promoCommissions[$promo->id]['commission'] ?? 0), 2) }}</td>
                                 <td class="px-3.5 py-2.5 text-right tabular-nums text-slate-700">{{ $promo->redemptions }}{{ $promo->max_redemptions ? ' / '.$promo->max_redemptions : '' }}</td>
                                 <td class="px-3.5 py-2.5">
                                     <button
