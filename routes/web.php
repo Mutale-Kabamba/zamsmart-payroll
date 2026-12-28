@@ -77,6 +77,10 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('/verify/{code}', [VerifyPayslipController::class, 'show'])->where('code', '[A-Za-z0-9-]{1,24}')->name('payslips.verify');
 });
 
+// Public employee self-onboarding form (private token link, no login needed)
+Route::get('/onboard/{token}', [\App\Http\Controllers\EmployeeOnboardingController::class, 'showPublic'])->name('onboard.show');
+Route::post('/onboard/{token}', [\App\Http\Controllers\EmployeeOnboardingController::class, 'submitPublic'])->middleware('throttle:12,1')->name('onboard.submit');
+
 // SEO, Sitemap & AI Discovery (LLMO)
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('llms');
@@ -324,6 +328,12 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
         });
         Route::resource('employees', EmployeeController::class)->except(['show', 'destroy']);
+        Route::prefix('employees-onboarding')->name('employees.self-onboarding.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\EmployeeOnboardingController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\EmployeeOnboardingController::class, 'store'])->name('store');
+            Route::post('/{invite}/activate', [\App\Http\Controllers\EmployeeOnboardingController::class, 'activate'])->name('activate');
+            Route::delete('/{invite}', [\App\Http\Controllers\EmployeeOnboardingController::class, 'destroy'])->name('destroy');
+        });
         Route::post('/employees/{employee}/resend-login', [EmployeeController::class, 'resendLogin'])->name('employees.resend-login')->middleware('throttle:6,1');
         Route::get('/employees/{employee}/documents', [EmployeeDocumentController::class, 'employeeIndex'])->name('employees.documents.index');
         Route::post('/employees/{employee}/documents/prompt', [EmployeeDocumentController::class, 'prompt'])->name('employees.documents.prompt');
@@ -336,6 +346,8 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::delete('/documents/{employeeDocument}', [EmployeeDocumentController::class, 'destroy'])->name('documents.destroy');
 
         Route::get('/payroll', [PayrollRunController::class, 'index'])->name('payroll.index');
+        Route::get('/payroll/gross-up', [\App\Http\Controllers\GrossUpCalculatorController::class, 'index'])->name('payroll.gross-up.index');
+        Route::post('/payroll/gross-up/calculate', [\App\Http\Controllers\GrossUpCalculatorController::class, 'calculate'])->name('payroll.gross-up.calculate');
         Route::post('/payroll', [PayrollRunController::class, 'store'])->name('payroll.store');
         Route::prefix('payroll/adjustments')->name('payroll.adjustments.')->group(function () {
             Route::middleware('can:prepare-payroll')->group(function () {

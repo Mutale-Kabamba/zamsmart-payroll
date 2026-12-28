@@ -394,6 +394,7 @@
                     ...($user->can('use-attendance') ? [['route' => 'attendance.index', 'pattern' => 'attendance.*', 'label' => 'Attendance']] : []),
                     ['route' => 'loans.index', 'pattern' => 'loans.*', 'label' => 'Loans & Advances', 'badge' => $loanPendingCount],
                     ['route' => 'payroll.adjustments.index', 'pattern' => 'payroll.adjustments.*', 'label' => 'Pay Adjustments'],
+                    ['route' => 'payroll.gross-up.index', 'pattern' => 'payroll.gross-up.*', 'label' => 'Gross-Up Calculator'],
                     ['route' => 'contractors.index', 'pattern' => 'contractors.*', 'label' => 'Contractors'],
                     ['route' => 'compliance.index', 'pattern' => 'compliance.*', 'label' => 'Statutory Returns'],
                 ],
@@ -405,6 +406,7 @@
                 'patterns' => ['employees.*', 'documents.*', 'bank-changes.*', 'settings.onboarding.*'],
                 'items' => [
                     ['route' => 'employees.index', 'pattern' => ['employees.index', 'employees.create', 'employees.edit', 'employees.documents*'], 'label' => 'Employees'],
+                    ['route' => 'employees.self-onboarding.index', 'pattern' => 'employees.self-onboarding.*', 'label' => 'Self-Onboarding Links'],
                     ['route' => 'employees.import.create', 'pattern' => 'employees.import.*', 'label' => 'Bulk Import'],
                     ['route' => 'documents.index', 'pattern' => 'documents.*', 'label' => 'Documents'],
                     ['route' => 'bank-changes.index', 'pattern' => 'bank-changes.*', 'label' => 'Bank Changes', 'badge' => $bankPendingCount],
