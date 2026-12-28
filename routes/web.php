@@ -250,6 +250,13 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
         Route::get('/invoices/{invoice}/proof', [PlatformBillingController::class, 'downloadProof'])->name('invoices.proof');
         Route::patch('/subscriptions/{company}', [PlatformBillingController::class, 'updateSubscription'])->name('subscriptions.update');
     });
+
+    Route::prefix('growth')->name('growth.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Platform\GrowthController::class, 'index'])->name('index');
+        Route::post('/promos', [\App\Http\Controllers\Platform\GrowthController::class, 'storePromo'])->name('promos.store');
+        Route::patch('/promos/{promoCode}/toggle', [\App\Http\Controllers\Platform\GrowthController::class, 'togglePromo'])->name('promos.toggle');
+        Route::delete('/promos/{promoCode}', [\App\Http\Controllers\Platform\GrowthController::class, 'destroyPromo'])->name('promos.destroy');
+    });
 });
 
 // Employer features: only for users of an approved employer (never the Super Admin).
