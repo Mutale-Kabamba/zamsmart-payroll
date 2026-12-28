@@ -36,7 +36,9 @@
     <div class="px-6 pt-7 pb-6 flex items-center justify-between shrink-0">
         <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-3 font-extrabold text-xl tracking-tight min-w-0" style="color: {{ $__pal['on_primary'] }};">
             @if($__curvedLogo)
-                <img src="{{ $__curvedLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-9 max-w-[170px] object-contain">
+                <span class="inline-flex items-center rounded-xl bg-white px-2.5 py-1.5">
+                    <img src="{{ $__curvedLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-7 max-w-[155px] object-contain">
+                </span>
             @else
                 <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-black shrink-0"
                       style="color: {{ $__layoutBrand['primary'] }};">

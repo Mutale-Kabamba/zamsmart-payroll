@@ -483,7 +483,13 @@
         <header data-zs-mobile-bar="{{ $__pal['sidebar_is_light'] ? 'light' : ($__mobileLight ? 'theme-light' : 'dark') }}" class="md:hidden sticky top-0 z-30 h-14 px-4 relative flex items-center justify-center border-b {{ $__mobileLight ? 'bg-white text-slate-900 border-slate-200' : 'bg-navy-900 text-white border-white/10' }}">
             <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2 font-bold text-base tracking-tight min-w-0 {{ $__mobileLight ? 'text-slate-900' : 'text-white' }}">
                 @if($__mobileLogo)
-                    <img src="{{ $__mobileLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-7 max-w-[150px] object-contain">
+                    @if(! $__mobileLight)
+                        <span class="inline-flex items-center rounded-lg bg-white px-2 py-1">
+                            <img src="{{ $__mobileLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-6 max-w-[135px] object-contain">
+                        </span>
+                    @else
+                        <img src="{{ $__mobileLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-7 max-w-[150px] object-contain">
+                    @endif
                 @else
                     <span class="inline-flex h-6 w-6 rounded items-center justify-center text-[11px] font-black shrink-0"
                           style="background: {{ $__layoutBrand['accent'] }}; color: {{ $__pal['on_accent'] }};">
@@ -531,7 +537,13 @@
             <div class="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
                 <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2.5 font-bold text-lg text-white tracking-tight min-w-0">
                     @if($__defaultLogo)
-                        <img src="{{ $__defaultLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-8 max-w-[170px] object-contain">
+                        @if(! $__layoutBrand['palette']['sidebar_is_light'])
+                            <span class="inline-flex items-center rounded-lg bg-white px-2.5 py-1">
+                                <img src="{{ $__defaultLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-6 max-w-[155px] object-contain">
+                            </span>
+                        @else
+                            <img src="{{ $__defaultLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-8 max-w-[170px] object-contain">
+                        @endif
                     @else
                         <span class="inline-block h-6 w-6 bg-accent shrink-0"></span>
                         <span>ZamSmart <span class="text-accent font-semibold">Payroll</span></span>
