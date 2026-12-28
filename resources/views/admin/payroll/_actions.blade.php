@@ -8,7 +8,20 @@
     $withEmail = $run->items->filter(fn ($i) => filled($i->employee?->email))->count();
     $withPhone = $run->items->filter(fn ($i) => filled($i->employee?->whatsapp_phone))->count();
     $skipNote = fn (int $have, string $what) => $have < $staffCount ? "\n\n".($staffCount - $have).' of '.$staffCount.' have no '.$what.' on file and will be skipped.' : '';
-    $lockMessage = "{$staffCount} ".Str::plural('payslip', $staffCount)." · net pay {$netLabel}.\n\nOnce locked, the figures can't be edited. To change anything later you'll need to reopen the run for correction.";
+    // Pre-flight summary shown in the Approve & lock dialog: totals, change vs last locked month, alerts left.
+    $preflight = ["{$staffCount} ".Str::plural('payslip', $staffCount)." · net pay {$netLabel}."];
+    if (isset($insights) && ($insights['previous'] ?? null)) {
+        $pct = $insights['net']['pct'] ?? null;
+        $bits = [];
+        if ($pct !== null) { $bits[] = 'net pay '.($pct >= 0 ? '+' : '−').number_format(abs($pct), 1).'%'; }
+        if ($n = count($insights['joiners'] ?? [])) { $bits[] = "{$n} new"; }
+        if ($n = count($insights['leavers'] ?? [])) { $bits[] = "{$n} no longer paid"; }
+        if ($bits) { $preflight[] = 'Compared with '.$insights['previous']->period.': '.implode(' · ', $bits).'.'; }
+    }
+    if (isset($insights) && ($insights['warnings'] ?? 0) > 0) {
+        $preflight[] = "⚠ {$insights['warnings']} ".Str::plural('alert', $insights['warnings']).' not yet reviewed.';
+    }
+    $lockMessage = implode("\n", $preflight)."\n\nOnce locked, the figures can't be edited. To change anything later you'll need to reopen the run for correction.";
 @endphp
 <div class="flex flex-wrap items-center gap-2 lg:justify-end">
     {{-- Reports --}}

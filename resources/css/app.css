@@ -47,3 +47,118 @@ dialog.zs-dialog[open] {
 @media (prefers-reduced-motion: reduce) {
     dialog.zs-dialog[open] { animation: none; }
 }
+
+/* Grid children may shrink below their content, so a wide table scrolls inside its card
+   instead of pushing the whole page sideways on phones. */
+main .grid > * {
+    min-width: 0;
+}
+
+/*
+ * Tables on phones: resources/js/app.js copies each column heading into data-label on the
+ * cells and adds .zs-stack, so under 640px every row becomes a card of "Label  value" lines.
+ * Opt a table out with data-no-stack.
+ */
+@media (max-width: 639.98px) {
+    table.zs-stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+    table.zs-stack,
+    table.zs-stack tbody,
+    table.zs-stack tr {
+        display: block;
+        width: 100%;
+        min-width: 0 !important; /* beats the layout's phone rule "main table { min-width: 560px }" */
+    }
+    table.zs-stack tr {
+        padding: 0.75rem 1rem;
+    }
+    /* Label in the left column; every piece of the value stacks in the right column. */
+    table.zs-stack td {
+        display: grid;
+        grid-template-columns: minmax(6.5rem, max-content) minmax(0, 1fr);
+        align-items: center;
+        justify-items: end;
+        column-gap: 1rem;
+        row-gap: 0.125rem;
+        width: 100%;
+        padding: 0.25rem 0 !important;
+        text-align: right !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        border: 0 !important;
+    }
+    table.zs-stack td::before {
+        content: attr(data-label);
+        grid-column: 1;
+        grid-row: 1 / span 6;
+        align-self: start;
+        justify-self: start;
+        text-align: left;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: rgb(100 116 139);
+    }
+    /* First cell is the card title; label-less cells (actions) sit on the right. */
+    table.zs-stack td:first-of-type {
+        display: block;
+        justify-items: normal;
+        padding-bottom: 0.375rem !important;
+        text-align: left !important;
+        font-size: 0.9375rem;
+    }
+    table.zs-stack td:first-of-type::before,
+    table.zs-stack td[data-label=""]::before,
+    table.zs-stack td[colspan]::before {
+        content: none;
+    }
+    table.zs-stack td > * {
+        grid-column: 2;
+    }
+    table.zs-stack td[data-label=""] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    table.zs-stack td[data-label=""] > * {
+        grid-column: 1;
+    }
+    table.zs-stack td[colspan] {
+        display: block;
+        justify-items: normal;
+        text-align: center !important;
+    }
+    table.zs-stack td > *:not(:is(a, button, input, select)) {
+        min-width: 0;
+    }
+}
+
+/* Dark mode (partials/display-preferences) for the dialogs and toasts, which live outside <main>. */
+html[data-zs-mode="dark"] dialog.zs-dialog,
+html[data-zs-mode="dark"] [aria-label="Notifications"] > div {
+    background-color: #111827 !important;
+    border-color: #1f2937 !important;
+    color: #f1f5f9;
+}
+html[data-zs-mode="dark"] dialog.zs-dialog :is(.text-slate-900, .text-slate-800),
+html[data-zs-mode="dark"] [aria-label="Notifications"] .text-slate-800 {
+    color: #f1f5f9 !important;
+}
+html[data-zs-mode="dark"] dialog.zs-dialog :is(.text-slate-600, .text-slate-500, .text-slate-700) {
+    color: #cbd5e1 !important;
+}
+html[data-zs-mode="dark"] dialog.zs-dialog .bg-white {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+html[data-zs-mode="dark"] dialog.zs-dialog :is(input, select, textarea) {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+    border-color: #334155 !important;
+}

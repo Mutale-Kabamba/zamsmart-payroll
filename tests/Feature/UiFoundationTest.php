@@ -106,7 +106,9 @@ class UiFoundationTest extends TestCase
             ->assertSee('aria-label="Breadcrumb"', false)
             ->assertSee("Delete the October 2026 draft and all {$count} of its payslips? This can&#039;t be undone.", false)
             ->assertSee('data-confirm-title="Send payslips"', false)
-            ->assertSee('Approve &amp; Lock Payroll', false);
+            ->assertSee('Approve &amp; Lock Payroll', false)
+            ->assertSee("{$count} payslips · net pay K", false)
+            ->assertSee('Once locked, the figures can&#039;t be edited', false);
 
         $this->actingAs($this->admin)->get(route('payroll.index'))
             ->assertOk()
@@ -133,5 +135,37 @@ class UiFoundationTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['Company', 'Payroll rules', 'Team &amp; workflow'], false)
             ->assertSee("openGroup: 'settings'", false);
+    }
+
+    public function test_tables_turn_into_cards_on_phones(): void
+    {
+        $js = File::get(resource_path('js/app.js'));
+        $css = File::get(resource_path('css/app.css'));
+
+        $this->assertStringContainsString("classList.add('zs-stack')", $js);
+        $this->assertStringContainsString('data-label', $js);
+        $this->assertStringContainsString('table.zs-stack td::before', $css);
+        // Must beat the layout's phone rule that forces tables to 560px.
+        $this->assertStringContainsString('min-width: 0 !important', $css);
+        $this->assertStringContainsString('main .grid > *', $css);
+    }
+
+    public function test_approve_and_lock_dialog_compares_with_last_month(): void
+    {
+        $this->actingAs($this->admin)->post('/payroll', ['period' => '2026-10'])->assertSessionHasNoErrors();
+        $oct = PayrollRun::where('period', '2026-10')->firstOrFail();
+        $this->actingAs($this->admin)->post(route('payroll.approve', $oct))->assertSessionHasNoErrors();
+
+        \App\Support\Tenant::set($this->admin->company);
+        \App\Models\Employee::where('status', 'active')->orderBy('id')->firstOrFail()
+            ->update(['status' => 'terminated', 'termination_date' => '2026-10-31']);
+
+        $this->actingAs($this->admin)->post('/payroll', ['period' => '2026-11'])->assertSessionHasNoErrors();
+        $nov = PayrollRun::where('period', '2026-11')->firstOrFail();
+
+        $this->actingAs($this->admin)->get(route('payroll.show', $nov))
+            ->assertOk()
+            ->assertSee('Compared with 2026-10: net pay', false)
+            ->assertSee('1 no longer paid.', false);
     }
 }
