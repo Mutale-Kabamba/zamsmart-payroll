@@ -68,7 +68,10 @@ class WaApiClient
         try {
             $res = $this->http()->get($this->endpoint('client/status'));
             if (! $res->successful()) {
-                return ['ok' => false, 'error' => 'WaAPI status check failed (HTTP '.$res->status().').', 'raw' => $res->json()];
+                $detail = data_get($res->json(), 'message') ?? data_get($res->json(), 'error') ?? data_get($res->json(), 'data.message');
+                $suffix = $detail ? ": {$detail}" : '';
+
+                return ['ok' => false, 'error' => 'WaAPI status check failed (HTTP '.$res->status().')'.$suffix, 'raw' => $res->json()];
             }
 
             $json = $res->json();
@@ -104,9 +107,11 @@ class WaApiClient
             ]);
 
             if (! $res->successful()) {
+                $detail = data_get($res->json(), 'message') ?? data_get($res->json(), 'error') ?? data_get($res->json(), 'data.message');
+                $suffix = $detail ? ": {$detail}" : '';
                 Log::warning('WaAPI sendMessage failed', ['status' => $res->status(), 'body' => $res->body()]);
 
-                return ['ok' => false, 'chat_id' => $chatId, 'error' => 'WaAPI rejected message (HTTP '.$res->status().').'];
+                return ['ok' => false, 'chat_id' => $chatId, 'error' => 'WaAPI rejected message (HTTP '.$res->status().')'.$suffix];
             }
 
             return ['ok' => true, 'chat_id' => $chatId, 'raw' => $res->json()];
@@ -138,9 +143,11 @@ class WaApiClient
             ]);
 
             if (! $res->successful()) {
+                $detail = data_get($res->json(), 'message') ?? data_get($res->json(), 'error') ?? data_get($res->json(), 'data.message');
+                $suffix = $detail ? ": {$detail}" : '';
                 Log::warning('WaAPI sendDocument failed', ['status' => $res->status(), 'body' => $res->body()]);
 
-                return ['ok' => false, 'chat_id' => $chatId, 'error' => 'WaAPI rejected media (HTTP '.$res->status().').'];
+                return ['ok' => false, 'chat_id' => $chatId, 'error' => 'WaAPI rejected media (HTTP '.$res->status().')'.$suffix];
             }
 
             return ['ok' => true, 'chat_id' => $chatId, 'raw' => $res->json()];
