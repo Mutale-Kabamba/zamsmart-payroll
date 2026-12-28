@@ -170,9 +170,18 @@
         </div>
 
         @if(!$employee->user_id)
-            <label class="mt-4 inline-flex items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" name="create_portal_account" value="1" class="rounded border-slate-300 text-teal-600">
-                <span>Create Employee Self-Service portal login — the employee is emailed a temporary password@if(config('auth.verification.required')) and a link to confirm their address@endif, and chooses their own password at first sign-in</span>
+            <label class="mt-4 flex items-start gap-2.5 text-sm text-slate-700 cursor-pointer">
+                <input type="checkbox" name="create_portal_account" value="1" class="mt-0.5 rounded border-slate-300 text-teal-600">
+                <span>
+                    <span class="font-semibold text-slate-900">Create Employee Self-Service portal login</span>
+                    <span class="block text-xs text-slate-500 mt-0.5">
+                        @if(config('auth.verification.required'))
+                            We will email the employee a temporary password and a verification link so they can set their own password on first sign-in.
+                        @else
+                            We will email the employee a temporary password so they can set their own password on first sign-in.
+                        @endif
+                    </span>
+                </span>
             </label>
         @elseif($employee->user)
             <p class="mt-4 text-sm text-slate-600">
