@@ -478,25 +478,14 @@
         {{-- Mobile Top Bar (adapts automatically to light/white vs dark sidebar mode) --}}
         @php
             $__mobileLight = $__pal['sidebar_is_light'] || in_array($__layoutBrand['portal_theme'], ['hub', 'minimal'], true);
-            $__mobileLogo = \App\Support\CompanyBrand::logoUrl($user->company, $__mobileLight ? 'light' : 'dark');
         @endphp
         <header data-zs-mobile-bar="{{ $__pal['sidebar_is_light'] ? 'light' : ($__mobileLight ? 'theme-light' : 'dark') }}" class="md:hidden sticky top-0 z-30 h-14 px-4 relative flex items-center justify-center border-b {{ $__mobileLight ? 'bg-white text-slate-900 border-slate-200' : 'bg-navy-900 text-white border-white/10' }}">
             <a href="{{ $user->isEmployerStaff() ? route('dashboard') : route('portal.index') }}" class="flex items-center gap-2 font-bold text-base tracking-tight min-w-0 {{ $__mobileLight ? 'text-slate-900' : 'text-white' }}">
-                @if($__mobileLogo)
-                    @if(! $__mobileLight)
-                        <span class="inline-flex items-center rounded-lg bg-white px-2 py-1">
-                            <img src="{{ $__mobileLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-6 max-w-[135px] object-contain">
-                        </span>
-                    @else
-                        <img src="{{ $__mobileLogo }}" alt="{{ $user->company?->name ?? 'ZamSmart' }}" class="h-7 max-w-[150px] object-contain">
-                    @endif
-                @else
-                    <span class="inline-flex h-6 w-6 rounded items-center justify-center text-[11px] font-black shrink-0"
-                          style="background: {{ $__layoutBrand['accent'] }}; color: {{ $__pal['on_accent'] }};">
-                        {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 1)) }}
-                    </span>
-                    <span class="truncate">{{ $user->company?->name ?? 'ZamSmart Payroll' }}</span>
-                @endif
+                <span class="inline-flex h-6 w-6 rounded items-center justify-center text-[11px] font-black shrink-0"
+                      style="background: {{ $__layoutBrand['accent'] }}; color: {{ $__pal['on_accent'] }};">
+                    {{ strtoupper(substr($user->company?->name ?? 'Z', 0, 1)) }}
+                </span>
+                <span class="truncate">{{ $user->company?->name ?? 'ZamSmart Payroll' }}</span>
             </a>
             <button type="button" @click="sidebarOpen = true"
                 class="absolute left-3 inline-flex items-center justify-center h-9 w-9 rounded-lg border transition {{ $__mobileLight ? 'border-slate-200 text-slate-700 hover:bg-slate-100' : 'border-white/20 text-white hover:bg-white/10' }}"
