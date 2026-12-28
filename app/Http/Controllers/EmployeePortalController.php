@@ -99,8 +99,9 @@ class EmployeePortalController extends Controller
 
         $documents = $this->employeeDocuments($employee);
         $contracts = ContractDocument::where('employee_id', $employee->id)->whereIn('status', ['sent', 'accepted'])->latest()->get();
+        $ytd = $this->buildYtd($this->employeePayslips($employee->id));
 
-        return view('portal.documents', compact('employee', 'documents', 'contracts'));
+        return view('portal.documents', compact('employee', 'documents', 'contracts', 'ytd'));
     }
 
     public function requests(): View
@@ -388,5 +389,48 @@ class EmployeePortalController extends Controller
         $pdf = Pdf::loadView('pdf.p9', compact('company', 'employee', 'items', 'year'))->setPaper('a4', 'landscape');
 
         return $pdf->download("P9-Tax-Summary-{$employee->staff_no}-{$year}.pdf");
+    }
+
+    /** Instant self-service Employment Verification & Salary Confirmation Letter PDF. */
+    public function employmentLetter(Request $request): Response
+    {
+        $employee = Auth::user()->employee()->with('activeContract')->first();
+        abort_unless($employee, 403);
+
+        $data = $request->validate([
+            'addressed_to' => ['nullable', 'string', 'max:160'],
+            'purpose' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $company = Tenant::company();
+        $brand = \App\Support\CompanyBrand::for($company);
+        $contract = $employee->activeContract;
+
+        $basicSalary = (float) ($contract?->basic_salary ?? 0);
+        $monthlyGross = $basicSalary
+            + (float) ($contract?->housing_allowance ?? 0)
+            + (float) ($contract?->transport_allowance ?? 0)
+            + (float) ($contract?->other_taxable_allowances ?? 0)
+            + (float) ($contract?->non_taxable_allowances ?? 0);
+
+        $issuedAt = now();
+        $addressedTo = trim((string) ($data['addressed_to'] ?? '')) ?: 'To Whom It May Concern';
+        $purpose = trim((string) ($data['purpose'] ?? '')) ?: null;
+        $reference = 'EVL-'.$issuedAt->format('Ymd').'-'.$employee->id.'-'.strtoupper(substr(md5($employee->id.$issuedAt->format('Ymd')), 0, 5));
+
+        $filename = 'Employment_Letter_'.preg_replace('/[^A-Za-z0-9_-]/', '_', $employee->full_name).'.pdf';
+
+        return Pdf::loadView('pdf.employment-letter', compact(
+            'company',
+            'brand',
+            'employee',
+            'contract',
+            'basicSalary',
+            'monthlyGross',
+            'issuedAt',
+            'addressedTo',
+            'purpose',
+            'reference'
+        ))->setPaper('a4')->download($filename);
     }
 }

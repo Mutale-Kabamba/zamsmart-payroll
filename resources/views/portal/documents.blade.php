@@ -21,6 +21,54 @@
     <p class="text-xs text-slate-500">Accepted: PDF, JPG, PNG, DOC/DOCX (max 5MB)</p>
 </div>
 
+{{-- Instant Official Letters & YTD Summary --}}
+<div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 mb-6 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h2 class="text-base font-semibold text-slate-900">Instant Official Letters &amp; {{ $ytd['year'] }} Earnings</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Download a branded employment verification letter for banks, landlords, or visas — no waiting on HR.</p>
+        </div>
+        <a href="{{ route('portal.p9', $ytd['year']) }}" class="inline-flex items-center px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 self-start sm:self-auto whitespace-nowrap">
+            Download {{ $ytd['year'] }} P9 Tax PDF
+        </a>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5">
+            <p class="text-xs text-slate-500">YTD Gross Pay</p>
+            <p class="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">K{{ number_format($ytd['gross_pay'], 2) }}</p>
+        </div>
+        <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5">
+            <p class="text-xs text-slate-500">YTD Net Take-Home</p>
+            <p class="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">K{{ number_format($ytd['net_pay'], 2) }}</p>
+        </div>
+        <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5">
+            <p class="text-xs text-slate-500">YTD PAYE Tax</p>
+            <p class="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">K{{ number_format($ytd['paye'], 2) }}</p>
+        </div>
+        <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5">
+            <p class="text-xs text-slate-500">YTD NAPSA (Saved)</p>
+            <p class="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">K{{ number_format($ytd['napsa_employee'], 2) }}</p>
+        </div>
+    </div>
+
+    <form action="{{ route('portal.letters.employment') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-1">
+        <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Addressed To <span class="text-slate-400">(optional)</span></label>
+            <input type="text" name="addressed_to" placeholder="e.g. Zanaco Loans Dept." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Purpose <span class="text-slate-400">(optional)</span></label>
+            <input type="text" name="purpose" placeholder="e.g. Bank loan, Visa, Tenancy" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+            <button type="submit" class="w-full px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold whitespace-nowrap">
+                Download Employment Letter PDF
+            </button>
+        </div>
+    </form>
+</div>
+
 {{-- Employment contracts: sign online --}}
 @foreach($contracts->where('status', 'sent') as $contract)
     <div id="contracts" class="bg-white rounded-xl border-2 border-accent p-5 sm:p-6 mb-6" x-data="{ mode: null }">

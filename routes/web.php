@@ -289,6 +289,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::post('/advances', [EmployeePortalController::class, 'storeAdvance'])->middleware('throttle:10,1')->name('advances.store');
         Route::post('/documents/{employeeDocument}/upload', [EmployeePortalController::class, 'uploadDocument'])->name('documents.upload');
         Route::get('/p9/{year?}', [EmployeePortalController::class, 'downloadP9'])->name('p9');
+        Route::get('/letters/employment', [EmployeePortalController::class, 'employmentLetter'])->name('letters.employment');
         Route::middleware('can:use-attendance')->group(function () {
             Route::post('/clock-in', [PortalAttendanceController::class, 'clockIn'])->middleware('throttle:10,1')->name('attendance.clock-in');
             Route::post('/clock-out', [PortalAttendanceController::class, 'clockOut'])->middleware('throttle:10,1')->name('attendance.clock-out');
