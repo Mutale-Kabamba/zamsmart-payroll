@@ -782,6 +782,7 @@
     @else
         @include('partials.portal-tabbar')
     @endif
+    @include('partials.preloader')
     @include('partials.ui-feedback')
     @include('partials.pwa')
     @include('partials._password-toggle')

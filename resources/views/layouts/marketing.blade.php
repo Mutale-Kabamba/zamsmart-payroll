@@ -150,6 +150,13 @@
     @include('partials.marketing.rich-text-styles')
 </head>
 <body class="zs-ink bg-white text-slate-800 antialiased font-sans">
+<script>
+try {
+    if ((window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) && window.location.pathname === '/') {
+        window.location.replace('/dashboard?source=pwa');
+    }
+} catch (e) {}
+</script>
     @include('partials.skip-link')
     @include('partials.marketing.announcement')
 

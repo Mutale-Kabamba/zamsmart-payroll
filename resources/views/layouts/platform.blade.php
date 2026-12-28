@@ -31,6 +31,7 @@
     @include('partials.skip-link')
     @php $user = auth()->user(); @endphp
 
+    @include('partials.preloader')
     <div class="min-h-screen flex flex-col md:flex-row">
         {{-- Mobile Top Bar --}}
         <header class="md:hidden sticky top-0 z-30 h-16 bg-navy-900 text-white border-b border-white/10 px-4 relative flex items-center justify-center">
