@@ -684,14 +684,16 @@
                 @endif
 
                 <div class="pt-4 px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">Account</div>
-                @php $profileActive = request()->routeIs('profile.*'); @endphp
-                <a href="{{ route('profile.show') }}"
-                   class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ $profileActive ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                    <svg class="w-4 h-4 shrink-0 {{ $profileActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                    <span>{{ $user->isEmployerStaff() ? 'Profile' : 'Account' }}</span>
-                </a>
+                @if($user->isEmployerStaff())
+                    @php $profileActive = request()->routeIs('profile.*'); @endphp
+                    <a href="{{ route('profile.show') }}"
+                       class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ $profileActive ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                        <svg class="w-4 h-4 shrink-0 {{ $profileActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                        <span>Profile</span>
+                    </a>
+                @endif
                 @php $displayActive = request()->routeIs('display.*'); @endphp
                 <a href="{{ route('display.show') }}"
                    class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ $displayActive ? 'bg-white/15 text-white font-semibold border-l-2 border-accent' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">

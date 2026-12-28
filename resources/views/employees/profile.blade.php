@@ -440,9 +440,14 @@
                             <h3 class="text-sm font-semibold text-slate-900">Security &amp; PDF Document Lock</h3>
                             <p class="text-xs text-slate-500 mt-0.5">Protect payslips, P9 tax certificates, and official letters with your own unlock code.</p>
                         </div>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $employee->hasDocumentLock() ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-slate-100 text-slate-600' }}">
-                            {{ $employee->hasDocumentLock() ? 'PDFs Locked' : 'Unlocked' }}
-                        </span>
+                        <div class="flex items-center gap-2">
+                            @if (! $isAdmin)
+                                <a href="{{ route('profile.show') }}" class="text-xs font-semibold text-teal-700 hover:text-teal-900 whitespace-nowrap">Password &amp; 2FA →</a>
+                            @endif
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $employee->hasDocumentLock() ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-slate-100 text-slate-600' }}">
+                                {{ $employee->hasDocumentLock() ? 'PDFs Locked' : 'Unlocked' }}
+                            </span>
+                        </div>
                     </div>
 
                     @if (! $isAdmin)
