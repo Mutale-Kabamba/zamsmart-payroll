@@ -116,11 +116,54 @@
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
                     <input name="email" type="email" value="{{ old('email', $company->email) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </div>
+                @php
+                    $coBozBanks = \App\Models\Bank::query()
+                        ->where('is_active', true)
+                        ->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")
+                        ->orderBy('short_name')
+                        ->get(['short_name', 'category']);
+                    $coCommBanks = $coBozBanks->where('category', 'commercial_bank')->pluck('short_name')->values();
+                    $coOtherBanks = $coBozBanks->where('category', '!=', 'commercial_bank')->pluck('short_name')->values();
+                    if ($coCommBanks->isEmpty()) {
+                        $coCommBanks = collect(['AB Bank', 'ABSA', 'Access', 'BOC', 'Citibank', 'Ecobank', 'FAB', 'FCB', 'FNB', 'Indo-Zambia', 'Stanbic', 'Stanchart', 'UBA', 'Zanaco', 'ZICB']);
+                    }
+                    if ($coOtherBanks->isEmpty()) {
+                        $coOtherBanks = collect(['Natsave', 'ZNBS']);
+                    }
+                @endphp
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Name</label>
-                    <input name="bank_name" value="{{ old('bank_name', $company->bank_name) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank</label>
+                    <select name="bank_name" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="">Select bank…</option>
+                        <optgroup label="Commercial Banks">
+                            @foreach($coCommBanks as $b)
+                                <option value="{{ $b }}" @selected(old('bank_name', $company->bank_name) === $b)>{{ $b }}</option>
+                            @endforeach
+                        </optgroup>
+                        <optgroup label="Building Society &amp; Savings Bank">
+                            @foreach($coOtherBanks as $b)
+                                <option value="{{ $b }}" @selected(old('bank_name', $company->bank_name) === $b)>{{ $b }}</option>
+                            @endforeach
+                        </optgroup>
+                    </select>
                 </div>
-                <div class="sm:col-span-2">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Branch <span class="font-normal text-slate-400">(searchable)</span></label>
+                    <input name="bank_branch" value="{{ old('bank_branch', $company->bank_branch) }}" placeholder="Search branch or type custom…" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                    <input name="bank_code" value="{{ old('bank_code', $company->bank_code) }}" placeholder="e.g. 01" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">SWIFT / BIC Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                    <input name="bank_swift_code" value="{{ old('bank_swift_code', $company->bank_swift_code) }}" placeholder="e.g. ZNCOZMLU" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono uppercase">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Branch Sort Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                    <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code', $company->bank_sort_code) }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
+                </div>
+                <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Account No</label>
                     <input name="bank_account_no" value="{{ old('bank_account_no', $company->bank_account_no) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </div>

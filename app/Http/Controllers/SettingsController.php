@@ -76,6 +76,10 @@ class SettingsController extends Controller
             'email' => ['nullable', 'email', 'max:150'],
             'phone' => ['nullable', 'string', 'max:40'],
             'bank_name' => ['nullable', 'string', 'max:100'],
+            'bank_branch' => ['nullable', 'string', 'max:120'],
+            'bank_code' => ['nullable', 'string', 'max:20'],
+            'bank_swift_code' => ['nullable', 'string', 'max:20'],
+            'bank_sort_code' => ['nullable', 'string', 'max:20'],
             'bank_account_no' => ['nullable', 'string', 'max:60'],
         ]);
 
