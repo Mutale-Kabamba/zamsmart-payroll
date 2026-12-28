@@ -8,6 +8,50 @@
     <p class="text-sm text-slate-500">Defaults follow the Employment Code Act No. 3 of 2019. Check them against your contracts and adjust if you give more.</p>
 </div>
 
+{{-- Organisation Default Leave Rates --}}
+<div class="bg-white rounded-xl border border-slate-200 p-5 mb-6"
+     x-data="{
+         rate: @js($company?->leave_accrual_rate ?? 2.0),
+         divisor: @js($company?->leave_daily_divisor ?? 22),
+         sampleBasic: 11000,
+         dailySample() {
+             const d = Math.max(1, Number(this.divisor || 22));
+             return 'K' + (this.sampleBasic / d).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+         }
+     }">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+            <h2 class="text-base font-semibold text-slate-900">Organisation Leave Rates</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Default monthly accrual and daily payout divisor. Individual employees can still override these on their contract.</p>
+        </div>
+        <span class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 whitespace-nowrap self-start sm:self-auto">
+            On K11,000 basic → 1 day = <strong class="text-slate-900 tabular-nums" x-text="dailySample()"></strong>
+        </span>
+    </div>
+    <form method="POST" action="{{ route('settings.leave-types.rates') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        @csrf @method('PUT')
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Accrual Rate (days / month)</label>
+            <input type="number" step="0.25" min="2" max="10" name="leave_accrual_rate" x-model="rate" placeholder="2.0"
+                   class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            @error('leave_accrual_rate')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Daily Rate Divisor (days / month)</label>
+            <select name="leave_daily_divisor" x-model="divisor" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="22">22 working days (standard)</option>
+                <option value="24">24 days</option>
+                <option value="26">26 days (6-day week)</option>
+                <option value="30">30 calendar days</option>
+            </select>
+            @error('leave_daily_divisor')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold">
+            Save Leave Rates
+        </button>
+    </form>
+</div>
+
 <div class="grid gap-6 lg:grid-cols-3">
     <div class="lg:col-span-2 space-y-3">
         @foreach($types as $type)

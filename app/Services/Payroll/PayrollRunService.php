@@ -707,14 +707,16 @@ class PayrollRunService
             $run->load(['items.employee.activeContract', 'items.lines', 'statutoryRuleVersion']);
             $company = $run->company;
             // Statutory annual leave (min 2 days/month under the Employment Code Act) accrues once a month,
-            // on the regular run only. Stored so a reopen can reverse exactly what was added.
-            $leaveAccrual = $run->isOffCycle() ? 0.0 : (float) $run->statutoryRuleVersion->annual_leave_days_per_month;
+            // on the regular run only: contract override -> org setting -> statutory minimum.
+            $minAccrual = (float) $run->statutoryRuleVersion->annual_leave_days_per_month;
+            $orgAccrual = $run->isOffCycle() ? 0.0 : max($minAccrual, (float) ($company->leave_accrual_rate ?? $minAccrual));
 
             foreach ($run->items as $item) {
                 $employee = $item->employee;
+                $itemAccrual = $run->isOffCycle() ? 0.0 : max($minAccrual, $employee->effectiveLeaveAccrualRate($company, $minAccrual));
 
-                if ($leaveAccrual > 0) {
-                    app(\App\Services\LeaveService::class)->accrue($employee, $leaveAccrual, $run, $approver);
+                if ($itemAccrual > 0) {
+                    app(\App\Services\LeaveService::class)->accrue($employee, $itemAccrual, $run, $approver);
                 }
 
                 // Freeze immutable payslip snapshot
@@ -739,7 +741,7 @@ class PayrollRunService
                 'status' => 'approved',
                 'approved_by' => $approver->id,
                 'approved_at' => now(),
-                'leave_accrued_days' => $leaveAccrual,
+                'leave_accrued_days' => $orgAccrual,
             ]);
 
             return $run->fresh();
@@ -855,10 +857,14 @@ class PayrollRunService
                 'reopened_by' => $by->id,
             ]);
 
-            $accrued = (float) ($run->leave_accrued_days ?? ($run->isOffCycle() ? 0 : $run->statutoryRuleVersion->annual_leave_days_per_month));
+            $minAccrual = (float) $run->statutoryRuleVersion->annual_leave_days_per_month;
+            $fallbackAccrued = (float) ($run->leave_accrued_days ?? ($run->isOffCycle() ? 0 : $minAccrual));
             foreach ($run->items as $item) {
-                if ($accrued > 0 && $item->employee) {
-                    app(\App\Services\LeaveService::class)->accrue($item->employee, $accrued, $run, $by, reverse: true);
+                $itemAccrued = $run->isOffCycle()
+                    ? 0.0
+                    : ($item->employee?->effectiveLeaveAccrualRate($run->company, $minAccrual) ?? $fallbackAccrued);
+                if ($itemAccrued > 0 && $item->employee) {
+                    app(\App\Services\LeaveService::class)->accrue($item->employee, $itemAccrued, $run, $by, reverse: true);
                 }
                 $item->update(['verification_code' => null, 'snapshot' => null, 'pdf_path' => null]);
             }

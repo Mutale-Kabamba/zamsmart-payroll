@@ -82,9 +82,11 @@ class ExitSettlementController extends Controller
             ->with('activeContract')
             ->findOrFail($data['employee_id']);
 
+        $company = Tenant::company();
         $contract = $employee->activeContract;
         $basic = (float) ($contract?->basic_salary ?? 0);
-        $dailyRate = round($basic / 22.0, 2);
+        $dailyDivisor = $employee->effectiveLeaveDailyDivisor($company);
+        $dailyRate = round($basic / $dailyDivisor, 2);
 
         $hireDate = $employee->hire_date ? Carbon::parse($employee->hire_date) : Carbon::parse($data['exit_date']);
         $exitDate = Carbon::parse($data['exit_date']);
@@ -147,6 +149,7 @@ class ExitSettlementController extends Controller
             'reason' => $data['reason'],
             'reason_label' => self::REASONS[$data['reason']],
             'basic_salary' => $basic,
+            'daily_divisor' => $dailyDivisor,
             'daily_rate' => $dailyRate,
             'months_served' => $monthsServed,
             'years_served' => $yearsServed,

@@ -22,7 +22,25 @@ class LeaveTypeController extends Controller
             'types' => LeaveType::orderBy('sort')->orderBy('name')->get(),
             'holidays' => LeaveCalendar::holidays($year),
             'year' => $year,
+            'company' => Tenant::company(),
         ]);
+    }
+
+    public function updateRates(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'leave_accrual_rate' => ['nullable', 'numeric', 'min:2', 'max:10'],
+            'leave_daily_divisor' => ['nullable', 'integer', 'min:1', 'max:31'],
+        ], [
+            'leave_accrual_rate.min' => 'Annual leave accrual cannot be below the statutory minimum of 2.0 days/month (Employment Code Act No. 3 of 2019).',
+        ]);
+
+        Tenant::company()?->update([
+            'leave_accrual_rate' => $data['leave_accrual_rate'] ?? null,
+            'leave_daily_divisor' => $data['leave_daily_divisor'] ?? null,
+        ]);
+
+        return back()->with('success', 'Organisation leave rates saved.');
     }
 
     public function update(Request $request, LeaveType $leaveType): RedirectResponse

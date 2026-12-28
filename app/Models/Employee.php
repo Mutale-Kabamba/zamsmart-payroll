@@ -141,6 +141,44 @@ class Employee extends Model
         return $this->hasMany(EmployeeLoan::class)->latest('id');
     }
 
+    /**
+     * Effective monthly annual-leave accrual rate:
+     * contract override -> org setting -> statutory minimum.
+     */
+    public function effectiveLeaveAccrualRate(?CompanyProfile $company = null, float $statutoryMin = 2.0): float
+    {
+        $company ??= \App\Support\Tenant::company();
+        $contractRate = $this->activeContract?->leave_accrual_rate;
+        if ($contractRate !== null && (float) $contractRate > 0) {
+            return (float) $contractRate;
+        }
+        $orgRate = $company?->leave_accrual_rate;
+        if ($orgRate !== null && (float) $orgRate > 0) {
+            return (float) $orgRate;
+        }
+
+        return $statutoryMin;
+    }
+
+    /**
+     * Effective leave daily-rate divisor (monthly basic / divisor):
+     * contract override -> org setting -> 22 working days default.
+     */
+    public function effectiveLeaveDailyDivisor(?CompanyProfile $company = null): int
+    {
+        $company ??= \App\Support\Tenant::company();
+        $contractDiv = $this->activeContract?->leave_daily_divisor;
+        if ($contractDiv !== null && (int) $contractDiv > 0) {
+            return (int) $contractDiv;
+        }
+        $orgDiv = $company?->leave_daily_divisor;
+        if ($orgDiv !== null && (int) $orgDiv > 0) {
+            return (int) $orgDiv;
+        }
+
+        return 22;
+    }
+
     public function initials(): string
     {
         $first = mb_substr(trim((string) $this->first_name), 0, 1);

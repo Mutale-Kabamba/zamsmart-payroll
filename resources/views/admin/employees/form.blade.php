@@ -474,6 +474,19 @@
                 <input name="gratuity_percent" type="number" step="1" value="{{ old('gratuity_percent', ($contract->gratuity_rate ?? 0) * 100) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Leave Accrual Override <span class="font-normal text-slate-400">(days/mo)</span></label>
+                <input name="leave_accrual_rate" type="number" step="0.25" min="2" max="10" value="{{ old('leave_accrual_rate', $contract->leave_accrual_rate) }}" placeholder="Org default" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Leave Daily Divisor <span class="font-normal text-slate-400">(optional)</span></label>
+                <select name="leave_daily_divisor" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <option value="">Use org default</option>
+                    @foreach([22 => '22 working days', 24 => '24 days', 26 => '26 days', 30 => '30 calendar days'] as $div => $label)
+                        <option value="{{ $div }}" @selected((string) old('leave_daily_divisor', $contract->leave_daily_divisor) === (string) $div)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Housing Allowance (ZMW)</label>
                 <input name="housing_allowance" type="number" step="0.01" value="{{ old('housing_allowance', $contract->housing_allowance ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>

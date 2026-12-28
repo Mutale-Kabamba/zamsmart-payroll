@@ -423,6 +423,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         });
         Route::middleware('can:manage-settings')->prefix('settings/leave-types')->name('settings.leave-types.')->group(function () {
             Route::get('/', [LeaveTypeController::class, 'index'])->name('index');
+            Route::put('/rates', [LeaveTypeController::class, 'updateRates'])->name('rates');
             Route::post('/', [LeaveTypeController::class, 'store'])->name('store');
             Route::put('/{leaveType}', [LeaveTypeController::class, 'update'])->name('update');
         });

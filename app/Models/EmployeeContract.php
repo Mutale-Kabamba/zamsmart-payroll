@@ -19,6 +19,8 @@ class EmployeeContract extends Model
             'non_taxable_allowances' => 'float',
             'recurring_earnings' => 'array',
             'gratuity_rate' => 'float',
+            'leave_accrual_rate' => 'float',
+            'leave_daily_divisor' => 'integer',
             'recurring_deductions' => 'array',
             'start_date' => 'date',
             'end_date' => 'date',
