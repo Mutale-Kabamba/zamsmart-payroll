@@ -158,23 +158,61 @@
                             @endif
                         @endif
                     </td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-2.5 text-xs">
-                        <a href="{{ route('employees.show', $emp) }}" class="text-navy-900 font-semibold hover:text-teal-700 hover:underline">Profile</a>
-                        <a href="{{ route('employees.documents.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Documents</a>
-                        <a href="{{ route('employees.contracts.index', $emp) }}" class="text-slate-700 font-medium hover:text-teal-700 hover:underline">Contracts</a>
-                        <a href="{{ route('employees.edit', $emp) }}" class="text-teal-700 font-semibold hover:underline">Edit</a>
-                        @can('manage-settings')
-                            <form method="POST" action="{{ route('employees.archive', $emp) }}" class="inline">
-                                @csrf @method('PATCH')
-                                <button type="submit" class="font-medium {{ $emp->status === 'active' ? 'text-amber-700 hover:underline' : 'text-emerald-700 hover:underline' }}">
-                                    {{ $emp->status === 'active' ? 'Archive' : 'Restore' }}
-                                </button>
-                            </form>
-                            <form method="POST" action="{{ route('employees.destroy', $emp) }}" class="inline" onsubmit="return confirm('Permanently delete {{ e($emp->full_name) }}? This cannot be undone.')">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="font-medium text-rose-600 hover:underline">Delete</button>
-                            </form>
-                        @endcan
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5" x-data="{
+                            open: false,
+                            top: 0,
+                            left: 0,
+                            toggle(btn) {
+                                if (this.open) { this.open = false; return; }
+                                const r = btn.getBoundingClientRect();
+                                const menuW = 192;
+                                const estH = 260;
+                                this.left = Math.max(8, Math.min(window.innerWidth - menuW - 8, r.right - menuW));
+                                this.top = (r.bottom + estH > window.innerHeight) ? Math.max(8, r.top - estH) : r.bottom + 6;
+                                this.open = true;
+                            }
+                        }" @keydown.escape.window="open = false" @scroll.window="open = false">
+                            <a href="{{ route('employees.show', $emp) }}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-navy-900">
+                                View
+                            </a>
+                            <button type="button" @click="toggle($el)" aria-label="More actions"
+                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M10 6a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4z"/>
+                                </svg>
+                            </button>
+
+                            <template x-teleport="body">
+                                <div x-show="open" x-cloak @click.outside="open = false"
+                                     :style="'top:' + top + 'px; left:' + left + 'px;'"
+                                     class="fixed z-50 w-48 rounded-xl border border-slate-200 bg-white py-1.5 text-left text-xs">
+                                    <a href="{{ route('employees.show', $emp) }}" class="block px-3.5 py-2 text-slate-700 hover:bg-slate-50 font-medium">View Profile</a>
+                                    <a href="{{ route('employees.edit', $emp) }}" class="block px-3.5 py-2 text-slate-700 hover:bg-slate-50 font-medium">Edit Details</a>
+                                    <a href="{{ route('employees.documents.index', $emp) }}" class="flex items-center justify-between px-3.5 py-2 text-slate-700 hover:bg-slate-50 font-medium">
+                                        <span>Documents</span>
+                                        @if($toReviewDocs > 0)
+                                            <span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px] font-bold">{{ $toReviewDocs }}</span>
+                                        @endif
+                                    </a>
+                                    <a href="{{ route('employees.contracts.index', $emp) }}" class="block px-3.5 py-2 text-slate-700 hover:bg-slate-50 font-medium">Contracts</a>
+                                    <a href="{{ route('employees.exit-settlement.index', ['employee_id' => $emp->id]) }}" class="block px-3.5 py-2 text-slate-700 hover:bg-slate-50 font-medium">Exit &amp; Gratuity</a>
+                                    @can('manage-settings')
+                                        <div class="my-1 border-t border-slate-100"></div>
+                                        <form method="POST" action="{{ route('employees.archive', $emp) }}">
+                                            @csrf @method('PATCH')
+                                            <button type="submit" class="w-full text-left px-3.5 py-2 font-medium hover:bg-slate-50 {{ $emp->status === 'active' ? 'text-amber-700' : 'text-emerald-700' }}">
+                                                {{ $emp->status === 'active' ? 'Archive Employee' : 'Restore Employee' }}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('employees.destroy', $emp) }}" onsubmit="return confirm('Permanently delete {{ e($emp->full_name) }}? This cannot be undone.')">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="w-full text-left px-3.5 py-2 font-medium text-rose-600 hover:bg-rose-50">Delete</button>
+                                        </form>
+                                    @endcan
+                                </div>
+                            </template>
+                        </div>
                     </td>
                 </tr>
             @endforeach
