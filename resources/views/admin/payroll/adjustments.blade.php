@@ -5,8 +5,7 @@
 @section('content')
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
-        <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Payroll &amp; Time</p>
-        <h1 class="text-2xl font-bold text-slate-900">Global Pay Adjustments Wizard</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Global Pay Adjustments Wizard</h1>
         <p class="text-sm text-slate-500">Adjust basic salaries (permanent contract only), allowances, and deductions for one, selected, or all employees. HR initiates; Admin approves.</p>
     </div>
     <a href="{{ route('payroll.index') }}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">← Payroll Runs</a>

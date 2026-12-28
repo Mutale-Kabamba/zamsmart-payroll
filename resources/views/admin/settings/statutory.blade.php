@@ -4,8 +4,7 @@
 
 @section('content')
 <div class="mb-6">
-    <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Settings</p>
-    <h1 class="text-2xl font-bold text-slate-900">Statutory Rules &amp; Minimum Wages</h1>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Statutory Rules &amp; Minimum Wages</h1>
     <p class="text-sm text-slate-500">Active Zambia PAYE, NAPSA, NHIMA, SDL rates, statutory wage floors (ECA No. 3 of 2019), and your JIC / CBA overrides.</p>
 </div>
 

@@ -4,7 +4,7 @@
 @section('content')
 <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Extra Health Insurance &amp; Pension Schemes</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Extra Health Insurance &amp; Pension Schemes</h1>
         <p class="text-sm text-slate-500">Mandatory <strong>NAPSA</strong> and <strong>NHIMA</strong> run automatically for every employer. Add optional private health or pension schemes here (available on all plans).</p>
     </div>
     <a href="{{ route('settings.index') }}" class="text-sm font-semibold text-slate-600 hover:text-navy-900">← Back to Settings</a>

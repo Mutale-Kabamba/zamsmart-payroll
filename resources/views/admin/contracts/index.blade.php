@@ -2,10 +2,10 @@
 @section('title', 'Contracts — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div>
         <a href="{{ route('employees.edit', $employee) }}" class="text-xs font-semibold text-teal-700 hover:underline">← {{ $employee->full_name }}</a>
-        <h1 class="text-2xl font-bold text-slate-900 mt-1">Written contracts</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 mt-1">Written contracts</h1>
         <p class="text-sm text-slate-500">Build the contract from the employee's record, send it to their portal and they sign it online.</p>
     </div>
     <form method="POST" action="{{ route('employees.contracts.store', $employee) }}">@csrf

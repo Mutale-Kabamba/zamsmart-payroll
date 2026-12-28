@@ -386,21 +386,20 @@
             ['route' => 'assistant.index', 'pattern' => 'assistant.*', 'label' => 'Ask ZamSmart', 'icon' => 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z'],
         ] : [];
 
+        // Sidebar grouped by task: pay people, manage people, time & leave, then settings (in three sections).
         $staffGroups = $user->isEmployerStaff() ? [
             [
                 'key' => 'payroll',
-                'label' => 'Payroll & Operations',
+                'label' => 'Pay & Compliance',
                 'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
-                'patterns' => ['payroll.*', 'leave.*', 'attendance.*', 'loans.*', 'contractors.*', 'compliance.*'],
+                'patterns' => ['payroll.*', 'loans.*', 'contractors.*', 'compliance.*'],
                 'items' => [
                     ['route' => 'payroll.index', 'pattern' => ['payroll.index', 'payroll.show', 'payroll.wage-bill*'], 'label' => 'Payroll Runs'],
-                    ['route' => 'leave.index', 'pattern' => 'leave.*', 'label' => 'Leave'],
-                    ...($user->can('use-attendance') ? [['route' => 'attendance.index', 'pattern' => 'attendance.*', 'label' => 'Attendance']] : []),
-                    ['route' => 'loans.index', 'pattern' => 'loans.*', 'label' => 'Loans & Advances', 'badge' => $loanPendingCount],
-                    ['route' => 'payroll.adjustments.index', 'pattern' => 'payroll.adjustments.*', 'label' => 'Pay Adjustments'],
-                    ['route' => 'payroll.gross-up.index', 'pattern' => 'payroll.gross-up.*', 'label' => 'Gross-Up Calculator'],
-                    ['route' => 'contractors.index', 'pattern' => 'contractors.*', 'label' => 'Contractors'],
                     ['route' => 'compliance.index', 'pattern' => 'compliance.*', 'label' => 'Statutory Returns'],
+                    ['route' => 'payroll.adjustments.index', 'pattern' => 'payroll.adjustments.*', 'label' => 'Pay Adjustments'],
+                    ['route' => 'loans.index', 'pattern' => 'loans.*', 'label' => 'Loans & Advances', 'badge' => $loanPendingCount],
+                    ['route' => 'contractors.index', 'pattern' => 'contractors.*', 'label' => 'Contractors'],
+                    ['route' => 'payroll.gross-up.index', 'pattern' => 'payroll.gross-up.*', 'label' => 'Gross-Up Calculator'],
                 ],
             ],
             [
@@ -410,37 +409,58 @@
                 'patterns' => ['employees.*', 'documents.*', 'bank-changes.*', 'settings.onboarding.*'],
                 'items' => [
                     ['route' => 'employees.index', 'pattern' => ['employees.index', 'employees.create', 'employees.edit', 'employees.documents*'], 'label' => 'Employees'],
-                    ['route' => 'employees.self-onboarding.index', 'pattern' => 'employees.self-onboarding.*', 'label' => 'Self-Onboarding Links'],
-                    ['route' => 'employees.exit-settlement.index', 'pattern' => 'employees.exit-settlement.*', 'label' => 'Exit & Gratuity'],
                     ['route' => 'employees.import.create', 'pattern' => 'employees.import.*', 'label' => 'Bulk Import'],
+                    ['route' => 'employees.self-onboarding.index', 'pattern' => 'employees.self-onboarding.*', 'label' => 'Self-Onboarding Links'],
                     ['route' => 'documents.index', 'pattern' => 'documents.*', 'label' => 'Documents'],
                     ['route' => 'bank-changes.index', 'pattern' => 'bank-changes.*', 'label' => 'Bank Changes', 'badge' => $bankPendingCount],
+                    ['route' => 'employees.exit-settlement.index', 'pattern' => 'employees.exit-settlement.*', 'label' => 'Exit & Gratuity'],
                     ['route' => 'settings.onboarding.index', 'pattern' => 'settings.onboarding.*', 'label' => 'Data & Templates'],
+                ],
+            ],
+            [
+                'key' => 'time',
+                'label' => 'Time & Leave',
+                'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
+                'patterns' => ['leave.*', 'attendance.*'],
+                'items' => [
+                    ['route' => 'leave.index', 'pattern' => 'leave.*', 'label' => 'Leave'],
+                    ...($user->can('use-attendance') ? [['route' => 'attendance.index', 'pattern' => 'attendance.*', 'label' => 'Attendance']] : []),
                 ],
             ],
             [
                 'key' => 'settings',
                 'label' => 'Settings',
                 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z',
-                'patterns' => ['settings.index', 'settings.company', 'settings.departments.*', 'settings.whatsapp.*', 'settings.statutory', 'settings.components.*', 'settings.benefits.*', 'settings.document-requirements.*', 'settings.leave-types.*', 'settings.working-hours.*', 'settings.approvals.*', 'settings.team.*', 'settings.branding.*', 'settings.billing.*'],
+                'patterns' => ['settings.index', 'settings.company', 'settings.departments.*', 'settings.whatsapp.*', 'settings.statutory', 'settings.components.*', 'settings.benefits.*', 'settings.document-requirements.*', 'settings.leave-types.*', 'settings.working-hours.*', 'settings.approvals.*', 'settings.team.*', 'settings.roles.*', 'settings.branding.*', 'settings.billing.*'],
                 'items' => [
-                    ['route' => 'settings.company', 'pattern' => ['settings.index', 'settings.company'], 'label' => 'Company Profile'],
+                    ['section' => 'Company', 'route' => 'settings.company', 'pattern' => ['settings.index', 'settings.company'], 'label' => 'Company Profile'],
                     ...($user->can('manage-settings') ? [['route' => 'settings.departments.index', 'pattern' => 'settings.departments.*', 'label' => 'Departments']] : []),
-                    ...($user->can('manage-settings') ? [['route' => 'settings.whatsapp.index', 'pattern' => 'settings.whatsapp.*', 'label' => 'WhatsApp Alerts']] : []),
-                    ...($user->can('manage-team') ? [['route' => 'settings.team.index', 'pattern' => 'settings.team.*', 'label' => 'Team & Access']] : []),
-                    ['route' => 'settings.statutory', 'pattern' => 'settings.statutory', 'label' => 'Statutory & Wages'],
+                    ...($user->can('manage-settings') ? [['route' => 'settings.branding.index', 'pattern' => 'settings.branding.*', 'label' => 'Branding']] : []),
+                    ...($user->can('manage-settings') ? [['route' => 'settings.billing.index', 'pattern' => 'settings.billing.*', 'label' => 'Plan & Billing']] : []),
+                    ['section' => 'Payroll rules', 'route' => 'settings.statutory', 'pattern' => 'settings.statutory', 'label' => 'Statutory & Wages'],
                     ['route' => 'settings.components.index', 'pattern' => 'settings.components.*', 'label' => 'Pay Components'],
                     ...($user->can('manage-settings') ? [['route' => 'settings.benefits.index', 'pattern' => 'settings.benefits.*', 'label' => 'Health & Pension']] : []),
                     ['route' => 'settings.working-hours.index', 'pattern' => 'settings.working-hours.*', 'label' => 'Working Hours'],
                     ['route' => 'settings.leave-types.index', 'pattern' => 'settings.leave-types.*', 'label' => 'Leave Types'],
-                    ['route' => 'settings.document-requirements.index', 'pattern' => 'settings.document-requirements.*', 'label' => 'Document Setup'],
-                    ['route' => 'settings.approvals.index', 'pattern' => 'settings.approvals.*', 'label' => 'Approval Chains'],
+                    ['section' => 'Team & workflow', 'route' => 'settings.approvals.index', 'pattern' => 'settings.approvals.*', 'label' => 'Approval Chains'],
+                    ...($user->can('manage-team') ? [['route' => 'settings.team.index', 'pattern' => 'settings.team.*', 'label' => 'Team & Access']] : []),
                     ...($user->can('manage-team') ? [['route' => 'settings.roles.index', 'pattern' => 'settings.roles.*', 'label' => 'Roles & Permissions']] : []),
-                    ...($user->can('manage-settings') ? [['route' => 'settings.branding.index', 'pattern' => 'settings.branding.*', 'label' => 'Branding']] : []),
-                    ...($user->can('manage-settings') ? [['route' => 'settings.billing.index', 'pattern' => 'settings.billing.*', 'label' => 'Plan & Billing']] : []),
+                    ['route' => 'settings.document-requirements.index', 'pattern' => 'settings.document-requirements.*', 'label' => 'Document Setup'],
+                    ...($user->can('manage-settings') ? [['route' => 'settings.whatsapp.index', 'pattern' => 'settings.whatsapp.*', 'label' => 'WhatsApp Alerts']] : []),
                 ],
             ],
         ] : [];
+
+        // Breadcrumb for the current page, worked out from the sidebar (e.g. "People › Employees").
+        $__navCrumb = null;
+        foreach ($staffGroups as $__g) {
+            foreach ($__g['items'] as $__i) {
+                if (request()->routeIs(...(array) $__i['pattern'])) {
+                    $__navCrumb = [$__g['label'], $__i['label'], route($__i['route']), request()->routeIs($__i['route'])];
+                    break 2;
+                }
+            }
+        }
 
         $portalNavItems = ! $user->isEmployerStaff() ? [
             ['route' => 'portal.index', 'pattern' => 'portal.index', 'label' => 'Home', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
@@ -616,6 +636,9 @@
                                 </button>
                                 <div x-show="openGroup === '{{ $group['key'] }}'" x-cloak x-transition.opacity.duration.150ms class="ml-5 pl-3 border-l border-white/15 space-y-0.5 py-0.5">
                                     @foreach($group['items'] as $sub)
+                                        @if(! empty($sub['section']))
+                                            <div class="px-2.5 pb-0.5 {{ $loop->first ? 'pt-1' : 'pt-2.5' }} text-[10px] font-bold uppercase tracking-wider text-white/35">{{ $sub['section'] }}</div>
+                                        @endif
                                         @php
                                             $subPattern = is_array($sub['pattern']) ? $sub['pattern'] : [$sub['pattern']];
                                             $subActive = request()->routeIs(...$subPattern);
@@ -683,6 +706,21 @@
         {{-- Right Main Workspace Column --}}
         <div class="flex-1 flex flex-col min-w-0">
             <main id="content" tabindex="-1" class="focus:outline-none max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
+                @if(($__navCrumb ?? null) && ! $__env->hasSection('hide-crumbs'))
+                    <nav aria-label="Breadcrumb" class="mb-2 -mt-1">
+                        <ol class="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+                            <li class="font-medium">{{ $__navCrumb[0] }}</li>
+                            <li aria-hidden="true"><svg class="h-3 w-3 text-slate-300" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.2 14.8a.75.75 0 0 1 0-1.06L10.94 10 7.2 6.26a.75.75 0 1 1 1.06-1.06l4.27 4.27a.75.75 0 0 1 0 1.06L8.26 14.8a.75.75 0 0 1-1.06 0Z" clip-rule="evenodd"/></svg></li>
+                            <li>
+                                @if($__navCrumb[3])
+                                    <span aria-current="page" class="font-medium text-slate-600">{{ $__navCrumb[1] }}</span>
+                                @else
+                                    <a href="{{ $__navCrumb[2] }}" class="font-medium hover:text-navy-900 hover:underline">{{ $__navCrumb[1] }}</a>
+                                @endif
+                            </li>
+                        </ol>
+                    </nav>
+                @endif
                 @if($errors->any())
                     <div data-error-summary role="alert" class="mb-6 flex gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
                         <svg class="mt-0.5 h-5 w-5 shrink-0 text-rose-600" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>

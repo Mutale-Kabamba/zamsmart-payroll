@@ -2,8 +2,8 @@
 @section('title', 'Team approvals — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 text-center sm:text-left">
-    <h1 class="text-2xl font-bold text-slate-900">Team approvals</h1>
+<div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Team approvals</h1>
     <p class="text-sm text-slate-500">Requests from the people who report to you. Once you approve, they go on to the next approver (if any).</p>
 </div>
 

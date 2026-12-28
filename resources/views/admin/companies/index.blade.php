@@ -2,8 +2,8 @@
 @section('title', 'My companies — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 text-center sm:text-left">
-    <h1 class="text-2xl font-bold text-slate-900">My companies</h1>
+<div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">My companies</h1>
     <p class="text-sm text-slate-500">Every employer you work for on ZamSmart. Each one's data stays separate; switch to work in it.</p>
 </div>
 

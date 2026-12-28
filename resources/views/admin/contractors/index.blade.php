@@ -2,9 +2,9 @@
 @section('title', 'Contractors — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Contractors &amp; withholding tax</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Contractors &amp; withholding tax</h1>
         <p class="text-sm text-slate-500">For consultants and suppliers of services who are not employees: withholding tax (WHT) is taken off the invoice and paid to ZRA. No PAYE, NAPSA or NHIMA.</p>
     </div>
     <form method="GET" class="flex items-center gap-2 justify-center">

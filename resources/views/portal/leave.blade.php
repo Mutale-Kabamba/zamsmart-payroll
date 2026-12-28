@@ -2,8 +2,8 @@
 @section('title', 'My Leave — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 text-center sm:text-left">
-    <h1 class="text-2xl font-bold text-slate-900">Leave &amp; Time Off</h1>
+<div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Leave &amp; Time Off</h1>
     <p class="text-sm text-slate-500">Check your balances, submit new leave requests, or withdraw upcoming requests.</p>
 </div>
 

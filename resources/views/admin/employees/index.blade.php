@@ -2,12 +2,12 @@
 @section('title', 'Employees — ZamSmart Payroll')
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 text-center sm:text-left">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Employees & Contracts</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Employees & Contracts</h1>
         <p class="text-sm text-slate-500">Manage staff profiles, statutory IDs (TPIN, NAPSA, NHIMA), and active salary contracts.</p>
     </div>
-    <div class="flex flex-wrap justify-center sm:justify-end gap-2" x-data="{ clearOpen: false }">
+    <div class="flex flex-wrap sm:justify-end gap-2" x-data="{ clearOpen: false }">
         <a href="{{ route('settings.onboarding.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">Data &amp; Templates</a>
         <a href="{{ route('employees.import.create') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">↑ Import from Excel</a>
         <a href="{{ route('employees.create') }}" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">+ Add Employee</a>

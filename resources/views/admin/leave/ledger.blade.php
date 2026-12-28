@@ -2,9 +2,9 @@
 @section('title', 'Leave history — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 text-center sm:text-left">
+<div class="mb-6">
     <a href="{{ route('leave.index', ['tab' => 'balances']) }}" class="text-xs font-semibold text-teal-700 hover:underline">← Leave</a>
-    <h1 class="text-2xl font-bold text-slate-900 mt-1">{{ $employee->full_name }}</h1>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 mt-1">{{ $employee->full_name }}</h1>
     <p class="text-sm text-slate-500">{{ $employee->job_title }} • {{ $employee->staff_no }}</p>
 </div>
 

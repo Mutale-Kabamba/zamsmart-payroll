@@ -2,12 +2,12 @@
 @section('title', 'Statutory & Company Settings — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Company & Zambia Statutory Rules</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Company & Zambia Statutory Rules</h1>
         <p class="text-sm text-slate-500">All tax bands, NAPSA ceilings, NHIMA rates, and minimum wages are data-driven so budget updates never require code changes.</p>
     </div>
-    <div class="flex flex-wrap gap-2 justify-center sm:justify-end self-center sm:self-auto">
+    <div class="flex flex-wrap gap-2 sm:justify-end self-center sm:self-auto">
         <a href="{{ route('settings.working-hours.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">Working hours →</a>
         @can('manage-settings')
             <a href="{{ route('settings.leave-types.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">Leave types →</a>

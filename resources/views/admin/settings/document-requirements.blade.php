@@ -5,8 +5,7 @@
 @section('content')
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
     <div>
-        <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Settings</p>
-        <h1 class="text-2xl font-bold text-slate-900">Employee Document Requirements</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Employee Document Requirements</h1>
         <p class="text-sm text-slate-500">Documents marked <strong>Required</strong> are automatically prompted in-app when employees log in.</p>
     </div>
     <a href="{{ route('settings.onboarding.index') }}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Data &amp; Templates →</a>

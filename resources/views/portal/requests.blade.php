@@ -2,8 +2,8 @@
 @section('title', 'My Requests — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 text-center sm:text-left">
-    <h1 class="text-2xl font-bold text-slate-900">Requests &amp; Payment Details</h1>
+<div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Requests &amp; Payment Details</h1>
     <p class="text-sm text-slate-500">Request changes to your payout account or apply for a salary advance.</p>
 </div>
 

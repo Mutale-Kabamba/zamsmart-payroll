@@ -6,10 +6,10 @@
     $pendingDocsCount = $documents->filter(fn ($d) => $d->isPendingAction())->count();
 @endphp
 
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6 text-center sm:text-left">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
     <div>
-        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <h1 class="text-2xl font-bold text-slate-900">My Documents</h1>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">My Documents</h1>
             @if($pendingDocsCount > 0)
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
                     {{ $pendingDocsCount }} Action Required

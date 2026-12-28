@@ -4,8 +4,7 @@
 @section('content')
 <div class="max-w-3xl mx-auto space-y-6">
     <div>
-        <a href="{{ route('settings.index') }}" class="text-xs font-semibold text-teal-700 hover:underline">← Settings</a>
-        <h1 class="text-2xl font-bold text-slate-900 mt-1">WhatsApp Alerts</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">WhatsApp Alerts</h1>
         <p class="text-sm text-slate-500 mt-0.5">Choose which automated WhatsApp notifications your organisation sends via WaAPI.</p>
     </div>
 

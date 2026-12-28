@@ -5,8 +5,7 @@
 <div class="max-w-5xl mx-auto space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Settings</p>
-            <h1 class="text-2xl font-bold text-slate-900">Departments</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Departments</h1>
             <p class="text-sm text-slate-500 mt-0.5">Configure your organisation's departments once — they automatically populate Employee forms, Self-Onboarding, and reports.</p>
         </div>
         <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-navy-900 hover:bg-slate-50 self-start sm:self-auto">← Employees</a>

@@ -34,12 +34,12 @@
     ])->values()->all();
 @endphp
 
-<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">{{ $employee->exists ? "Edit {$employee->full_name}" : 'Add New Employee' }}</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $employee->exists ? "Edit {$employee->full_name}" : 'Add New Employee' }}</h1>
         <p class="text-sm text-slate-500">Profile, statutory identifiers, salary contract, and Section 68 deduction consent.</p>
     </div>
-    <div class="flex flex-wrap items-center justify-center sm:justify-end gap-3">
+    <div class="flex flex-wrap items-center sm:justify-end gap-3">
         @if($employee->exists && $employee->user)
             <form method="POST" action="{{ route('employees.resend-login', $employee) }}"
                   data-confirm="Send {{ $employee->first_name }} a new temporary password by email? Their current password will stop working.">

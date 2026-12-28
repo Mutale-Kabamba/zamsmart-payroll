@@ -4,8 +4,7 @@
 @section('content')
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-        <p class="text-[11px] font-bold uppercase tracking-widest text-accent">People &amp; Compliance</p>
-        <h1 class="text-2xl font-bold text-slate-900">Exit &amp; Gratuity Settlement Calculator</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Exit &amp; Gratuity Settlement Calculator</h1>
         <p class="text-sm text-slate-500">Compute pro-rata pay, leave encashment, notice pay, fixed-term gratuity, redundancy severance, and loan deductions under the Zambia Employment Code Act No. 3 of 2019.</p>
     </div>
     <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-navy-900 hover:bg-slate-50 text-center">← Employees</a>

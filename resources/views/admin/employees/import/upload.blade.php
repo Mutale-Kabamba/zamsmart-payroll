@@ -2,9 +2,9 @@
 @section('title', 'Import employees — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 text-center sm:text-left">
+<div class="mb-6">
     <a href="{{ route('employees.index') }}" class="text-xs font-semibold text-slate-500 hover:text-navy">← Employees</a>
-    <h1 class="text-2xl font-bold text-slate-900">Import employees</h1>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Import employees</h1>
     <p class="text-sm text-slate-500">Add many staff at once from Excel or CSV. Nothing is saved until you review the rows and confirm.</p>
 </div>
 

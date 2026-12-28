@@ -4,8 +4,7 @@
 
 @section('content')
 <div class="mb-6">
-    <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Settings</p>
-    <h1 class="text-2xl font-bold text-slate-900">Pay Components Catalog</h1>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Pay Components Catalog</h1>
     <p class="text-sm text-slate-500">Earnings and deductions powering the Payroll Adjustment Drawer and employee contracts.</p>
 </div>
 

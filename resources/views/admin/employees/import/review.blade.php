@@ -18,13 +18,13 @@
 @endphp
 
 @section('content')
-<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div>
         <a href="{{ route('employees.import.create') }}" class="text-xs font-semibold text-slate-500 hover:text-navy">← Upload a different file</a>
-        <h1 class="text-2xl font-bold text-slate-900">Check your import</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Check your import</h1>
         <p class="text-sm text-slate-500">{{ $draft['filename'] }} • {{ $total }} {{ Str::plural('row', $total) }}</p>
     </div>
-    <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+    <div class="flex flex-wrap items-center sm:justify-end gap-2">
         @if($report['invalid'] > 0)
             <a href="{{ route('employees.import.errors-csv', $token) }}" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
                 ↓ Download Rows to Fix (.csv)

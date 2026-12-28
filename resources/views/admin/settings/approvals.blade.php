@@ -30,8 +30,7 @@
 
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
-        <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Settings</p>
-        <h1 class="text-2xl font-bold text-slate-900">Approval Chains &amp; Workflow Matrix</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Approval Chains &amp; Workflow Matrix</h1>
         <p class="text-sm text-slate-500">Choose who initiates, prepares, checks, and approves each action. <span class="text-slate-400">{{ $planNote }}</span></p>
     </div>
     <div class="flex flex-wrap items-center gap-3">

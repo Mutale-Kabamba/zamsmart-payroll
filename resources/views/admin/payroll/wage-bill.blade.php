@@ -8,7 +8,7 @@
     <div>
         <a href="{{ route('payroll.show', $run) }}" class="text-xs font-semibold text-slate-500 hover:text-navy-900">← Back to {{ $run->displayName() }}</a>
         <div class="flex flex-wrap items-center gap-2 mt-1">
-            <h1 class="text-2xl font-bold text-slate-900">Wage Bill Preview</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Wage Bill Preview</h1>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $run->isLocked() ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' }}">
                 {{ $run->isLocked() ? strtoupper($run->status) : 'DRAFT — NOT APPROVED' }}
             </span>

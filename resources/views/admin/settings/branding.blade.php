@@ -5,8 +5,7 @@
 @section('content')
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
-        <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Settings</p>
-        <h1 class="text-2xl font-bold text-slate-900">Adaptive Branding</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Adaptive Branding</h1>
         <p class="text-sm text-slate-500">Colors automatically adapt text contrast, buttons, sidebar, employee portal, PDFs, and all 8 email templates in real time.</p>
     </div>
     <div class="flex items-center gap-2 text-xs font-semibold">

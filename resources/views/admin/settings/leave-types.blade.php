@@ -2,9 +2,8 @@
 @section('title', 'Leave types — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 text-center sm:text-left">
-    <a href="{{ route('settings.index') }}" class="text-xs font-semibold text-teal-700 hover:underline">← Settings</a>
-    <h1 class="text-2xl font-bold text-slate-900 mt-1">Leave types</h1>
+<div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Leave types</h1>
     <p class="text-sm text-slate-500">Defaults follow the Employment Code Act No. 3 of 2019. Check them against your contracts and adjust if you give more.</p>
 </div>
 

@@ -2,9 +2,9 @@
 @section('title', 'Leave — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Leave</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Leave</h1>
         <p class="text-sm text-slate-500">Days are counted Monday to Friday, skipping Zambian public holidays. Approved unpaid leave feeds into the next payroll draft.</p>
     </div>
     @can('manage-settings')

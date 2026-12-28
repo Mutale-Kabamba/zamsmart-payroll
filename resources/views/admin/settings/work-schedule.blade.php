@@ -6,9 +6,8 @@
     $canEdit = auth()->user()->can('manage-settings');
     $shiftData = $shifts->mapWithKeys(fn ($s) => [$s->id => ['name' => $s->name, 'times' => $s->timesLabel(), 'hours' => $s->paidHours(), 'half' => $s->is_half_day, 'night' => $s->is_night]]);
 @endphp
-<div class="mb-6 text-center sm:text-left">
-    <a href="{{ route('settings.working-hours.index') }}" class="text-xs font-semibold text-teal-700 hover:underline">← Working hours</a>
-    <h1 class="text-2xl font-bold text-slate-900 mt-1">{{ $schedule->name }}</h1>
+<div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $schedule->name }}</h1>
     <p class="text-sm text-slate-500">{{ $schedule->summary() }}</p>
 </div>
 

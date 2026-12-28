@@ -2,9 +2,9 @@
 @section('title', 'Compliance — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Compliance centre</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Compliance centre</h1>
         <p class="text-sm text-slate-500">What you owe ZRA, NAPSA, NHIMA and WCFCB, worked out from approved payroll and contractor payments. Record each return once filed and paid; reminders stop.</p>
     </div>
     <div class="flex gap-1 text-xs font-semibold justify-center">

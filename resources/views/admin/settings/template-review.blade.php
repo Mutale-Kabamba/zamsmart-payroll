@@ -4,7 +4,7 @@
 @section('content')
 <div class="mb-6">
     <a href="{{ route('settings.onboarding.index', ['tab' => 'template']) }}" class="text-xs font-semibold text-slate-500 hover:text-navy-900">← Back to Data &amp; Templates</a>
-    <h1 class="text-2xl font-bold text-slate-900 mt-1">Review Your Spreadsheet Template</h1>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 mt-1">Review Your Spreadsheet Template</h1>
     <p class="text-sm text-slate-500">Scanned <strong>{{ $analysis['filename'] }}</strong> ({{ count($analysis['headers']) }} columns). Confirm the fields below to build and lock your custom Excel template.</p>
 </div>
 

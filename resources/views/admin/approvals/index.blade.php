@@ -3,8 +3,8 @@
 
 @section('content')
 <div class="mb-6 flex flex-wrap items-end gap-3">
-    <div class="flex-1 min-w-0 text-center sm:text-left">
-        <h1 class="text-2xl font-bold text-slate-900">Approvals</h1>
+    <div class="flex-1 min-w-0">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Approvals</h1>
         <p class="text-sm text-slate-500">Everything waiting for a decision. You can act on the items under <strong>Waiting for me</strong>.</p>
     </div>
     @can('manage-people')

@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', "Payroll {$run->period} — ZamSmart Payroll")
+@section('hide-crumbs', '1')
 
 @section('content')
 <div x-data="payrollDrawer({

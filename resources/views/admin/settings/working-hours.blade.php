@@ -3,9 +3,8 @@
 
 @section('content')
 @php $canEdit = auth()->user()->can('manage-settings'); @endphp
-<div class="mb-6 text-center sm:text-left">
-    <a href="{{ route('settings.index') }}" class="text-xs font-semibold text-teal-700 hover:underline">← Settings</a>
-    <h1 class="text-2xl font-bold text-slate-900 mt-1">Working hours</h1>
+<div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Working hours</h1>
     <p class="text-sm text-slate-500">Tell ZamSmart how your business works. Leave days, the day rate for unpaid days, overtime and rosters all follow the schedule each person is on.</p>
 </div>
 

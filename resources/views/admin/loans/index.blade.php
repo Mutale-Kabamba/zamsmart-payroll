@@ -2,9 +2,9 @@
 @section('title', 'Loans & advances — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Loans &amp; salary advances</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Loans &amp; salary advances</h1>
         <p class="text-sm text-slate-500">Approved loans are deducted automatically on every payroll from their start month, and settle themselves at zero.</p>
     </div>
 </div>

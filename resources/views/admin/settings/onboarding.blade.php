@@ -12,7 +12,7 @@
 
 <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Data &amp; Templates</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Data &amp; Templates</h1>
         <p class="text-sm text-slate-500">Manage the employee information you collect, your custom Excel import template, and required document upload prompts anytime.</p>
     </div>
     <div class="flex flex-wrap gap-2">

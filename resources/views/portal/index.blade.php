@@ -2,12 +2,12 @@
 @section('title', 'My Self-Service Portal — ZamSmart Payroll')
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 text-center sm:text-left">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Welcome, {{ $employee->first_name }}</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Welcome, {{ $employee->first_name }}</h1>
         <p class="text-sm text-slate-500">{{ $employee->job_title }} ({{ $employee->staff_no }}) • Annual Leave Balance: <strong class="text-teal-700">{{ number_format($employee->annual_leave_balance, 1) }} days</strong></p>
     </div>
-    <div class="flex justify-center sm:justify-end">
+    <div class="flex sm:justify-end">
         <a href="{{ route('portal.p9', $ytd['year']) }}" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
             ↓ Download {{ $ytd['year'] }} P9 Tax Summary
         </a>

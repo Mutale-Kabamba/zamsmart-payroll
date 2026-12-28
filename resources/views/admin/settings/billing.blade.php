@@ -4,7 +4,7 @@
 @section('content')
 <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Plan &amp; Billing</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Plan &amp; Billing</h1>
         <p class="text-sm text-slate-500">No forced upgrades — pay per extra active employee mid-month, or save 2 months with annual billing.</p>
     </div>
     <a href="{{ route('pricing') }}" target="_blank" class="text-sm font-semibold text-accent hover:underline">Compare full feature matrix ↗</a>

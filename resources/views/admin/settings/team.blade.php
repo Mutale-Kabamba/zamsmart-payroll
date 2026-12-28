@@ -2,10 +2,10 @@
 @section('title', 'Team — ZamSmart Payroll')
 
 @section('content')
-<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div>
         <a href="{{ route('settings.index') }}" class="text-xs font-semibold text-slate-500 hover:text-navy">← Settings</a>
-        <h1 class="text-2xl font-bold text-slate-900">Team &amp; access</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Team &amp; access</h1>
         <p class="text-sm text-slate-500">Who can work on {{ auth()->user()->company->name }}. Employees sign in to their own portal and are managed from <a href="{{ route('employees.index') }}" class="font-semibold text-accent hover:underline">Employees</a>.</p>
     </div>
 </div>

@@ -3,11 +3,11 @@
 
 @section('content')
 @php $editable = $doc->isEditable(); @endphp
-<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-center sm:text-left">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
     <div>
         <a href="{{ route('employees.contracts.index', $doc->employee) }}" class="text-xs font-semibold text-teal-700 hover:underline">← Contracts for {{ $doc->employee->full_name }}</a>
-        <div class="flex flex-wrap items-center gap-2 justify-center sm:justify-start mt-1">
-            <h1 class="text-2xl font-bold text-slate-900">Contract C-{{ str_pad($doc->id, 5, '0', STR_PAD_LEFT) }}</h1>
+        <div class="flex flex-wrap items-center gap-2 mt-1">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Contract C-{{ str_pad($doc->id, 5, '0', STR_PAD_LEFT) }}</h1>
             <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $doc->statusClasses() }}">{{ $doc->statusLabel() }}</span>
         </div>
     </div>

@@ -113,4 +113,25 @@ class UiFoundationTest extends TestCase
             ->assertSee('Start a new month')
             ->assertSee('Generate Draft');
     }
+
+    public function test_sidebar_is_grouped_by_task_and_pages_get_breadcrumbs(): void
+    {
+        $this->actingAs($this->admin)->get(route('employees.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Pay &amp; Compliance', 'People', 'Time &amp; Leave', 'Settings'], false)
+            ->assertSee('aria-label="Breadcrumb"', false)
+            ->assertSeeInOrder(['People', 'Employees']);
+
+        // A sub-page links back to its list through the breadcrumb.
+        $employee = \App\Models\Employee::firstOrFail();
+        $this->actingAs($this->admin)->get(route('employees.edit', $employee))
+            ->assertOk()
+            ->assertSee('href="'.route('employees.index').'" class="font-medium hover:text-navy-900 hover:underline">Employees</a>', false);
+
+        // Settings are split into labelled sections, and Roles keeps the Settings group open.
+        $this->actingAs($this->admin)->get(route('settings.roles.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Company', 'Payroll rules', 'Team &amp; workflow'], false)
+            ->assertSee("openGroup: 'settings'", false);
+    }
 }

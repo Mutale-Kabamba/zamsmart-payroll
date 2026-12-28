@@ -4,8 +4,7 @@
 @section('content')
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-        <p class="text-[11px] font-bold uppercase tracking-widest text-accent">Settings</p>
-        <h1 class="text-2xl font-bold text-slate-900">Roles &amp; Permissions</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Roles &amp; Permissions</h1>
         <p class="text-sm text-slate-500 mt-0.5">Define access levels for your team and use them to control who initiates, prepares, checks, and approves each action.</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">

@@ -4,8 +4,7 @@
 @section('content')
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-        <p class="text-[11px] font-bold uppercase tracking-widest text-accent">People</p>
-        <h1 class="text-2xl font-bold text-slate-900">Employee Self-Onboarding Links</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Employee Self-Onboarding Links</h1>
         <p class="text-sm text-slate-500">Send a private link so new hires enter their own NRC, TPIN, SSN, phone, and Bank/MoMo details — then click <strong>Verify &amp; Activate</strong>.</p>
     </div>
     <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-navy-900 hover:bg-slate-50 text-center">← Back to Employees</a>
