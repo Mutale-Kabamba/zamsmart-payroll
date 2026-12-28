@@ -690,7 +690,7 @@
                     <svg class="w-4 h-4 shrink-0 {{ $profileActive ? 'text-accent' : 'text-white/50' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                     </svg>
-                    <span>Profile</span>
+                    <span>{{ $user->isEmployerStaff() ? 'Profile' : 'Account' }}</span>
                 </a>
                 @php $displayActive = request()->routeIs('display.*'); @endphp
                 <a href="{{ route('display.show') }}"
