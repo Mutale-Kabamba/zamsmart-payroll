@@ -154,23 +154,58 @@
                 <input name="wht_rate_percent" type="number" step="0.01" min="0" max="50" value="{{ old('wht_rate_percent', $c->wht_rate !== null ? round($c->wht_rate * 100, 2) : '') }}" placeholder="Own WHT rate % (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <p class="text-[11px] text-slate-400 mt-0.5">Only with a ZRA exemption or reduced-rate certificate.</p>
             </div>
-            <select name="payment_method" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Payment method">
-                @foreach(\App\Models\BankDetailChange::PAYMENT_METHODS as $key => $label)<option value="{{ $key }}" @selected(old('payment_method', $c->payment_method) === $key)>{{ $label }}</option>@endforeach
-            </select>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input name="bank_name" list="contractor-banks" value="{{ old('bank_name', $c->bank_name) }}" placeholder="Bank / provider" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <input name="bank_branch" value="{{ old('bank_branch', $c->bank_branch) }}" placeholder="Search branch or type custom…" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            @php
+                $conBozBanks = \App\Models\Bank::query()
+                    ->where('is_active', true)
+                    ->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")
+                    ->orderBy('short_name')
+                    ->get(['short_name', 'category']);
+                $conCommBanks = $conBozBanks->where('category', 'commercial_bank')->pluck('short_name')->values();
+                $conOtherBanks = $conBozBanks->where('category', '!=', 'commercial_bank')->pluck('short_name')->values();
+                if ($conCommBanks->isEmpty()) {
+                    $conCommBanks = collect(['AB Bank', 'ABSA', 'Access', 'BOC', 'Citibank', 'Ecobank', 'FAB', 'FCB', 'FNB', 'Indo-Zambia', 'Stanbic', 'Stanchart', 'UBA', 'Zanaco', 'ZICB']);
+                }
+                if ($conOtherBanks->isEmpty()) {
+                    $conOtherBanks = collect(['Natsave', 'ZNBS']);
+                }
+            @endphp
+            <div class="space-y-2" x-data="{ method: @js(old('payment_method', $c->payment_method ?: 'bank')) }">
+                <select name="payment_method" x-model="method" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" aria-label="Payment method">
+                    @foreach(\App\Models\BankDetailChange::PAYMENT_METHODS as $key => $label)<option value="{{ $key }}" @selected(old('payment_method', $c->payment_method) === $key)>{{ $label }}</option>@endforeach
+                </select>
+                <div x-show="method === 'bank'" x-cloak class="space-y-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <select name="bank_name" :disabled="method !== 'bank'" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="">Select bank…</option>
+                            <optgroup label="Commercial Banks">
+                                @foreach($conCommBanks as $b)
+                                    <option value="{{ $b }}" @selected(old('bank_name', $c->bank_name) === $b)>{{ $b }}</option>
+                                @endforeach
+                            </optgroup>
+                            <optgroup label="Building Society &amp; Savings Bank">
+                                @foreach($conOtherBanks as $b)
+                                    <option value="{{ $b }}" @selected(old('bank_name', $c->bank_name) === $b)>{{ $b }}</option>
+                                @endforeach
+                            </optgroup>
+                        </select>
+                        <input name="bank_branch" :disabled="method !== 'bank'" value="{{ old('bank_branch', $c->bank_branch) }}" placeholder="Search branch or type custom…" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input name="bank_code" :disabled="method !== 'bank'" value="{{ old('bank_code', $c->bank_code) }}" placeholder="Bank code" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono">
+                        <input name="bank_swift_code" :disabled="method !== 'bank'" value="{{ old('bank_swift_code', $c->bank_swift_code) }}" placeholder="SWIFT / BIC" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono uppercase">
+                        <input name="bank_sort_code" :disabled="method !== 'bank'" value="{{ old('bank_sort_code', $c->bank_sort_code) }}" placeholder="Sort code" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono">
+                    </div>
+                </div>
+                <select x-show="method === 'mobile_money'" x-cloak name="bank_name" :disabled="method !== 'mobile_money'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <option value="">Select mobile money provider…</option>
+                    @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)
+                        <option value="{{ $p['label'] }}" @selected(old('bank_name', $c->bank_name) === $p['label'])>{{ $p['label'] }}</option>
+                    @endforeach
+                </select>
+                <input x-show="method !== 'cash'" x-cloak name="bank_account_no" :disabled="method === 'cash'" value="{{ old('bank_account_no', $c->bank_account_no) }}"
+                       :placeholder="method === 'mobile_money' ? 'Mobile money number (097/077/057…)' : 'Account number'"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input name="bank_code" value="{{ old('bank_code', $c->bank_code) }}" placeholder="Bank code" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono">
-                <input name="bank_swift_code" value="{{ old('bank_swift_code', $c->bank_swift_code) }}" placeholder="SWIFT / BIC" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono uppercase">
-                <input name="bank_sort_code" value="{{ old('bank_sort_code', $c->bank_sort_code) }}" placeholder="Sort code" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono">
-            </div>
-            <datalist id="contractor-banks">
-                @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)<option value="{{ $p['label'] }}">@endforeach
-                @foreach(\App\Models\Bank::query()->where('is_active', true)->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")->orderBy('short_name')->pluck('short_name') as $b)<option value="{{ $b }}">@endforeach
-            </datalist>
-            <input name="bank_account_no" value="{{ old('bank_account_no', $c->bank_account_no) }}" placeholder="Account / mobile number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             @if($editing)
                 <label class="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" name="is_active" value="1" @checked($c->is_active)> Active</label>
             @endif

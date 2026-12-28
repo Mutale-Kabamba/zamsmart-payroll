@@ -261,43 +261,84 @@
             @if($employee->exists)
                 <p class="md:col-span-3 text-xs text-slate-500">Changes to payment details need another admin's approval before payroll uses them.</p>
             @endif
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method *</label>
-                <select name="payment_method" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    @foreach(['bank' => 'Bank Transfer', 'mobile_money' => 'Mobile Money', 'cash' => 'Cash'] as $k => $v)
-                        <option value="{{ $k }}" @selected(old('payment_method', $employee->payment_method) === $k)>{{ $v }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank / Mobile Provider</label>
-                <input name="bank_name" value="{{ old('bank_name', $employee->bank_name) }}" list="payment-providers" placeholder="e.g. Zanaco, or Airtel Money" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <datalist id="payment-providers">
-                    @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)<option value="{{ $p['label'] }}">@endforeach
-                    @foreach(\App\Models\Bank::query()->where('is_active', true)->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")->orderBy('short_name')->pluck('short_name') as $b)<option value="{{ $b }}">@endforeach
-                </datalist>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Branch <span class="font-normal text-slate-400">(searchable)</span></label>
-                <input name="bank_branch" value="{{ old('bank_branch', $employee->bank_branch) }}" placeholder="Search branch or type custom…" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
-                <input name="bank_code" value="{{ old('bank_code', $employee->bank_code) }}" placeholder="e.g. 01" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">SWIFT / BIC Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
-                <input name="bank_swift_code" value="{{ old('bank_swift_code', $employee->bank_swift_code) }}" placeholder="e.g. ZNCOZMLU" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono uppercase">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Branch Sort Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
-                <input name="bank_sort_code" inputmode="numeric" value="{{ old('bank_sort_code', $employee->bank_sort_code) }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Account / Mobile Number</label>
-                <input name="bank_account_no" value="{{ old('bank_account_no', $employee->bank_account_no) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
-                <p class="text-[11px] text-slate-400 mt-1">Mobile money: 097/077/057 Airtel, 096/076/056 MTN, 095/075/055 Zamtel.</p>
+            @php
+                $empBozBanks = \App\Models\Bank::query()
+                    ->where('is_active', true)
+                    ->orderByRaw("CASE WHEN category = 'commercial_bank' THEN 0 ELSE 1 END")
+                    ->orderBy('short_name')
+                    ->get(['short_name', 'category']);
+                $empCommBanks = $empBozBanks->where('category', 'commercial_bank')->pluck('short_name')->values();
+                $empOtherBanks = $empBozBanks->where('category', '!=', 'commercial_bank')->pluck('short_name')->values();
+                if ($empCommBanks->isEmpty()) {
+                    $empCommBanks = collect(['AB Bank', 'ABSA', 'Access', 'BOC', 'Citibank', 'Ecobank', 'FAB', 'FCB', 'FNB', 'Indo-Zambia', 'Stanbic', 'Stanchart', 'UBA', 'Zanaco', 'ZICB']);
+                }
+                if ($empOtherBanks->isEmpty()) {
+                    $empOtherBanks = collect(['Natsave', 'ZNBS']);
+                }
+            @endphp
+            <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4"
+                 x-data="{ method: @js(old('payment_method', $employee->payment_method ?: 'bank')) }">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method *</label>
+                    <select name="payment_method" x-model="method" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        @foreach(['bank' => 'Bank Transfer', 'mobile_money' => 'Mobile Money', 'cash' => 'Cash'] as $k => $v)
+                            <option value="{{ $k }}" @selected(old('payment_method', $employee->payment_method) === $k)>{{ $v }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Bank fields (hidden on Mobile Money & Cash) --}}
+                <div x-show="method === 'bank'" x-cloak>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank</label>
+                    <select name="bank_name" :disabled="method !== 'bank'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="">Select bank…</option>
+                        <optgroup label="Commercial Banks">
+                            @foreach($empCommBanks as $b)
+                                <option value="{{ $b }}" @selected(old('bank_name', $employee->bank_name) === $b)>{{ $b }}</option>
+                            @endforeach
+                        </optgroup>
+                        <optgroup label="Building Society &amp; Savings Bank">
+                            @foreach($empOtherBanks as $b)
+                                <option value="{{ $b }}" @selected(old('bank_name', $employee->bank_name) === $b)>{{ $b }}</option>
+                            @endforeach
+                        </optgroup>
+                    </select>
+                </div>
+                <div x-show="method === 'bank'" x-cloak>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Branch <span class="font-normal text-slate-400">(searchable)</span></label>
+                    <input name="bank_branch" :disabled="method !== 'bank'" value="{{ old('bank_branch', $employee->bank_branch) }}" placeholder="Search branch or type custom…" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div x-show="method === 'bank'" x-cloak>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                    <input name="bank_code" :disabled="method !== 'bank'" value="{{ old('bank_code', $employee->bank_code) }}" placeholder="e.g. 01" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono">
+                </div>
+                <div x-show="method === 'bank'" x-cloak>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">SWIFT / BIC Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                    <input name="bank_swift_code" :disabled="method !== 'bank'" value="{{ old('bank_swift_code', $employee->bank_swift_code) }}" placeholder="e.g. ZNCOZMLU" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono uppercase">
+                </div>
+                <div x-show="method === 'bank'" x-cloak>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Branch Sort Code <span class="font-normal text-slate-400">(auto-filled)</span></label>
+                    <input name="bank_sort_code" :disabled="method !== 'bank'" inputmode="numeric" value="{{ old('bank_sort_code', $employee->bank_sort_code) }}" placeholder="6 digits" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
+                </div>
+
+                {{-- Mobile Money Provider (hidden on Bank & Cash) --}}
+                <div x-show="method === 'mobile_money'" x-cloak>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Money Provider</label>
+                    <select name="bank_name" :disabled="method !== 'mobile_money'" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="">Select provider…</option>
+                        @foreach(\App\Support\PaymentDetails::PROVIDERS as $p)
+                            <option value="{{ $p['label'] }}" @selected(old('bank_name', $employee->bank_name) === $p['label'])>{{ $p['label'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Account / Mobile Number (hidden on Cash) --}}
+                <div x-show="method !== 'cash'" x-cloak>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="method === 'mobile_money' ? 'Mobile Money Number' : 'Account Number'">Account Number</label>
+                    <input name="bank_account_no" :disabled="method === 'cash'" value="{{ old('bank_account_no', $employee->bank_account_no) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    @error('bank_account_no')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                    <p x-show="method === 'mobile_money'" class="text-[11px] text-slate-400 mt-1">Airtel: 097/077/057 · MTN: 096/076/056 · Zamtel: 095/075/055.</p>
+                </div>
             </div>
         </div>
     </div>
