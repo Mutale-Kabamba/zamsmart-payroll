@@ -248,6 +248,59 @@
         </div>
     </div>
 
+    {{-- Appearance & Display Preferences (instant, saved on this device) --}}
+    <div class="mt-6 bg-white rounded-2xl border border-slate-200 p-6"
+         x-data="{
+             mode: window.zsDisplay ? window.zsDisplay.mode() : 'light',
+             scale: window.zsDisplay ? window.zsDisplay.scale() : 'md',
+             pickMode(m) { this.mode = m; window.zsDisplay && window.zsDisplay.setMode(m); },
+             pickScale(s) { this.scale = s; window.zsDisplay && window.zsDisplay.setScale(s); }
+         }">
+        <div class="mb-4 pb-3 border-b border-slate-100">
+            <h2 class="text-base font-bold text-navy-900">Appearance &amp; Display</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Customize your theme and text size — changes apply immediately and save on this browser.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+                <p class="text-xs font-semibold text-slate-700 mb-2">Theme Mode</p>
+                <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 gap-1">
+                    <button type="button" @click="pickMode('light')"
+                            :class="mode === 'light' ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-4 py-2 rounded-lg text-xs font-semibold transition-colors">
+                        Light
+                    </button>
+                    <button type="button" @click="pickMode('dark')"
+                            :class="mode === 'dark' ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-4 py-2 rounded-lg text-xs font-semibold transition-colors">
+                        Dark
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <p class="text-xs font-semibold text-slate-700 mb-2">View Size</p>
+                <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 gap-1">
+                    <button type="button" @click="pickScale('sm')"
+                            :class="scale === 'sm' ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-4 py-2 rounded-lg text-xs font-semibold transition-colors">
+                        Small
+                    </button>
+                    <button type="button" @click="pickScale('md')"
+                            :class="scale === 'md' ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-4 py-2 rounded-lg text-xs font-semibold transition-colors">
+                        Medium
+                    </button>
+                    <button type="button" @click="pickScale('lg')"
+                            :class="scale === 'lg' ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-4 py-2 rounded-lg text-xs font-semibold transition-colors">
+                        Large
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Right 1/3: Role-Specific Context Card --}}
     <div class="space-y-6">
         @if($user->isSuperAdmin())

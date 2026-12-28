@@ -48,6 +48,7 @@
         }
     </style>
     @include('partials.frontend-assets', ['alpine' => true])
+    @include('partials.display-preferences')
     <style>
         body { font-family: {!! $__layoutBrand['font']['css'] !!}; }
         :root {
