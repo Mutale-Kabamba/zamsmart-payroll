@@ -450,17 +450,51 @@
             @endif
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" x-data="{ contractType: @js(old('contract_type', $contract->contract_type ?? 'permanent')), internSubtype: @js(old('internship_subtype', $contract->internship_subtype ?? 'academic_attachment')) }">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Contract Type *</label>
-                <select name="contract_type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    @foreach(['permanent' => 'Permanent', 'fixed_term' => 'Fixed-Term (Gratuity Eligible)', 'casual' => 'Casual'] as $k => $v)
+                <select name="contract_type" x-model="contractType" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    @foreach(\App\Models\EmployeeContract::CONTRACT_TYPES as $k => $v)
                         <option value="{{ $k }}" @selected(old('contract_type', $contract->contract_type) === $k)>{{ $v }}</option>
                     @endforeach
                 </select>
             </div>
+            <div x-show="contractType === 'internship'" x-cloak class="md:col-span-3 rounded-xl border border-sky-200 bg-sky-50/70 p-4 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-sky-900">Internship / Attachment Details</h4>
+                    <span class="text-[11px] font-medium text-sky-800">Upload &amp; link the University / College attachment letter before exempting NAPSA or minimum wage.</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Internship Subtype</label>
+                        <select name="internship_subtype" x-model="internSubtype" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            @foreach(\App\Models\EmployeeContract::INTERNSHIP_SUBTYPES as $ik => $iv)
+                                <option value="{{ $ik }}" @selected(old('internship_subtype', $contract->internship_subtype ?? 'academic_attachment') === $ik)>{{ $iv }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Institution Name</label>
+                        <input name="institution_name" value="{{ old('institution_name', $contract->institution_name) }}" placeholder="e.g. UNZA, CBU, Evelyn Hone" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Attachment Letter Document</label>
+                        <select name="attachment_letter_document_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="">None linked yet</option>
+                            @foreach(($employee->exists ? $employee->documents : collect()) as $doc)
+                                <option value="{{ $doc->id }}" @selected((int) old('attachment_letter_document_id', $contract->attachment_letter_document_id) === $doc->id)>{{ $doc->title }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                @error('attachment_letter_document_id')<p class="text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                <label class="inline-flex items-center gap-2 text-xs text-slate-700">
+                    <input type="checkbox" name="stipend_mode" value="1" @checked(old('stipend_mode', $contract->stipend_mode ?? false)) class="rounded border-slate-300">
+                    <span>Display pay as <strong>Monthly Stipend</strong> instead of Basic Salary on payslips</span>
+                </label>
+            </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Basic Salary *</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" x-text="contractType === 'internship' ? 'Monthly Stipend / Pay *' : 'Basic Salary *'">Basic Salary *</label>
                 <div class="flex gap-2">
                     <select name="currency" aria-label="Contract currency" class="rounded-lg border border-slate-300 px-2 py-2 text-sm">
                         @foreach(\App\Models\EmployeeContract::CURRENCIES as $code => $label)<option value="{{ $code }}" @selected(old('currency', $contract->currency ?? 'ZMW') === $code)>{{ $code }}</option>@endforeach
@@ -474,8 +508,8 @@
                 <input name="gratuity_percent" type="number" step="1" value="{{ old('gratuity_percent', ($contract->gratuity_rate ?? 0) * 100) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Leave Accrual Override <span class="font-normal text-slate-400">(days/mo)</span></label>
-                <input name="leave_accrual_rate" type="number" step="0.25" min="2" max="10" value="{{ old('leave_accrual_rate', $contract->leave_accrual_rate) }}" placeholder="Org default" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Leave Accrual Override <span class="font-normal text-slate-400">(days/mo, 0 for interns)</span></label>
+                <input name="leave_accrual_rate" type="number" step="0.25" min="0" max="10" value="{{ old('leave_accrual_rate', $contract->leave_accrual_rate) }}" placeholder="Org default" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Leave Daily Divisor <span class="font-normal text-slate-400">(optional)</span></label>

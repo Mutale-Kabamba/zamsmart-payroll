@@ -208,4 +208,11 @@ class WorkerTypesComplianceTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
     }
+
+    public function test_worker_type_ui_pages_render_cleanly(): void
+    {
+        $this->actingAs($this->admin)->get(route('piece-work.index'))->assertOk()->assertSee('Piece work');
+        $this->actingAs($this->admin)->get(route('employees.create'))->assertOk()->assertSee('Internship / Attachment');
+        $this->actingAs($this->admin)->get(route('contractors.index'))->assertOk()->assertSee('Independent Consultant Check');
+    }
 }

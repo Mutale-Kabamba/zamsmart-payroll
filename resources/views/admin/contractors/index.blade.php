@@ -96,7 +96,16 @@
                 @forelse($contractors as $contractor)
                     <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-sm {{ $contractor->is_active ? '' : 'opacity-50' }}">
                         <div>
-                            <div class="font-semibold text-slate-900">{{ $contractor->name }}</div>
+                            <div class="font-semibold text-slate-900 flex items-center gap-2">
+                                <span>{{ $contractor->name }}</span>
+                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">{{ \App\Models\Contractor::ENGAGEMENT_TYPES[$contractor->engagement_type ?? 'individual_consultant'] ?? 'Consultant' }}</span>
+                                @if($contractor->hasMisclassificationRisk())
+                                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Check TPIN</span>
+                                @endif
+                                @if($contractor->isExpiringSoon())
+                                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">Ending soon</span>
+                                @endif
+                            </div>
                             <div class="text-xs text-slate-500">
                                 {{ $contractor->service ?: 'Services' }} • TPIN {{ $contractor->tpin ?: 'missing' }} •
                                 WHT {{ rtrim(rtrim(number_format($contractor->effectiveWhtRate($rules) * 100, 2), '0'), '.') }}%{{ $contractor->wht_rate !== null ? ' (own rate)' : '' }}
@@ -144,6 +153,14 @@
             <h2 class="text-base font-bold text-slate-900">{{ $editing ? 'Edit '.$editing->name : 'Add a contractor' }}</h2>
             <input name="name" value="{{ old('name', $c->name) }}" required placeholder="Name or business name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <div class="grid grid-cols-2 gap-2">
+                <select name="engagement_type" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" aria-label="Engagement type">
+                    @foreach(\App\Models\Contractor::ENGAGEMENT_TYPES as $ek => $ev)
+                        <option value="{{ $ek }}" @selected(old('engagement_type', $c->engagement_type ?? 'individual_consultant') === $ek)>{{ $ev }}</option>
+                    @endforeach
+                </select>
+                <input name="contract_end_date" type="date" value="{{ old('contract_end_date', $c->contract_end_date?->toDateString()) }}" title="Contract end date (optional)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
                 <input name="tpin" value="{{ old('tpin', $c->tpin) }}" placeholder="TPIN" inputmode="numeric" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <input name="nrc_number" value="{{ old('nrc_number', $c->nrc_number) }}" placeholder="NRC (individuals)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
@@ -151,7 +168,13 @@
             <input name="service" value="{{ old('service', $c->service) }}" placeholder="Service, e.g. IT support" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <div class="grid grid-cols-2 gap-2">
                 <input name="email" type="email" value="{{ old('email', $c->email) }}" placeholder="Email" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <input name="phone" value="{{ old('phone', $c->phone) }}" placeholder="Phone" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input name="whatsapp_phone" value="{{ old('whatsapp_phone', $c->whatsapp_phone ?? $c->phone) }}" placeholder="WhatsApp / Phone" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-1.5 text-[11px] text-slate-700">
+                <div class="font-semibold text-slate-800">Independent Consultant Check (ECA / ZRA)</div>
+                <label class="flex items-center gap-2"><input type="checkbox" name="has_own_tpin" value="1" @checked(old('has_own_tpin', $c->has_own_tpin ?? false))> Has own ZRA TPIN</label>
+                <label class="flex items-center gap-2"><input type="checkbox" name="provides_own_tools" value="1" @checked(old('provides_own_tools', $c->provides_own_tools ?? false))> Uses own tools &amp; controls own schedule</label>
+                <label class="flex items-center gap-2"><input type="checkbox" name="invoice_based" value="1" @checked(old('invoice_based', $c->invoice_based ?? true))> Paid against commercial invoices (not payroll)</label>
             </div>
             <label class="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" name="is_resident" value="1" @checked(old('is_resident', $c->is_resident))> Resident in Zambia ({{ rtrim(rtrim(number_format(($rules?->wht_rate ?? 0.15) * 100, 2), '0'), '.') }}% WHT; otherwise {{ rtrim(rtrim(number_format(($rules?->wht_rate_non_resident ?? 0.2) * 100, 2), '0'), '.') }}%)</label>
             <div>
