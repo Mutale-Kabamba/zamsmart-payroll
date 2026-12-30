@@ -91,6 +91,14 @@ class AnomalyDetectionService
                 if ($floor['source'] !== 'exempt' && $floor['source'] !== 'none') {
                     if (in_array($payBasis, ['hourly', 'piece_rate'], true) && $floor['hourly'] !== null && $floor['hourly'] > 0) {
                         $effectiveHourly = round($basicSalary / max(1.0, $floor['monthly_hours']), 2);
+                        if ($payBasis === 'piece_rate') {
+                            $pwService = app(\App\Services\PieceWorkService::class);
+                            $loggedHours = $pwService->approvedHoursFor($employee->id, $run->period);
+                            $loggedTotal = $pwService->approvedTotalFor($employee->id, $run->period);
+                            if ($loggedHours > 0 && $loggedTotal > 0) {
+                                $effectiveHourly = round($loggedTotal / $loggedHours, 2);
+                            }
+                        }
                         if ($effectiveHourly < (float) $floor['hourly']) {
                             $this->recordFlag(
                                 $run,
@@ -293,20 +301,39 @@ class AnomalyDetectionService
                 );
             }
 
-            // 9. Fixed-term contract expiring within 30 days (Gratuity reminder)
-            if ($contract && $contract->contract_type === 'fixed_term' && $contract->end_date) {
+            // 9. Fixed-term contract or Internship expiring within 30 days
+            if ($contract && in_array($contract->contract_type, ['fixed_term', 'internship'], true) && $contract->end_date) {
                 $daysToExpiry = Carbon::parse($run->pay_date)->diffInDays($contract->end_date, false);
                 if ($daysToExpiry >= 0 && $daysToExpiry <= 30) {
+                    $isIntern = $contract->contract_type === 'internship';
                     $this->recordFlag(
                         $run,
                         $item,
                         'info',
-                        'CONTRACT_EXPIRING_SOON',
-                        'Fixed-Term Contract Expiring Soon',
-                        "{$employee->full_name}'s fixed-term contract ends on {$contract->end_date->format('d M Y')}. Prepare gratuity & accrued leave payout.",
+                        $isIntern ? 'INTERNSHIP_ENDING_SOON' : 'CONTRACT_EXPIRING_SOON',
+                        $isIntern ? 'Internship / Attachment Ending Soon' : 'Fixed-Term Contract Expiring Soon',
+                        $isIntern
+                            ? "{$employee->full_name}'s internship ends on {$contract->end_date->format('d M Y')}. Decide whether to conclude or convert to Fixed-Term / Permanent."
+                            : "{$employee->full_name}'s fixed-term contract ends on {$contract->end_date->format('d M Y')}. Prepare gratuity & accrued leave payout.",
                         $previouslyResolved
                     );
                 }
+            }
+
+            // 9b. Academic Attachment marked exempt without a linked institution letter
+            if ($contract && $contract->isAcademicAttachment()
+                && ($employee->napsa_exempt || $employee->is_wage_exempt)
+                && empty($contract->attachment_letter_document_id)
+                && empty($employee->napsa_exemption_document_id)) {
+                $this->recordFlag(
+                    $run,
+                    $item,
+                    'warning',
+                    'INTERN_LETTER_MISSING',
+                    'Internship Exemption Missing Attachment Letter',
+                    "{$employee->full_name} is exempted as an Academic Attachment without a linked University / College letter. Attach the letter to support the exemption.",
+                    $previouslyResolved
+                );
             }
         }
     }

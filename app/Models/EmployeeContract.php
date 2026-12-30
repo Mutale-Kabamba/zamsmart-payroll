@@ -9,6 +9,24 @@ class EmployeeContract extends Model
 {
     protected $guarded = [];
 
+    public const CONTRACT_TYPES = [
+        'permanent' => 'Permanent',
+        'fixed_term' => 'Fixed-Term',
+        'casual' => 'Casual',
+        'internship' => 'Internship / Attachment',
+    ];
+
+    public const INTERNSHIP_SUBTYPES = [
+        'academic_attachment' => 'Academic / Industrial Attachment (institution letter)',
+        'graduate_intern' => 'Graduate / Paid Internship (ECA employee)',
+    ];
+
+    public const PAY_BASES = [
+        'monthly' => 'Monthly Salary / Stipend',
+        'hourly' => 'Hourly Rate',
+        'piece_rate' => 'Piece Rate (Output / Units)',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -21,11 +39,33 @@ class EmployeeContract extends Model
             'gratuity_rate' => 'float',
             'leave_accrual_rate' => 'float',
             'leave_daily_divisor' => 'integer',
+            'stipend_mode' => 'boolean',
+            'piece_default_rate' => 'float',
             'recurring_deductions' => 'array',
             'start_date' => 'date',
             'end_date' => 'date',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function attachmentLetter(): BelongsTo
+    {
+        return $this->belongsTo(EmployeeDocument::class, 'attachment_letter_document_id');
+    }
+
+    public function isInternship(): bool
+    {
+        return $this->contract_type === 'internship';
+    }
+
+    public function isAcademicAttachment(): bool
+    {
+        return $this->contract_type === 'internship' && $this->internship_subtype === 'academic_attachment';
+    }
+
+    public function isPieceRate(): bool
+    {
+        return ($this->pay_basis ?? 'monthly') === 'piece_rate';
     }
 
     public function employee(): BelongsTo

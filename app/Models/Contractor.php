@@ -11,11 +11,37 @@ class Contractor extends Model
 {
     use BelongsToCompany;
 
+    public const ENGAGEMENT_TYPES = [
+        'individual_consultant' => 'Individual Consultant',
+        'company_vendor' => 'Company / Service Vendor',
+        'retainer' => 'Retainer Consultant',
+    ];
+
     protected $guarded = [];
 
     protected function casts(): array
     {
-        return ['is_resident' => 'boolean', 'is_active' => 'boolean', 'wht_rate' => 'float'];
+        return [
+            'is_resident' => 'boolean',
+            'is_active' => 'boolean',
+            'wht_rate' => 'float',
+            'contract_end_date' => 'date',
+            'has_own_tpin' => 'boolean',
+            'provides_own_tools' => 'boolean',
+            'invoice_based' => 'boolean',
+        ];
+    }
+
+    public function isExpiringSoon(int $days = 30): bool
+    {
+        return $this->contract_end_date !== null
+            && $this->contract_end_date->isBetween(now()->startOfDay(), now()->addDays($days)->endOfDay());
+    }
+
+    /** Flags potential ECA/ZRA misclassification when independent-contractor markers are missing. */
+    public function hasMisclassificationRisk(): bool
+    {
+        return ! ($this->has_own_tpin && $this->invoice_based);
     }
 
     public function payments(): HasMany

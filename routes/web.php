@@ -80,6 +80,8 @@ Route::middleware('throttle:30,1')->group(function () {
 // Public employee self-onboarding form (private token link, no login needed)
 Route::get('/onboard/{token}', [\App\Http\Controllers\EmployeeOnboardingController::class, 'showPublic'])->name('onboard.show');
 Route::post('/onboard/{token}', [\App\Http\Controllers\EmployeeOnboardingController::class, 'submitPublic'])->middleware('throttle:12,1')->name('onboard.submit');
+// Signed 14-day public WHT Certificate PDF link (shared with consultants via WhatsApp)
+Route::get('/wht-certificate/{payment}/download', [ContractorController::class, 'signedWhtCertificate'])->middleware('signed')->name('wht-certificate.signed');
 
 // SEO, Sitemap & AI Discovery (LLMO)
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -492,8 +494,16 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::put('/{contractor}', [ContractorController::class, 'update'])->name('update');
             Route::post('/payments', [ContractorController::class, 'storePayment'])->name('payments.store');
             Route::post('/payments/{payment}/decide', [ContractorController::class, 'decide'])->name('payments.decide');
+            Route::get('/payments/{payment}/wht-certificate', [ContractorController::class, 'whtCertificate'])->name('payments.wht-certificate');
+            Route::post('/payments/{payment}/wht-whatsapp', [ContractorController::class, 'sendWhtWhatsApp'])->middleware('throttle:10,1')->name('payments.wht-whatsapp');
             Route::delete('/payments/{payment}', [ContractorController::class, 'destroyPayment'])->name('payments.destroy');
             Route::get('/export/{type}', [ContractorController::class, 'export'])->middleware('can:export-payroll')->name('export');
+        });
+        Route::middleware(['can:prepare-payroll'])->prefix('piece-work')->name('piece-work.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\PieceWorkController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\PieceWorkController::class, 'store'])->name('store');
+            Route::post('/{pieceWorkLog}/decide', [\App\Http\Controllers\PieceWorkController::class, 'decide'])->name('decide');
+            Route::delete('/{pieceWorkLog}', [\App\Http\Controllers\PieceWorkController::class, 'destroy'])->name('destroy');
         });
         Route::middleware(['can:manage-people', 'plan.feature:maker_checker'])->prefix('bank-changes')->name('bank-changes.')->group(function () {
             Route::get('/', [BankChangeController::class, 'index'])->name('index');

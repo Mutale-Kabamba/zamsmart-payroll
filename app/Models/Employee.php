@@ -149,6 +149,11 @@ class Employee extends Model
         return $this->hasMany(EmployeeLoan::class)->latest('id');
     }
 
+    public function pieceWorkLogs(): HasMany
+    {
+        return $this->hasMany(PieceWorkLog::class)->latest('work_date');
+    }
+
     /**
      * Effective monthly annual-leave accrual rate:
      * contract override -> org setting -> statutory minimum.

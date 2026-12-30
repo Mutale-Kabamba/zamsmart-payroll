@@ -128,21 +128,95 @@ class ContractorController extends Controller
         ])->values()->all(), $format);
     }
 
+    /** Downloadable ZRA Withholding Tax (WHT) Certificate PDF for an approved or paid payment. */
+    public function whtCertificate(ContractorPayment $payment)
+    {
+        abort_unless(in_array($payment->status, ['approved', 'paid'], true), 404);
+        $payment->load(['contractor', 'approver']);
+        $company = Tenant::company() ?? \App\Models\CompanyProfile::findOrFail($payment->company_profile_id);
+        $ref = 'WHT-'.$payment->period.'-'.str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT);
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.wht-certificate', [
+            'payment' => $payment,
+            'contractor' => $payment->contractor,
+            'company' => $company,
+            'ref' => $ref,
+        ])->setPaper('a4', 'landscape')->download("WHT_Certificate_{$ref}.pdf");
+    }
+
+    /** Public signed URL target so consultants can open their WHT Certificate PDF from WhatsApp. */
+    public function signedWhtCertificate(ContractorPayment $payment)
+    {
+        abort_unless(in_array($payment->status, ['approved', 'paid'], true), 404);
+        $payment->load(['contractor', 'approver']);
+        $company = \App\Models\CompanyProfile::findOrFail($payment->company_profile_id);
+        $ref = 'WHT-'.$payment->period.'-'.str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT);
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.wht-certificate', [
+            'payment' => $payment,
+            'contractor' => $payment->contractor,
+            'company' => $company,
+            'ref' => $ref,
+        ])->setPaper('a4', 'landscape')->stream("WHT_Certificate_{$ref}.pdf");
+    }
+
+    /** Send the consultant's WHT Certificate PDF via WhatsApp (WaAPI) with a 14-day signed download link. */
+    public function sendWhtWhatsApp(ContractorPayment $payment, \App\Services\WhatsApp\WaApiClient $waApi): RedirectResponse
+    {
+        abort_unless(in_array($payment->status, ['approved', 'paid'], true), 404);
+        $payment->load('contractor');
+        $contractor = $payment->contractor;
+        $phone = $contractor->whatsapp_phone ?: $contractor->phone;
+
+        if (blank($phone)) {
+            return back()->withErrors(['contractor' => "Add a WhatsApp / phone number for {$contractor->name} first."]);
+        }
+
+        $company = Tenant::company();
+        $ref = 'WHT-'.$payment->period.'-'.str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT);
+        $signedUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'wht-certificate.signed',
+            now()->addDays(14),
+            ['payment' => $payment->id]
+        );
+
+        $caption = "*{$company?->name}* — WHT Certificate ({$ref})\n"
+            ."Invoice: ".($payment->invoice_no ?: '—')."\n"
+            ."Gross: K".number_format($payment->gross, 2)."\n"
+            ."WHT (".number_format($payment->wht_rate * 100, 1)."%): K".number_format($payment->wht_amount, 2)."\n"
+            ."Net Paid: K".number_format($payment->net, 2)."\n"
+            ."Download (valid 14 days): {$signedUrl}";
+
+        $result = $waApi->sendDocument($phone, $signedUrl, "WHT_Certificate_{$ref}.pdf", $caption);
+        if (! $result['ok']) {
+            return back()->withErrors(['contractor' => 'WhatsApp delivery failed: '.($result['error'] ?? 'Unknown error')]);
+        }
+
+        return back()->with('success', "WHT Certificate {$ref} sent via WhatsApp to {$contractor->name}.");
+    }
+
     private function validated(Request $request): array
     {
         $request->merge([
             'tpin' => \App\Support\ZambiaInput::normalizeDigits($request->input('tpin')),
             'nrc_number' => \App\Support\ZambiaInput::normalizeNrc($request->input('nrc_number')),
             'phone' => \App\Support\ZambiaInput::normalizePhone($request->input('phone')),
+            'whatsapp_phone' => \App\Support\ZambiaInput::normalizePhone($request->input('whatsapp_phone')),
             'email' => $request->filled('email') ? strtolower(trim((string) $request->input('email'))) : null,
         ]);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'engagement_type' => ['nullable', 'in:individual_consultant,company_vendor,retainer'],
+            'contract_end_date' => ['nullable', 'date'],
             'tpin' => ['nullable', 'string', 'max:50', \App\Support\ZambiaInput::tpinRule()],
             'nrc_number' => ['nullable', 'string', 'max:30', \App\Support\ZambiaInput::nrcRule()],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30', \App\Support\ZambiaInput::phoneRule()],
+            'whatsapp_phone' => ['nullable', 'string', 'max:30', \App\Support\ZambiaInput::phoneRule()],
+            'has_own_tpin' => ['nullable', 'boolean'],
+            'provides_own_tools' => ['nullable', 'boolean'],
+            'invoice_based' => ['nullable', 'boolean'],
             'service' => ['nullable', 'string', 'max:255'],
             'is_resident' => ['nullable', 'boolean'],
             'wht_rate_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
@@ -156,6 +230,10 @@ class ContractorController extends Controller
         ]);
 
         $data['is_resident'] = $request->boolean('is_resident');
+        $data['has_own_tpin'] = $request->boolean('has_own_tpin') || filled($data['tpin'] ?? null);
+        $data['provides_own_tools'] = $request->boolean('provides_own_tools');
+        $data['invoice_based'] = $request->has('invoice_based') ? $request->boolean('invoice_based') : true;
+        $data['engagement_type'] = $data['engagement_type'] ?? 'individual_consultant';
         $data['wht_rate'] = isset($data['wht_rate_percent']) && $data['wht_rate_percent'] !== '' ? round($data['wht_rate_percent'] / 100, 4) : null;
         unset($data['wht_rate_percent']);
 

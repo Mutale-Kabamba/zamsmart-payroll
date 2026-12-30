@@ -72,6 +72,10 @@
                                             <form method="POST" action="{{ route('contractors.payments.decide', $payment) }}" class="inline">@csrf<input type="hidden" name="action" value="paid"><button class="text-emerald-700 hover:underline">Mark paid</button></form>
                                         @endcan
                                     @endif
+                                    @if($payment->isLocked())
+                                        <a href="{{ route('contractors.payments.wht-certificate', $payment) }}" class="text-sky-700 hover:underline ml-2">WHT PDF</a>
+                                        <form method="POST" action="{{ route('contractors.payments.wht-whatsapp', $payment) }}" class="inline ml-2">@csrf<button class="text-emerald-700 hover:underline">WhatsApp WHT</button></form>
+                                    @endif
                                     @unless($payment->isLocked())
                                         <form method="POST" action="{{ route('contractors.payments.destroy', $payment) }}" class="inline ml-2" data-confirm="Delete this payment?">@csrf @method('DELETE')<button class="text-red-600 hover:underline">Delete</button></form>
                                     @endunless

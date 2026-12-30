@@ -389,10 +389,23 @@ class EmployeeController extends Controller
             ? round(collect($recurringEarnings)->where('is_taxable', false)->sum('amount'), 2)
             : (float) ($data['non_taxable_allowances'] ?? 0);
 
+        $isGraduateIntern = $data['contract_type'] === 'internship' && ($data['internship_subtype'] ?? null) === 'graduate_intern';
+        $isAcademicAttachment = $data['contract_type'] === 'internship' && ($data['internship_subtype'] ?? null) === 'academic_attachment';
+        $gratuityRate = in_array($data['contract_type'], ['fixed_term'], true) || $isGraduateIntern
+            ? ((float) ($data['gratuity_percent'] ?? ($isGraduateIntern ? 0 : 25)) / 100)
+            : 0;
+
         EmployeeContract::updateOrCreate(
             ['employee_id' => $employee->id, 'is_active' => true],
             [
                 'contract_type' => $data['contract_type'],
+                'internship_subtype' => $data['contract_type'] === 'internship' ? ($data['internship_subtype'] ?? 'academic_attachment') : null,
+                'institution_name' => $data['contract_type'] === 'internship' ? ($data['institution_name'] ?? null) : null,
+                'attachment_letter_document_id' => $data['contract_type'] === 'internship' ? ($data['attachment_letter_document_id'] ?? null) : null,
+                'stipend_mode' => $data['contract_type'] === 'internship' ? (bool) ($data['stipend_mode'] ?? $isAcademicAttachment) : false,
+                'pay_basis' => $data['pay_basis'] ?? $employee->pay_basis ?? 'monthly',
+                'piece_unit_label' => ($data['pay_basis'] ?? 'monthly') === 'piece_rate' ? ($data['piece_unit_label'] ?? 'unit') : null,
+                'piece_default_rate' => ($data['pay_basis'] ?? 'monthly') === 'piece_rate' ? ($data['piece_default_rate'] ?? null) : null,
                 'currency' => $data['currency'] ?? 'ZMW',
                 'basic_salary' => $basicSalary,
                 'housing_allowance' => $data['housing_allowance'] ?? 0,
@@ -400,7 +413,7 @@ class EmployeeController extends Controller
                 'other_taxable_allowances' => $otherTaxable,
                 'non_taxable_allowances' => $nonTaxable,
                 'recurring_earnings' => $recurringEarnings,
-                'gratuity_rate' => $data['contract_type'] === 'fixed_term' ? ((float) ($data['gratuity_percent'] ?? 25) / 100) : 0,
+                'gratuity_rate' => $gratuityRate,
                 'leave_accrual_rate' => isset($data['leave_accrual_rate']) && $data['leave_accrual_rate'] !== '' ? (float) $data['leave_accrual_rate'] : null,
                 'leave_daily_divisor' => isset($data['leave_daily_divisor']) && $data['leave_daily_divisor'] !== '' ? (int) $data['leave_daily_divisor'] : null,
                 'recurring_deductions' => $deductions,
@@ -575,7 +588,13 @@ class EmployeeController extends Controller
             'hire_date' => ['required', 'date'],
             'annual_leave_balance' => ['nullable', 'numeric', 'min:0'],
             'status' => ['required', 'in:active,inactive,terminated'],
-            'contract_type' => ['required', 'in:permanent,fixed_term,casual'],
+            'contract_type' => ['required', 'in:permanent,fixed_term,casual,internship'],
+            'internship_subtype' => ['nullable', 'in:academic_attachment,graduate_intern'],
+            'institution_name' => ['nullable', 'string', 'max:150'],
+            'attachment_letter_document_id' => ['nullable', 'integer', Rule::exists('employee_documents', 'id')],
+            'stipend_mode' => ['nullable', 'boolean'],
+            'piece_unit_label' => ['nullable', 'string', 'max:40'],
+            'piece_default_rate' => ['nullable', 'numeric', 'min:0'],
             'currency' => ['nullable', Rule::in(array_keys(\App\Models\EmployeeContract::CURRENCIES))],
             'basic_salary' => ['required', 'numeric', 'min:0'],
             'housing_allowance' => ['nullable', 'numeric', 'min:0'],
@@ -583,7 +602,7 @@ class EmployeeController extends Controller
             'other_taxable_allowances' => ['nullable', 'numeric', 'min:0'],
             'non_taxable_allowances' => ['nullable', 'numeric', 'min:0'],
             'gratuity_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'leave_accrual_rate' => ['nullable', 'numeric', 'min:2', 'max:10'],
+            'leave_accrual_rate' => ['nullable', 'numeric', 'min:0', 'max:10'],
             'leave_daily_divisor' => ['nullable', 'integer', 'min:1', 'max:31'],
             'contract_start_date' => ['nullable', 'date'],
             'contract_end_date' => ['nullable', 'date'],
@@ -617,6 +636,17 @@ class EmployeeController extends Controller
         if (filled($data['bank_account_no'] ?? null)
             && $problems = \App\Support\PaymentDetails::problems($data['payment_method'], $data['bank_name'] ?? null, $data['bank_account_no'])) {
             throw \Illuminate\Validation\ValidationException::withMessages(['bank_account_no' => $problems]);
+        }
+
+        // Require an attachment letter on academic internships before exempting NAPSA or minimum wage.
+        if (($data['contract_type'] ?? null) === 'internship'
+            && ($data['internship_subtype'] ?? null) === 'academic_attachment'
+            && (! empty($data['napsa_exempt']) || ! empty($data['is_wage_exempt']))
+            && empty($data['attachment_letter_document_id'])
+            && empty($data['napsa_exemption_document_id'])) {
+            throw ValidationException::withMessages([
+                'attachment_letter_document_id' => 'Upload and link the University / College attachment letter before exempting an Academic Attachment intern from NAPSA or minimum wage.',
+            ]);
         }
 
         return $data;

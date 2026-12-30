@@ -122,6 +122,13 @@ class PayrollRunService
         [$periodStart, $periodEnd] = $this->periodBounds($run);
         $contract = $employee->activeContract->forRun($run);
 
+        // Piece-rate workers draw their basic earnings from approved, unbilled piece_work_logs for the month.
+        if ($contract->isPieceRate() || ($employee->pay_basis ?? 'monthly') === 'piece_rate') {
+            $pieceTotal = app(\App\Services\PieceWorkService::class)->approvedTotalFor($employee->id, $run->period);
+            $contract = $contract->replicate();
+            $contract->basic_salary = $pieceTotal;
+        }
+
         // Approved unpaid leave days in this month only (leave spanning two months is split).
         $unpaidLeaveDays = $this->unpaidLeaveDaysFor($employee->id, $periodStart, $periodEnd);
 
@@ -736,6 +743,7 @@ class PayrollRunService
             }
 
             $this->loans->recordPayrollRepayments($run, $approver);
+            app(\App\Services\PieceWorkService::class)->markPaidForRun($run);
 
             $run->update([
                 'status' => 'approved',
