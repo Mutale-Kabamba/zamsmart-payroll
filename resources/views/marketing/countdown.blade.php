@@ -29,9 +29,33 @@
             padding: 20px 20px;
             text-align: center;
         }
-        @media (min-width: 900px) and (min-height: 680px) {
-            .zs-shell { height: 100dvh; padding: 18px 28px; }
+        @media (min-width: 900px) and (min-height: 760px) {
+            .zs-shell { height: 100dvh; padding: 20px 28px; }
         }
+        @media (max-width: 600px) {
+            .zs-shell { padding: 28px 16px 24px; justify-content: flex-start; }
+            .zs-inner { gap: 16px; }
+            .zs-brand { font-size: 18px; }
+            .zs-brand-mark { width: 20px; height: 20px; }
+            .zs-title { font-size: 30px; }
+            .zs-subtitle { font-size: 14.5px; }
+            .zs-grid { gap: 10px; }
+            .zs-card { padding: 16px 10px; border-radius: 14px; }
+            .zs-num { font-size: 32px; }
+            .zs-btn-primary { width: 100%; max-width: 300px; padding: 13px 20px; font-size: 15px; }
+            .zs-contrib-box { padding: 16px; border-radius: 14px; }
+            .zs-avatar { width: 46px; height: 46px; font-size: 15px; }
+            .zs-c-name { font-size: 15.5px; }
+            .zs-c-bio { font-size: 13px; -webkit-line-clamp: 4; }
+            .zs-modal-panel { padding: 20px 18px; border-radius: 14px; }
+        }
+        .zs-credit {
+            margin-top: 8px;
+            font-size: 11.5px;
+            letter-spacing: 0.06em;
+            color: rgba(255,255,255,0.42);
+        }
+        .zs-credit strong { color: rgba(255,255,255,0.68); font-weight: 600; }
         .zs-glow-1 {
             position: absolute; right: -140px; top: -140px; width: 420px; height: 420px;
             border-radius: 50%; background: radial-gradient(circle, rgba(74,168,255,0.22) 0%, transparent 70%); pointer-events: none;
@@ -284,6 +308,8 @@
                 @endif
             </div>
         @endif
+
+        <p class="zs-credit">by <strong>Ori Studio Limited</strong></p>
     </div>
 </main>
 
