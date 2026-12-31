@@ -103,6 +103,9 @@
             <input name="website_url" type="url" value="{{ old('website_url', $item->website_url) }}" placeholder="Website URL (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <input name="linkedin_url" type="url" value="{{ old('linkedin_url', $item->linkedin_url) }}" placeholder="LinkedIn URL (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <input name="github_url" type="url" value="{{ old('github_url', $item->github_url) }}" placeholder="GitHub URL (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input name="x_url" type="url" value="{{ old('x_url', $item->x_url) }}" placeholder="X / Twitter URL (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input name="facebook_url" type="url" value="{{ old('facebook_url', $item->facebook_url) }}" placeholder="Facebook URL (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input name="instagram_url" type="url" value="{{ old('instagram_url', $item->instagram_url) }}" placeholder="Instagram URL (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <div class="flex items-center gap-4 text-xs text-slate-700 pt-1">
                 <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $item->is_featured)) class="rounded border-slate-300"> Featured</label>
                 <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $item->is_active ?? true)) class="rounded border-slate-300"> Active (visible)</label>

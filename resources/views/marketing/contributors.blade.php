@@ -58,42 +58,40 @@
                             </span>
                         </div>
 
-                        {{-- Name + verified checkmark + subtitle + action buttons --}}
-                        <div class="mt-3 flex items-start justify-between gap-3">
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5">
-                                    <h2 class="text-lg font-bold text-slate-900 truncate">{{ $c->name }}</h2>
-                                    @if($c->is_featured)
-                                        <svg class="h-4 w-4 text-accent shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-label="Featured contributor">
-                                            <path d="M12 2l2.4 2.1 3.2-.3 1.2 3 2.9 1.5-.8 3.1 1.6 2.8-2.2 2.3.1 3.2-3.1.8-1.6 2.8-3-1.2-3 1.2-1.6-2.8-3.1-.8.1-3.2-2.2-2.3 1.6-2.8-.8-3.1 2.9-1.5 1.2-3 3.2.3L12 2zm-1.1 13.7l5.3-5.3-1.4-1.4-3.9 3.9-1.8-1.8-1.4 1.4 3.2 3.2z"/>
-                                        </svg>
-                                    @endif
-                                </div>
-                                <p class="text-xs text-slate-400 font-medium truncate">
-                                    {{ $c->organization ? '@'.\Illuminate\Support\Str::slug($c->organization, '_') : $c->role_title }}
-                                </p>
+                        {{-- Name + verified checkmark + Title | Org + Social icon links --}}
+                        <div class="mt-3">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h2 class="text-lg font-bold text-slate-900 leading-snug">{{ $c->name }}</h2>
+                                @if($c->is_featured)
+                                    <svg class="h-4 w-4 text-accent shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-label="Featured contributor">
+                                        <path d="M12 2l2.4 2.1 3.2-.3 1.2 3 2.9 1.5-.8 3.1 1.6 2.8-2.2 2.3.1 3.2-3.1.8-1.6 2.8-3-1.2-3 1.2-1.6-2.8-3.1-.8.1-3.2-2.2-2.3 1.6-2.8-.8-3.1 2.9-1.5 1.2-3 3.2.3L12 2zm-1.1 13.7l5.3-5.3-1.4-1.4-3.9 3.9-1.8-1.8-1.4 1.4 3.2 3.2z"/>
+                                    </svg>
+                                @endif
                             </div>
+                            <p class="mt-0.5 text-xs font-medium text-slate-500">
+                                {{ $c->role_title }}@if($c->organization) <span class="text-slate-300 mx-1">|</span> {{ $c->organization }}@endif
+                            </p>
 
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                @if($c->website_url)
-                                    <a href="{{ $c->website_url }}" target="_blank" rel="noopener noreferrer"
-                                       class="inline-flex items-center gap-1 rounded-lg bg-navy-950 hover:bg-navy-900 text-white px-3 py-1.5 text-xs font-semibold transition">
-                                        Visit
-                                    </a>
-                                @endif
-                                @if($c->linkedin_url)
-                                    <a href="{{ $c->linkedin_url }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"
-                                       class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-accent hover:text-accent transition">
-                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 110-4.13 2.06 2.06 0 010 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>
-                                    </a>
-                                @endif
-                                @if($c->github_url)
-                                    <a href="{{ $c->github_url }}" target="_blank" rel="noopener noreferrer" aria-label="GitHub"
-                                       class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-accent hover:text-accent transition">
-                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 00-3.79 23.39c.6.11.82-.26.82-.58v-2.02c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 016 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.25 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.82.58A12 12 0 0012 .5z"/></svg>
-                                    </a>
-                                @endif
-                            </div>
+                            @php
+                                $socialLinks = array_filter([
+                                    ['url' => $c->website_url, 'label' => 'Website', 'path' => 'M12 2a10 10 0 100 20 10 10 0 000-20zm7.93 9h-3.09a15.3 15.3 0 00-1.38-5.04A8.03 8.03 0 0119.93 11zM12 4.04c.83 1.2 1.87 3.5 2.19 6.96H9.81C10.13 7.54 11.17 5.24 12 4.04zM4.07 13h3.09a15.3 15.3 0 001.38 5.04A8.03 8.03 0 014.07 13zm3.09-2H4.07a8.03 8.03 0 014.47-5.04A15.3 15.3 0 007.16 11zM12 19.96c-.83-1.2-1.87-3.5-2.19-6.96h4.38c-.32 3.46-1.36 5.76-2.19 6.96zm3.46-1.92A15.3 15.3 0 0016.84 13h3.09a8.03 8.03 0 01-4.47 5.04z'],
+                                    ['url' => $c->linkedin_url, 'label' => 'LinkedIn', 'path' => 'M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 110-4.13 2.06 2.06 0 010 4.13zM7.12 20.45H3.56V9h3.56v11.45z'],
+                                    ['url' => $c->x_url, 'label' => 'X', 'path' => 'M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64z'],
+                                    ['url' => $c->facebook_url, 'label' => 'Facebook', 'path' => 'M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0022 12z'],
+                                    ['url' => $c->instagram_url, 'label' => 'Instagram', 'path' => 'M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 7a5 5 0 100 10 5 5 0 000-10zm0 8.2a3.2 3.2 0 110-6.4 3.2 3.2 0 010 6.4zm5.2-9.6a1.2 1.2 0 100 2.4 1.2 1.2 0 000-2.4z'],
+                                    ['url' => $c->github_url, 'label' => 'GitHub', 'path' => 'M12 .5a12 12 0 00-3.79 23.39c.6.11.82-.26.82-.58v-2.02c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 016 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.25 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.82.58A12 12 0 0012 .5z'],
+                                ], fn ($s) => filled($s['url']));
+                            @endphp
+                            @if(! empty($socialLinks))
+                                <div class="mt-3 flex flex-wrap items-center gap-2">
+                                    @foreach($socialLinks as $s)
+                                        <a href="{{ $s['url'] }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $s['label'] }}" title="{{ $s['label'] }}"
+                                           class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:border-accent hover:bg-accent/10 hover:text-navy-950 transition">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{ $s['path'] }}"/></svg>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
 
                         {{-- About / Contribution bio --}}
@@ -104,19 +102,19 @@
                             </p>
                         </div>
 
-                        {{-- Clean 3-column bottom metadata strip (ZamSmart fields) --}}
-                        <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-left">
-                            <div class="min-w-0">
-                                <div class="text-xs font-bold text-slate-900 truncate">{{ $c->role_title }}</div>
-                                <div class="text-[11px] text-slate-400">Role</div>
+                        {{-- Full, non-truncated bottom metadata strip --}}
+                        <div class="mt-5 pt-4 border-t border-slate-100 space-y-2 text-xs">
+                            <div class="flex items-start justify-between gap-3">
+                                <span class="text-slate-400 shrink-0">Role</span>
+                                <span class="font-semibold text-slate-900 text-right">{{ $c->role_title }}</span>
                             </div>
-                            <div class="min-w-0">
-                                <div class="text-xs font-bold text-slate-900 truncate">{{ $c->organization ?: 'Independent' }}</div>
-                                <div class="text-[11px] text-slate-400">Org</div>
+                            <div class="flex items-start justify-between gap-3">
+                                <span class="text-slate-400 shrink-0">Organization</span>
+                                <span class="font-semibold text-slate-900 text-right">{{ $c->organization ?: 'Independent' }}</span>
                             </div>
-                            <div class="min-w-0">
-                                <div class="text-xs font-bold {{ $c->is_featured ? 'text-accent' : 'text-emerald-600' }} truncate">{{ $c->is_featured ? 'Featured' : 'Verified' }}</div>
-                                <div class="text-[11px] text-slate-400">Status</div>
+                            <div class="flex items-start justify-between gap-3">
+                                <span class="text-slate-400 shrink-0">Status</span>
+                                <span class="font-bold {{ $c->is_featured ? 'text-accent' : 'text-emerald-600' }}">{{ $c->is_featured ? 'Featured' : 'Verified' }}</span>
                             </div>
                         </div>
                     </div>
