@@ -42,7 +42,7 @@
             .zs-grid { gap: 10px; }
             .zs-card { padding: 16px 10px; border-radius: 14px; }
             .zs-num { font-size: 32px; }
-            .zs-btn-primary { width: 100%; max-width: 300px; padding: 13px 20px; font-size: 15px; }
+            .zs-btn-primary, .zs-btn-secondary { width: 100%; max-width: 300px; padding: 13px 20px; font-size: 15px; }
             .zs-contrib-box { padding: 16px; border-radius: 14px; }
             .zs-avatar { width: 46px; height: 46px; font-size: 15px; }
             .zs-c-name { font-size: 15.5px; }
@@ -121,6 +121,22 @@
         }
         .zs-btn-primary:hover { background: #74beff; transform: translateY(-1px); }
 
+        .zs-actions-row {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; width: 100%;
+        }
+        .zs-btn-secondary {
+            appearance: none; cursor: pointer;
+            background: rgba(255,255,255,0.08); color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.38);
+            font-family: inherit; font-size: 15.5px; font-weight: 600;
+            padding: 13px 28px; border-radius: 12px;
+            backdrop-filter: blur(6px);
+            transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+        }
+        .zs-btn-secondary:hover { background: rgba(255,255,255,0.16); border-color: #ffffff; transform: translateY(-1px); }
+        .zs-early-note {
+            margin: -12px 0 0; font-size: 12.5px; font-weight: 600; color: rgba(124,196,255,0.9); letter-spacing: 0.04em;
+        }
         /* Spacious Embedded Contributor Slider */
         .zs-contrib-box {
             width: 100%; max-width: 860px; margin-top: 10px;
@@ -261,6 +277,7 @@
         </div>
 
         <span class="zs-pill"><span class="zs-dot"></span> Launching 4 March 2027</span>
+        <p class="zs-early-note">Open to Early Testers &bull; 1 Feb 2027</p>
 
         <h1 class="zs-title">
             Building Zambia's Smartest<br>
@@ -285,8 +302,9 @@
             ZamSmart Payroll is Live!
         </div>
 
-        <div>
+        <div class="zs-actions-row">
             <button type="button" data-open-build-modal class="zs-btn-primary">+ Add to the Build</button>
+            <button type="button" data-open-early-modal class="zs-btn-secondary">Register Early Access</button>
         </div>
 
         @if($contributors->isNotEmpty())
@@ -403,6 +421,69 @@
                 <button type="button" id="zs-step-next" class="zs-btn-navy">Next &rarr;</button>
                 <button type="submit" id="zs-step-submit" class="zs-btn-navy hidden">Submit Contribution &rarr;</button>
             </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modal 2: Register Early Access (Essential Company Information) --}}
+<div id="zs-early-modal" class="zs-modal">
+    <div id="zs-early-modal-panel" class="zs-modal-panel">
+        <button type="button" data-close-early-modal class="zs-close" aria-label="Close">&times;</button>
+        <p class="zs-step-label">Early Testing &bull; Opens 1 Feb 2027</p>
+        <h2 class="zs-modal-title">Register Early Access</h2>
+        <p style="margin:4px 0 14px; font-size:13px; color:#64748b;">Reserve a spot for your company to test ZamSmart Payroll free ahead of our 4 March 2027 public launch.</p>
+
+        <form method="POST" action="{{ route('countdown.early-access') }}">
+            @csrf
+            <div class="zs-field">
+                <label>Company / Organization Name *</label>
+                <input name="company_name" required placeholder="e.g. Lusaka Logistics Ltd">
+            </div>
+            <div class="zs-form-row">
+                <div class="zs-field">
+                    <label>Contact Full Name *</label>
+                    <input name="name" required placeholder="e.g. Chanda Mulenga">
+                </div>
+                <div class="zs-field">
+                    <label>Work Email *</label>
+                    <input name="email" type="email" required placeholder="hr@company.co.zm">
+                </div>
+            </div>
+            <div class="zs-form-row">
+                <div class="zs-field">
+                    <label>Phone / WhatsApp *</label>
+                    <input name="phone" required placeholder="+260 977 000 000">
+                </div>
+                <div class="zs-field">
+                    <label>Approx. Staff Size *</label>
+                    <select name="staff_size" required>
+                        <option value="1-10">1 – 10 employees</option>
+                        <option value="11-50" selected>11 – 50 employees</option>
+                        <option value="51-150">51 – 150 employees</option>
+                        <option value="150+">150+ employees</option>
+                    </select>
+                </div>
+            </div>
+            <div class="zs-form-row">
+                <div class="zs-field">
+                    <label>Industry / Sector</label>
+                    <input name="industry" placeholder="e.g. Construction, NGO, Retail">
+                </div>
+                <div class="zs-field">
+                    <label>Current Payroll Method</label>
+                    <select name="current_method">
+                        <option value="Excel / Spreadsheets">Excel / Spreadsheets</option>
+                        <option value="Manual / Paper">Manual / Paper</option>
+                        <option value="Sage / QuickBooks">Sage / QuickBooks</option>
+                        <option value="Other Payroll Software">Other Payroll Software</option>
+                    </select>
+                </div>
+            </div>
+            <div class="zs-field">
+                <label>Notes / Needs (optional)</label>
+                <textarea name="notes" rows="2" placeholder="Any specific workflows, branches, or payroll dates we should know about…"></textarea>
+            </div>
+            <button type="submit" class="zs-btn-navy" style="width:100%; padding:11px;">Request Early Access &rarr;</button>
         </form>
     </div>
 </div>
@@ -569,7 +650,20 @@
     document.querySelectorAll('[data-open-build-modal]').forEach((b) => b.addEventListener('click', openModal));
     document.querySelectorAll('[data-close-build-modal]').forEach((b) => b.addEventListener('click', closeModal));
     modal?.addEventListener('click', (e) => { if (panel && !panel.contains(e.target)) closeModal(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    // 6. Early Access Modal Open / Close
+    const earlyModal = document.getElementById('zs-early-modal');
+    const earlyPanel = document.getElementById('zs-early-modal-panel');
+    const openEarly = () => { earlyModal?.classList.add('open'); document.body.style.overflow = 'hidden'; };
+    const closeEarly = () => { earlyModal?.classList.remove('open'); document.body.style.overflow = ''; };
+
+    document.querySelectorAll('[data-open-early-modal]').forEach((b) => b.addEventListener('click', openEarly));
+    document.querySelectorAll('[data-close-early-modal]').forEach((b) => b.addEventListener('click', closeEarly));
+    earlyModal?.addEventListener('click', (e) => { if (earlyPanel && !earlyPanel.contains(e.target)) closeEarly(); });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeModal(); closeEarly(); }
+    });
 })();
 </script>
 </body>

@@ -77,5 +77,21 @@ class ContributorsTest extends TestCase
             'email' => 'mwansa@example.zm',
             'topic' => 'Contribution',
         ]);
+
+        $this->post(route('countdown.early-access'), [
+            'company_name' => 'Copperbelt Logistics Ltd',
+            'name' => 'Mutale Banda',
+            'email' => 'mutale@copperbelt.zm',
+            'phone' => '0977112233',
+            'staff_size' => '11-50',
+            'industry' => 'Logistics',
+            'current_method' => 'Excel / Spreadsheets',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('inquiries', [
+            'email' => 'mutale@copperbelt.zm',
+            'company' => 'Copperbelt Logistics Ltd',
+            'topic' => 'Employer Onboarding',
+        ]);
     }
 }

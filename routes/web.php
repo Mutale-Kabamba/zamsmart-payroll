@@ -122,6 +122,41 @@ Route::post('/countdown/contribute', function (\Illuminate\Http\Request $request
 
     return back()->with('success', 'Thank you! Your contribution has been sent to the ZamSmart team.');
 })->middleware('throttle:8,1')->name('countdown.contribute');
+Route::post('/countdown/early-access', function (\Illuminate\Http\Request $request) {
+    $data = $request->validate([
+        'company_name' => ['required', 'string', 'max:150'],
+        'name' => ['required', 'string', 'max:150'],
+        'email' => ['required', 'email', 'max:150'],
+        'phone' => ['required', 'string', 'max:40'],
+        'staff_size' => ['required', 'string', 'max:30'],
+        'industry' => ['nullable', 'string', 'max:120'],
+        'current_method' => ['nullable', 'string', 'max:80'],
+        'notes' => ['nullable', 'string', 'max:1500'],
+    ]);
+
+    $summary = implode("\n", array_filter([
+        'Early Access Registration (Opens 1 Feb 2027)',
+        "Company: {$data['company_name']}",
+        "Staff Size: {$data['staff_size']}",
+        ! empty($data['industry']) ? "Industry: {$data['industry']}" : null,
+        ! empty($data['current_method']) ? "Current Method: {$data['current_method']}" : null,
+        ! empty($data['notes']) ? "\nNotes:\n{$data['notes']}" : null,
+    ]));
+
+    \App\Models\Inquiry::create([
+        'name' => $data['name'],
+        'email' => $data['email'],
+        'phone' => $data['phone'],
+        'company' => $data['company_name'],
+        'topic' => 'Employer Onboarding',
+        'message' => $summary,
+        'status' => \App\Models\Inquiry::STATUS_NEW,
+        'ip_address' => $request->ip(),
+        'user_agent' => substr((string) $request->userAgent(), 0, 255),
+    ]);
+
+    return back()->with('success', "You're registered for Early Access! We'll reach out ahead of 1 Feb 2027.");
+})->middleware('throttle:8,1')->name('countdown.early-access');
 // Signed 14-day public WHT Certificate PDF link (shared with consultants via WhatsApp)
 Route::get('/wht-certificate/{payment}/download', [ContractorController::class, 'signedWhtCertificate'])->middleware('signed')->name('wht-certificate.signed');
 
