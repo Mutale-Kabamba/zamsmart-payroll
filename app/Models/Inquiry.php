@@ -13,6 +13,7 @@ class Inquiry extends Model
         'Request a Demo',
         'Employer Onboarding',
         'Compliance & Statutory Question',
+        'Contribution',
         'Technical Support',
     ];
 

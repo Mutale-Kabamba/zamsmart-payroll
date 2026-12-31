@@ -120,7 +120,7 @@
                             <select id="topic" name="topic" required
                                     class="w-full border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15">
                                 @foreach(\App\Models\Inquiry::TOPICS as $t)
-                                    <option value="{{ $t }}" @selected(old('topic') === $t)>{{ $t }}</option>
+                                    <option value="{{ $t }}" @selected(old('topic', request()->query('topic')) === $t)>{{ $t }}</option>
                                 @endforeach
                             </select>
                         </div>

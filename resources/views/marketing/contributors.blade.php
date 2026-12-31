@@ -123,7 +123,7 @@
                     Whether you're an HR manager, accountant, tax adviser, or developer with insights on Zambian payroll and labour laws, we'd love to collaborate.
                 </p>
             </div>
-            <a href="{{ route('contact.show') }}" class="shrink-0 inline-block bg-accent hover:bg-sky-400 text-navy-950 font-bold text-sm px-6 py-3 transition">
+            <a href="{{ route('contact.show', ['topic' => 'Contribution']) }}" class="shrink-0 inline-block bg-accent hover:bg-sky-400 text-navy-950 font-bold text-sm px-6 py-3 transition">
                 Get in Touch &rarr;
             </a>
         </div>
