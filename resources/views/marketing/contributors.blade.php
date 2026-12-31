@@ -29,59 +29,100 @@
             </div>
         @endif
 
-        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             @forelse($contributors as $c)
                 <article x-show="filter === 'all' || filter === '{{ $c->category }}'"
                          x-transition
-                         class="flex flex-col bg-white border border-slate-200 p-6 shadow-sm hover:shadow-md transition {{ $c->is_featured ? 'border-t-4 border-t-accent' : '' }}">
-                    <div class="flex items-start gap-4">
-                        @if($avatar = $c->avatarUrl())
-                            <img src="{{ $avatar }}" alt="{{ $c->name }}" class="h-14 w-14 rounded-full object-cover border border-slate-200 shrink-0">
-                        @else
-                            <div class="h-14 w-14 rounded-full bg-navy-950 text-white flex items-center justify-center font-bold text-base shrink-0">
-                                {{ $c->initials() }}
-                            </div>
-                        @endif
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h2 class="text-lg font-bold text-slate-900 leading-snug">{{ $c->name }}</h2>
-                                @if($c->is_featured)
-                                    <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-accent/15 text-navy-950">Featured</span>
+                         class="flex flex-col rounded-3xl bg-slate-100/90 p-2 shadow-sm ring-1 ring-slate-200/80 hover:shadow-lg transition">
+                    {{-- Soft ZamSmart Navy -> Accent gradient cover banner --}}
+                    <div class="relative h-28 rounded-2xl overflow-hidden bg-gradient-to-br from-navy-950 via-[#0d3b7d] to-accent">
+                        <div class="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/15 blur-xl"></div>
+                        <div class="pointer-events-none absolute left-1/3 bottom-0 h-20 w-40 rounded-full bg-accent/30 blur-lg"></div>
+                    </div>
+
+                    {{-- Inner crisp white card --}}
+                    <div class="relative -mt-3 flex-1 flex flex-col rounded-2xl bg-white px-5 pb-5 pt-3 shadow-sm">
+                        {{-- Overlapping circular avatar + top-right category chip --}}
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="-mt-14 shrink-0">
+                                @if($avatar = $c->avatarUrl())
+                                    <img src="{{ $avatar }}" alt="{{ $c->name }}" class="h-20 w-20 rounded-full object-cover ring-4 ring-white bg-white shadow-md">
+                                @else
+                                    <div class="h-20 w-20 rounded-full bg-navy-950 text-white flex items-center justify-center font-bold text-xl ring-4 ring-white shadow-md">
+                                        {{ $c->initials() }}
+                                    </div>
                                 @endif
                             </div>
-                            <p class="text-sm font-semibold text-accent">{{ $c->role_title }}</p>
-                            @if($c->organization)
-                                <p class="text-xs text-slate-500 mt-0.5">{{ $c->organization }}</p>
-                            @endif
+                            <span class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600 shadow-xs">
+                                {{ $c->categoryLabel() }}
+                            </span>
+                        </div>
+
+                        {{-- Name + verified checkmark + subtitle + action buttons --}}
+                        <div class="mt-3 flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h2 class="text-lg font-bold text-slate-900 truncate">{{ $c->name }}</h2>
+                                    @if($c->is_featured)
+                                        <svg class="h-4 w-4 text-accent shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-label="Featured contributor">
+                                            <path d="M12 2l2.4 2.1 3.2-.3 1.2 3 2.9 1.5-.8 3.1 1.6 2.8-2.2 2.3.1 3.2-3.1.8-1.6 2.8-3-1.2-3 1.2-1.6-2.8-3.1-.8.1-3.2-2.2-2.3 1.6-2.8-.8-3.1 2.9-1.5 1.2-3 3.2.3L12 2zm-1.1 13.7l5.3-5.3-1.4-1.4-3.9 3.9-1.8-1.8-1.4 1.4 3.2 3.2z"/>
+                                        </svg>
+                                    @endif
+                                </div>
+                                <p class="text-xs text-slate-400 font-medium truncate">
+                                    {{ $c->organization ? '@'.\Illuminate\Support\Str::slug($c->organization, '_') : $c->role_title }}
+                                </p>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                @if($c->website_url)
+                                    <a href="{{ $c->website_url }}" target="_blank" rel="noopener noreferrer"
+                                       class="inline-flex items-center gap-1 rounded-lg bg-navy-950 hover:bg-navy-900 text-white px-3 py-1.5 text-xs font-semibold transition">
+                                        Visit
+                                    </a>
+                                @endif
+                                @if($c->linkedin_url)
+                                    <a href="{{ $c->linkedin_url }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"
+                                       class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-accent hover:text-accent transition">
+                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 110-4.13 2.06 2.06 0 010 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>
+                                    </a>
+                                @endif
+                                @if($c->github_url)
+                                    <a href="{{ $c->github_url }}" target="_blank" rel="noopener noreferrer" aria-label="GitHub"
+                                       class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-accent hover:text-accent transition">
+                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 00-3.79 23.39c.6.11.82-.26.82-.58v-2.02c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 016 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.25 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.82.58A12 12 0 0012 .5z"/></svg>
+                                    </a>
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- About / Contribution bio --}}
+                        <div class="mt-4 flex-1">
+                            <div class="text-xs font-bold text-slate-900 mb-1">Contribution</div>
+                            <p class="text-xs text-slate-500 leading-relaxed">
+                                {{ $c->contribution ?: 'Contributor to ZamSmart Payroll compliance, product quality, and Zambian SME payroll excellence.' }}
+                            </p>
+                        </div>
+
+                        {{-- Clean 3-column bottom metadata strip (ZamSmart fields) --}}
+                        <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-left">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 truncate">{{ $c->role_title }}</div>
+                                <div class="text-[11px] text-slate-400">Role</div>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 truncate">{{ $c->organization ?: 'Independent' }}</div>
+                                <div class="text-[11px] text-slate-400">Org</div>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold {{ $c->is_featured ? 'text-accent' : 'text-emerald-600' }} truncate">{{ $c->is_featured ? 'Featured' : 'Verified' }}</div>
+                                <div class="text-[11px] text-slate-400">Status</div>
+                            </div>
                         </div>
                     </div>
-
-                    <div class="mt-4">
-                        <span class="inline-block px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-600">
-                            {{ $c->categoryLabel() }}
-                        </span>
-                    </div>
-
-                    @if($c->contribution)
-                        <p class="mt-3 text-sm text-slate-600 leading-relaxed flex-1">{{ $c->contribution }}</p>
-                    @endif
-
-                    @if($c->website_url || $c->linkedin_url || $c->github_url)
-                        <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap gap-3 text-xs font-semibold text-navy-950">
-                            @if($c->website_url)
-                                <a href="{{ $c->website_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition">Website &rarr;</a>
-                            @endif
-                            @if($c->linkedin_url)
-                                <a href="{{ $c->linkedin_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition">LinkedIn &rarr;</a>
-                            @endif
-                            @if($c->github_url)
-                                <a href="{{ $c->github_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition">GitHub &rarr;</a>
-                            @endif
-                        </div>
-                    @endif
                 </article>
             @empty
-                <div class="md:col-span-2 lg:col-span-3 bg-white border border-slate-200 p-10 text-center text-slate-500 text-sm">
+                <div class="md:col-span-2 lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 text-sm">
                     Contributor profiles will appear here soon.
                 </div>
             @endforelse
