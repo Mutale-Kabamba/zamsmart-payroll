@@ -3,18 +3,12 @@
 @section('description', 'Meet the HR, finance, tax, engineering, and management contributors who help shape and verify ZamSmart Payroll for Zambian businesses.')
 
 @section('content')
-@include('partials.marketing.nav')
-
-<section class="relative overflow-hidden bg-navy-950 text-white pt-12 pb-16 lg:pt-14 lg:pb-20">
-    <div class="pointer-events-none absolute right-0 top-0 h-full w-1/3 bg-gradient-to-b from-accent/15 to-transparent clip-shard-b"></div>
-    <div class="relative max-w-7xl mx-auto px-6 lg:px-12">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Community &amp; Credits</p>
-        <h1 class="mt-3 text-4xl lg:text-5xl font-bold tracking-tight">Contributors &amp; Partners</h1>
-        <p class="mt-4 max-w-2xl text-base lg:text-lg text-white/75 leading-relaxed">
-            ZamSmart Payroll is built and refined with practical insights from Zambian HR leaders, finance professionals, accountants, tax practitioners, and technologists.
-        </p>
-    </div>
-</section>
+    @include('partials.marketing.page-hero', [
+        'eyebrow' => 'Community & Credits',
+        'title' => 'Contributors',
+        'subtitle' => '& Partners',
+        'intro' => 'ZamSmart Payroll is built and refined with practical insights from Zambian HR leaders, finance professionals, accountants, tax practitioners, and technologists.',
+    ])
 
 <section class="py-14 lg:py-20 bg-slate-50" x-data="{ filter: 'all' }">
     <div class="max-w-7xl mx-auto px-6 lg:px-12">
