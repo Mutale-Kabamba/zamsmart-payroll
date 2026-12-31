@@ -102,20 +102,10 @@
                             </p>
                         </div>
 
-                        {{-- Full, non-truncated bottom metadata strip --}}
-                        <div class="mt-5 pt-4 border-t border-slate-100 space-y-2 text-xs">
-                            <div class="flex items-start justify-between gap-3">
-                                <span class="text-slate-400 shrink-0">Role</span>
-                                <span class="font-semibold text-slate-900 text-right">{{ $c->role_title }}</span>
-                            </div>
-                            <div class="flex items-start justify-between gap-3">
-                                <span class="text-slate-400 shrink-0">Organization</span>
-                                <span class="font-semibold text-slate-900 text-right">{{ $c->organization ?: 'Independent' }}</span>
-                            </div>
-                            <div class="flex items-start justify-between gap-3">
-                                <span class="text-slate-400 shrink-0">Status</span>
-                                <span class="font-bold {{ $c->is_featured ? 'text-accent' : 'text-emerald-600' }}">{{ $c->is_featured ? 'Featured' : 'Verified' }}</span>
-                            </div>
+                        {{-- Clean minimal bottom footer (no repetition with top header) --}}
+                        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
+                            <span class="text-slate-400">Status</span>
+                            <span class="font-bold {{ $c->is_featured ? 'text-accent' : 'text-emerald-600' }}">{{ $c->is_featured ? 'Featured' : 'Verified' }}</span>
                         </div>
                     </div>
                 </article>
