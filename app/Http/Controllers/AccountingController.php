@@ -162,11 +162,139 @@ class AccountingController extends Controller
     public function reportBuilder(): View
     {
         $runs = PayrollRun::orderByDesc('period')->orderByDesc('id')->limit(12)->get();
+        $savedReports = \App\Models\SavedReport::orderByDesc('id')->get();
 
         return view('admin.reports.builder', [
             'runs' => $runs,
             'fields' => CustomReportService::AVAILABLE_FIELDS,
+            'savedReports' => $savedReports,
         ]);
+    }
+
+    public function saveReport(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'fields' => ['required', 'array', 'min:1'],
+            'fields.*' => ['required', 'string'],
+            'department' => ['nullable', 'string'],
+            'branch' => ['nullable', 'string'],
+            'cost_centre' => ['nullable', 'string'],
+            'contract_type' => ['nullable', 'string'],
+            'include_header' => ['nullable', 'boolean'],
+        ]);
+
+        \App\Models\SavedReport::create([
+            'name' => $data['name'],
+            'fields' => array_values($data['fields']),
+            'filters' => [
+                'department' => $data['department'] ?? null,
+                'branch' => $data['branch'] ?? null,
+                'cost_centre' => $data['cost_centre'] ?? null,
+                'contract_type' => $data['contract_type'] ?? null,
+            ],
+            'include_header' => $request->boolean('include_header', true),
+            'created_by' => $request->user()?->id,
+        ]);
+
+        return back()->with('success', "Saved report layout \"{$data['name']}\".");
+    }
+
+    public function deleteReport(\App\Models\SavedReport $savedReport): RedirectResponse
+    {
+        $savedReport->delete();
+
+        return back()->with('success', 'Saved report removed.');
+    }
+
+    public function missingDetails(): View
+    {
+        $employees = \App\Models\Employee::where('status', 'active')->orderBy('staff_no')->get();
+        $gaps = $employees->map(function ($e) {
+            $missing = array_values(array_filter([
+                blank($e->tpin) ? 'TPIN' : null,
+                (! $e->napsa_exempt && blank($e->napsa_ssn)) ? 'NAPSA SSN' : null,
+                blank($e->nhima_number) ? 'NHIMA #' : null,
+                ! $e->date_of_birth ? 'Date of Birth' : null,
+                (($e->payment_method ?? 'bank') !== 'cash' && blank($e->bank_account_no)) ? 'Account / MoMo #' : null,
+            ]));
+
+            return ['employee' => $e, 'missing' => $missing];
+        })->filter(fn ($row) => ! empty($row['missing']))->values();
+
+        return view('admin.reports.missing-details', [
+            'gaps' => $gaps,
+            'totalActive' => $employees->count(),
+        ]);
+    }
+
+    public function pivotSummary(Request $request, PayrollRun $payrollRun): View
+    {
+        $groupBy = in_array($request->query('group_by'), ['department', 'branch', 'cost_centre', 'project'], true)
+            ? (string) $request->query('group_by')
+            : 'department';
+
+        $payrollRun->loadMissing('items.employee');
+        $groups = [];
+        foreach ($payrollRun->items as $item) {
+            $key = trim((string) ($item->employee?->{$groupBy} ?? '')) ?: 'Unassigned';
+            if (! isset($groups[$key])) {
+                $groups[$key] = ['headcount' => 0, 'basic' => 0.0, 'gross' => 0.0, 'paye' => 0.0, 'napsa' => 0.0, 'nhima' => 0.0, 'net' => 0.0];
+            }
+            $groups[$key]['headcount']++;
+            $groups[$key]['basic'] += (float) $item->basic_salary;
+            $groups[$key]['gross'] += (float) $item->gross_pay;
+            $groups[$key]['paye'] += (float) $item->paye;
+            $groups[$key]['napsa'] += (float) ($item->napsa_employee + $item->napsa_employer);
+            $groups[$key]['nhima'] += (float) ($item->nhima_employee + $item->nhima_employer);
+            $groups[$key]['net'] += (float) $item->net_pay;
+        }
+        ksort($groups);
+
+        return view('admin.reports.pivot', [
+            'run' => $payrollRun,
+            'groupBy' => $groupBy,
+            'groups' => $groups,
+        ]);
+    }
+
+    public function reverseRun(Request $request, PayrollRun $payrollRun): RedirectResponse
+    {
+        $reason = $request->validate(['reason' => ['required', 'string', 'max:255']])['reason'];
+        if (! in_array($payrollRun->status, ['approved', 'paid'], true)) {
+            return back()->withErrors(['payroll' => 'Only approved or paid payroll runs can be marked reversed.']);
+        }
+
+        $payrollRun->forceFill([
+            'status' => 'reversed',
+            'reversed_at' => now(),
+            'reversed_by' => $request->user()?->id,
+            'reversal_reason' => $reason,
+        ])->save();
+
+        \App\Models\ActivityLog::record('payroll', "Reversed payroll run {$payrollRun->period}: {$reason}", route('payroll.show', $payrollRun));
+
+        return back()->with('success', "Payroll run {$payrollRun->period} marked as reversed (preserved in audit history).");
+    }
+
+    public function decideBatch(Request $request, \App\Models\PayrollInputBatch $batch): RedirectResponse
+    {
+        $action = $request->validate(['action' => ['required', 'in:approve,reject']])['action'];
+        if ($batch->status !== 'pending') {
+            return back()->withErrors(['batch' => 'This input batch has already been decided.']);
+        }
+        $company = Tenant::company();
+        if ($action === 'approve' && $company?->require_dual_approval && $batch->imported_by === $request->user()?->id) {
+            return back()->withErrors(['batch' => 'Another admin must approve a batch you imported (dual approval is on).']);
+        }
+
+        $batch->update([
+            'status' => $action === 'approve' ? 'approved' : 'rejected',
+            'approved_by' => $request->user()?->id,
+            'approved_at' => now(),
+        ]);
+
+        return back()->with('success', "Input batch marked {$batch->status}.");
     }
 
     public function exportCustomReport(Request $request, CustomReportService $builder): StreamedResponse

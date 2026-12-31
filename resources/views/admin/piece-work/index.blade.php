@@ -88,6 +88,16 @@
         </form>
     </div>
 
+    <div class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 class="text-base font-bold text-slate-900 mb-2">Bulk CSV Upload</h2>
+        <p class="text-xs text-slate-500 mb-3">Upload columns: <code>staff_no, work_date, unit_label, quantity, rate_per_unit, hours_worked, notes</code></p>
+        <form method="POST" action="{{ route('piece-work.import') }}" enctype="multipart/form-data" class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            @csrf
+            <input type="file" name="csv_file" accept=".csv,.txt" required class="text-xs text-slate-700" />
+            <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Import CSV</button>
+        </form>
+    </div>
+
     <div class="rounded-xl border border-slate-200 bg-white overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">

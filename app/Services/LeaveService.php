@@ -204,6 +204,40 @@ class LeaveService
             ($reverse ? 'Payroll reopened: ' : 'Payroll ').$run->period, run: $run);
     }
 
+    /**
+     * Evaluate statutory ECA pay treatment for sick (s.38), maternity (s.41-45), and Mother's Day (s.47).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function ecaAssessment(Employee $employee, string $leaveTypeCode, float $daysRequested, string $subtype = 'standard'): ?array
+    {
+        $eca = app(\App\Services\Payroll\EcaLeaveComplianceService::class);
+        $code = strtolower($leaveTypeCode);
+
+        if ($code === 'sick') {
+            $takenLast12m = (float) LeaveRequest::where('employee_id', $employee->id)
+                ->where('leave_type', 'sick')
+                ->where('status', 'approved')
+                ->where('start_date', '>=', now()->subYear()->toDateString())
+                ->sum('days');
+            $contract = $employee->activeContract;
+            $isLongTerm = ! $contract || $contract->contract_type === 'permanent'
+                || ($contract->start_date && $contract->end_date && $contract->start_date->diffInMonths($contract->end_date) > 12);
+
+            return $eca->sickLeaveBreakdown($takenLast12m, $daysRequested, $isLongTerm);
+        }
+
+        if ($code === 'maternity') {
+            return $eca->maternityEligibility($employee, $subtype);
+        }
+
+        if (in_array($code, ['mothers_day', 'mother_day'], true)) {
+            return ['days_per_month' => $eca->mothersDayDaysPerMonth(), 'is_paid' => true];
+        }
+
+        return null;
+    }
+
     private function takenInYear(Employee $employee, string $code, int $year): float
     {
         return (float) LeaveRequest::where('employee_id', $employee->id)

@@ -502,12 +502,16 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::middleware(['can:prepare-payroll'])->prefix('piece-work')->name('piece-work.')->group(function () {
             Route::get('/', [\App\Http\Controllers\PieceWorkController::class, 'index'])->name('index');
             Route::post('/', [\App\Http\Controllers\PieceWorkController::class, 'store'])->name('store');
+            Route::post('/import', [\App\Http\Controllers\PieceWorkController::class, 'importCsv'])->name('import');
             Route::post('/{pieceWorkLog}/decide', [\App\Http\Controllers\PieceWorkController::class, 'decide'])->name('decide');
             Route::delete('/{pieceWorkLog}', [\App\Http\Controllers\PieceWorkController::class, 'destroy'])->name('destroy');
         });
         Route::middleware(['can:export-payroll'])->prefix('accounting')->name('accounting.')->group(function () {
             Route::get('/', [\App\Http\Controllers\AccountingController::class, 'index'])->name('index');
+            Route::get('/missing-details', [\App\Http\Controllers\AccountingController::class, 'missingDetails'])->name('missing-details');
             Route::post('/accounts', [\App\Http\Controllers\AccountingController::class, 'updateAccounts'])->name('accounts.update');
+            Route::post('/batches/{batch}/decide', [\App\Http\Controllers\AccountingController::class, 'decideBatch'])->name('batches.decide');
+            Route::post('/{payrollRun}/reverse', [\App\Http\Controllers\AccountingController::class, 'reverseRun'])->middleware('can:approve-payroll')->name('reverse');
             Route::get('/{payrollRun}/journal/{type}', [\App\Http\Controllers\AccountingController::class, 'exportJournal'])->name('journal.export');
             Route::get('/{payrollRun}/portal-return/{type}', [\App\Http\Controllers\AccountingController::class, 'exportPortalReturn'])->name('portal-return');
             Route::get('/{payrollRun}/approval-pack', [\App\Http\Controllers\AccountingController::class, 'approvalPack'])->name('approval-pack');
@@ -518,7 +522,10 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
         Route::middleware(['can:export-payroll'])->prefix('reports/builder')->name('reports.builder')->group(function () {
             Route::get('/', [\App\Http\Controllers\AccountingController::class, 'reportBuilder']);
             Route::post('/export', [\App\Http\Controllers\AccountingController::class, 'exportCustomReport'])->name('.export');
+            Route::post('/save', [\App\Http\Controllers\AccountingController::class, 'saveReport'])->name('.save');
+            Route::delete('/saved/{savedReport}', [\App\Http\Controllers\AccountingController::class, 'deleteReport'])->name('.delete');
         });
+        Route::middleware(['can:export-payroll'])->get('/reports/pivot/{payrollRun}', [\App\Http\Controllers\AccountingController::class, 'pivotSummary'])->name('reports.pivot');
         Route::middleware(['can:manage-people', 'plan.feature:maker_checker'])->prefix('bank-changes')->name('bank-changes.')->group(function () {
             Route::get('/', [BankChangeController::class, 'index'])->name('index');
             Route::post('/{change}/approve', [BankChangeController::class, 'approve'])->name('approve');

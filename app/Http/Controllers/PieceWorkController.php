@@ -88,6 +88,49 @@ class PieceWorkController extends Controller
         return back()->with('success', $msg);
     }
 
+    public function importCsv(Request $request): RedirectResponse
+    {
+        $request->validate(['csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:2048']]);
+        $handle = fopen($request->file('csv_file')->getRealPath(), 'r');
+        $header = fgetcsv($handle) ?: [];
+        $header = array_map(fn ($h) => strtolower(trim((string) $h)), $header);
+
+        $imported = 0;
+        $skipped = 0;
+        $employeesByStaff = Employee::pluck('id', 'staff_no');
+
+        while (($row = fgetcsv($handle)) !== false) {
+            if (count($row) < 3) {
+                $skipped++;
+
+                continue;
+            }
+            $assoc = array_combine($header, array_pad($row, count($header), null)) ?: [];
+            $staffNo = trim((string) ($assoc['staff_no'] ?? $row[0] ?? ''));
+            $empId = $employeesByStaff[$staffNo] ?? null;
+            $qty = (float) ($assoc['quantity'] ?? $row[3] ?? 0);
+            if (! $empId || $qty <= 0) {
+                $skipped++;
+
+                continue;
+            }
+
+            $this->service->record([
+                'employee_id' => $empId,
+                'work_date' => trim((string) ($assoc['work_date'] ?? $row[1] ?? now()->toDateString())),
+                'unit_label' => trim((string) ($assoc['unit_label'] ?? $row[2] ?? 'unit')),
+                'quantity' => $qty,
+                'rate_per_unit' => $assoc['rate_per_unit'] ?? ($row[4] ?? null),
+                'hours_worked' => $assoc['hours_worked'] ?? ($row[5] ?? 0),
+                'notes' => $assoc['notes'] ?? ($row[6] ?? null),
+            ], Auth::user());
+            $imported++;
+        }
+        fclose($handle);
+
+        return back()->with('success', "Imported {$imported} piece-work log(s)".($skipped > 0 ? " ({$skipped} skipped)." : '.'));
+    }
+
     public function destroy(PieceWorkLog $pieceWorkLog): RedirectResponse
     {
         if ($pieceWorkLog->status === 'paid' || $pieceWorkLog->payroll_run_id !== null) {

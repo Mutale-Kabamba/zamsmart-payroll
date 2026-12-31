@@ -185,4 +185,46 @@ class GemarPayGapsTest extends TestCase
             'include_header' => '1',
         ])->assertOk();
     }
+
+    public function test_quick_wins_and_larger_features_end_to_end(): void
+    {
+        $run = app(PayrollRunService::class)->createDraftRun('2026-12', '2026-12-28');
+
+        // 1. Auto-probation command clears overdue probation and writes ActivityLog
+        $this->employee->update(['probation_end_date' => now()->subDay()->toDateString()]);
+        $this->artisan('zamsmart:process-probations')->assertExitCode(0);
+        $this->assertNull($this->employee->fresh()->probation_end_date);
+        $this->assertDatabaseHas('activity_logs', ['company_profile_id' => $this->company->id, 'area' => 'people']);
+
+        // 2. LeaveService::ecaAssessment() wires ECA s.38 / s.41-45 / s.47
+        $leaveService = app(\App\Services\LeaveService::class);
+        $this->assertEquals(5.0, $leaveService->ecaAssessment($this->employee, 'sick', 5)['full_pay_days']);
+        $this->assertTrue($leaveService->ecaAssessment($this->employee, 'maternity', 14)['is_paid']);
+        $this->assertEquals(1, $leaveService->ecaAssessment($this->employee, 'mothers_day', 1)['days_per_month']);
+
+        // 3. Missing details & Cost Pivot views render cleanly
+        $this->actingAs($this->admin)->get(route('accounting.missing-details'))->assertOk()->assertSee('Missing Employee Details');
+        $this->actingAs($this->admin)->get(route('reports.pivot', $run))->assertOk()->assertSee('Cost Pivot Summary');
+
+        // 4. Saved custom reports CRUD
+        $this->actingAs($this->admin)->post(route('reports.builder.save'), [
+            'name' => 'Zanaco Payout Layout',
+            'fields' => ['staff_no', 'full_name', 'bank_account_no', 'net_pay'],
+            'include_header' => '1',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('saved_reports', ['name' => 'Zanaco Payout Layout']);
+
+        // 5. Formal payroll run reversal preserves record & metadata
+        $run->forceFill(['status' => 'approved', 'approved_at' => now()])->save();
+        $this->actingAs($this->admin)->post(route('accounting.reverse', $run), [
+            'reason' => 'Correction needed for December overtime',
+        ])->assertRedirect();
+        $this->assertEquals('reversed', $run->fresh()->status);
+
+        // 6. Piece-work bulk CSV upload
+        $csv = "staff_no,work_date,unit_label,quantity,rate_per_unit,hours_worked,notes\nEMP-010,2026-12-20,crate,15,40,6,Site A\n";
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('piece.csv', $csv);
+        $this->actingAs($this->admin)->post(route('piece-work.import'), ['csv_file' => $file])->assertRedirect();
+        $this->assertDatabaseHas('piece_work_logs', ['employee_id' => $this->employee->id, 'quantity' => 15, 'total_amount' => 600]);
+    }
 }

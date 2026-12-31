@@ -8,7 +8,13 @@
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">Accounting Journals &amp; COA Mapping</h1>
             <p class="text-sm text-slate-500">Export strictly balanced double-entry Payroll &amp; Bank Payment journals directly to Sage Pastel, Palladium, QuickBooks, or Xero.</p>
         </div>
-        <a href="{{ route('reports.builder') }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Custom Report Builder &rarr;</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('accounting.missing-details') }}" class="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100">Missing Details Check</a>
+            @if ($latestRun)
+                <a href="{{ route('reports.pivot', $latestRun) }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cost Pivot</a>
+            @endif
+            <a href="{{ route('reports.builder') }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Custom Report Builder &rarr;</a>
+        </div>
     </div>
 
     @if ($latestRun)

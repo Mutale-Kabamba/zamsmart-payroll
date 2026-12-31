@@ -29,3 +29,6 @@ Schedule::command('lenco:reconcile')->everyFifteenMinutes()->withoutOverlapping(
 
 // Smart attendance: send COB clock-out prompts & auto-close shifts away from site >= 20 min past shift end.
 Schedule::command('zamsmart:attendance-automation')->everyFiveMinutes()->timezone('Africa/Lusaka')->withoutOverlapping();
+
+// Auto-probation: activate employees whose probation end date has passed and record an audit log entry.
+Schedule::command('zamsmart:process-probations')->dailyAt('06:30')->timezone('Africa/Lusaka')->withoutOverlapping();

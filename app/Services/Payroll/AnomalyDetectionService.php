@@ -301,17 +301,18 @@ class AnomalyDetectionService
                 );
             }
 
-            // 9. Fixed-term contract or Internship expiring within 30 days
+            // 9. Fixed-term contract or Internship expiring within 90 days
             if ($contract && in_array($contract->contract_type, ['fixed_term', 'internship'], true) && $contract->end_date) {
                 $daysToExpiry = Carbon::parse($run->pay_date)->diffInDays($contract->end_date, false);
-                if ($daysToExpiry >= 0 && $daysToExpiry <= 30) {
+                if ($daysToExpiry >= 0 && $daysToExpiry <= 90) {
                     $isIntern = $contract->contract_type === 'internship';
+                    $severity = $daysToExpiry <= 30 ? 'warning' : 'info';
                     $this->recordFlag(
                         $run,
                         $item,
-                        'info',
+                        $severity,
                         $isIntern ? 'INTERNSHIP_ENDING_SOON' : 'CONTRACT_EXPIRING_SOON',
-                        $isIntern ? 'Internship / Attachment Ending Soon' : 'Fixed-Term Contract Expiring Soon',
+                        $isIntern ? "Internship Ending in {$daysToExpiry}d" : "Contract Expiring in {$daysToExpiry}d",
                         $isIntern
                             ? "{$employee->full_name}'s internship ends on {$contract->end_date->format('d M Y')}. Decide whether to conclude or convert to Fixed-Term / Permanent."
                             : "{$employee->full_name}'s fixed-term contract ends on {$contract->end_date->format('d M Y')}. Prepare gratuity & accrued leave payout.",
