@@ -239,11 +239,14 @@
             <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach([
                     ['Loans & salary advances', 'Issue staff loans or advances and deduct scheduled repayments automatically in each payroll run with full payoff tracking.'],
-                    ['Contractors & WHT', 'Pay independent contractors, calculate withholding tax (WHT), approve payouts, and export contractor schedules.'],
+                    ['Contractors & WHT', 'Pay independent consultants, calculate 15%/20% withholding tax (WHT), flag misclassification risk, and send downloadable WHT Certificate PDFs via WhatsApp.'],
+                    ['Interns & piece workers', 'Capture Academic Attachments (letter-enforced exemptions) and Piece Workers with unit logs, bulk CSV upload, and automatic payroll rollup.'],
+                    ['Accounting journals & COA', 'Export strictly balanced double-entry Payroll and Bank Payment journals with editable Chart of Accounts mapping for Sage Pastel, Palladium, QuickBooks & Xero.'],
+                    ['Liability schedules & packs', 'Generate month-end Gratuity & Leave Liability Schedules (days & ZMW), printable Approval Pack PDFs, Remittance CSVs, and All-Payslips ZIP downloads.'],
+                    ['Custom reports & cost pivots', 'Build custom CSV exports with dynamic period headers, save reusable layouts under My Reports, and analyse costs by Department, Branch, Cost Centre, or Project.'],
                     ['USD contracts paid in ZMW', 'Support optional USD-denominated contracts converted automatically into kwacha at each payroll run\'s exchange rate.'],
-                    ['Off-cycle, reopen & back pay', 'Run bonus/off-cycle payrolls, safely reopen approved runs with full revision history, and issue retroactive back pay.'],
-                    ['Bulk Excel/CSV imports', 'Import employees and month-end variable payroll inputs from Excel/CSV with column mapping and pre-import validation.'],
-                    ['Team roles & multi-company', 'Separate Employer Admin and HR / Accountant permissions, maker-checker dual approval, bank-change gates, multi-company switching, and Ctrl+K search.'],
+                    ['Off-cycle, reopen & reversal', 'Run bonus/off-cycle payrolls, safely reopen approved runs with full revision history, formally reverse finalized runs, and issue retroactive back pay.'],
+                    ['Bulk Excel/CSV imports & roles', 'Import employees and monthly variable inputs with batch audit history, maker-checker dual approval, auto-probation tracking, and Ctrl+K search.'],
                 ] as [$t, $b])
                     <div class="border-l-4 border-accent bg-white p-6 shadow-sm">
                         <h3 class="text-lg font-semibold text-navy-900">{{ $t }}</h3>

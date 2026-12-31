@@ -12,11 +12,13 @@
         ['Minimum wages', 'Basic pay is checked against the minimum wage floor for each employee\'s sector and grade (or their registered CBA scale). A shortfall blocks the payroll run until it is fixed.'],
         ['Overtime', 'Normal and public-holiday overtime are paid at separate multipliers of the hourly rate, derived from standard monthly hours.'],
         ['Annual leave & org rates', 'Leave accrues monthly at your organisation\'s configured rate (enforced ≥ 2.0 days/month statutory minimum) with optional per-contract overrides and customizable daily payout divisors.'],
-        ['Fixed-term contracts & exit gratuity', 'Gratuity accrues on fixed-term contracts, with an automated Exit & Gratuity Settlement Calculator plus printable Certificate of Service PDF.'],
+        ['Sick, maternity & Mother\'s Day', 'Built-in ECA s.38 sick-leave pay tiers (full/half/unpaid over rolling 12 months), s.41–45 maternity eligibility tests, and s.47 Mother\'s Day (1 paid day/month).'],
+        ['Interns, piece work & consultants', 'Letter-enforced exemptions for academic attachments, output-based piece-work logs checked against hourly minimum wage, and WHT Certificate PDFs for independent consultants.'],
+        ['Fixed-term contracts & exit gratuity', 'Gratuity accrues on fixed-term contracts with 90-day expiry alerts, month-end liability schedules, Exit & Gratuity Calculator, and Certificate of Service PDF.'],
         ['Written contracts & e-signing', 'Generate ECA 2019 written contracts, send them to the employee portal, and record electronic acceptance or decline with timestamps.'],
         ['WhatsApp OTP & encrypted PDFs', 'Employee bank/mobile-money changes are gated by a 6-digit WhatsApp OTP and admin approval. Every employee can lock their PDF payslips, P9s, and letters with a personal password.'],
-        ['Automated filing reminders', 'Org admins receive automatic Email and WhatsApp statutory reminders before ZRA PAYE, NAPSA, and NHIMA due dates with exact estimated totals.'],
-        ['Payslip records & safe reopen', 'Approved runs are locked with frozen snapshots. Reopening keeps a complete revision history, and off-cycle/back-pay runs preserve prior periods.'],
+        ['Automated filing & probation alerts', 'Automatic Email and WhatsApp statutory reminders before due dates, plus automated daily probation completion checks recorded in the audit trail.'],
+        ['Payslip records & formal reversal', 'Approved runs are locked with frozen snapshots. Reopening keeps full revision history, and finalized runs can be formally reversed with an audit reason.'],
     ];
 @endphp
 
@@ -207,7 +209,7 @@
                 <h2 class="mt-4 text-3xl font-bold tracking-tight text-navy-900">Compliance Centre &amp; return files</h2>
                 <p class="mt-4 text-slate-600 leading-relaxed">Track due and filed returns in the Compliance Centre with automatic email reminders 7 days before due dates and when overdue. Export ready files for every run, including employee TPIN, NAPSA SSN, and NHIMA numbers.</p>
                 <ul class="mt-6 space-y-3">
-                    @foreach(['ZRA PAYE return & Contractor WHT schedules', 'NAPSA return', 'NHIMA return', 'Bank & mobile-money payout files with pre-checks'] as $f)
+                    @foreach(['Portal-exact ZRA PAYE, NAPSA & NHIMA CSVs (heading toggle)', 'Contractor WHT schedules & downloadable WHT Certificate PDFs', 'Balanced Payroll & Bank Payment Journals (COA mapped)', 'Missing Employee Details pre-return compliance report'] as $f)
                         <li class="flex items-center gap-3 text-slate-700"><span class="h-2.5 w-2.5 bg-accent"></span>{{ $f }}</li>
                     @endforeach
                 </ul>
