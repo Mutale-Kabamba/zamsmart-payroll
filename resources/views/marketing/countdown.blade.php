@@ -3,37 +3,7 @@
 @section('description', 'Counting down to the full public launch of ZamSmart Payroll on 4 March 2027. Meet our contributors and share your HR, finance, or payroll expertise to shape the build.')
 
 @section('content')
-<div x-data="{
-    target: new Date('2027-03-04T00:00:00+02:00').getTime(),
-    days: 0, hours: 0, minutes: 0, seconds: 0, launched: false,
-    slide: 0,
-    total: {{ $contributors->count() }},
-    timer: null,
-    sliderTimer: null,
-    modalOpen: {{ $errors->any() ? 'true' : 'false' }},
-    tick() {
-        const diff = this.target - Date.now();
-        if (diff <= 0) {
-            this.launched = true;
-            this.days = this.hours = this.minutes = this.seconds = 0;
-            return;
-        }
-        this.days = Math.floor(diff / 86400000);
-        this.hours = Math.floor((diff % 86400000) / 3600000);
-        this.minutes = Math.floor((diff % 3600000) / 60000);
-        this.seconds = Math.floor((diff % 60000) / 1000);
-    },
-    pad(n) { return String(n).padStart(2, '0'); },
-    next() { if (this.total > 0) this.slide = (this.slide + 1) % this.total; },
-    prev() { if (this.total > 0) this.slide = (this.slide - 1 + this.total) % this.total; },
-    init() {
-        this.tick();
-        this.timer = setInterval(() => this.tick(), 1000);
-        if (this.total > 1) {
-            this.sliderTimer = setInterval(() => this.next(), 5000);
-        }
-    }
-}" @keydown.escape.window="modalOpen = false">
+<div id="zs-countdown-page">
 
     {{-- Hero & Live Countdown --}}
     <section class="relative overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-[#0d3b7d] text-white py-20 lg:py-28">
@@ -61,32 +31,32 @@
             @endif
 
             {{-- Live Countdown Cards --}}
-            <div class="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto" x-show="!launched">
+            <div id="zs-cd-grid" class="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto">
                 <div class="rounded-2xl border border-white/15 bg-white/5 backdrop-blur-md p-6">
-                    <div class="text-4xl sm:text-5xl font-bold tabular-nums text-white" x-text="days">0</div>
+                    <div id="zs-cd-days" class="text-4xl sm:text-5xl font-bold tabular-nums text-white">--</div>
                     <div class="mt-2 text-xs font-semibold uppercase tracking-widest text-white/60">Days</div>
                 </div>
                 <div class="rounded-2xl border border-white/15 bg-white/5 backdrop-blur-md p-6">
-                    <div class="text-4xl sm:text-5xl font-bold tabular-nums text-white" x-text="pad(hours)">00</div>
+                    <div id="zs-cd-hours" class="text-4xl sm:text-5xl font-bold tabular-nums text-white">--</div>
                     <div class="mt-2 text-xs font-semibold uppercase tracking-widest text-white/60">Hours</div>
                 </div>
                 <div class="rounded-2xl border border-white/15 bg-white/5 backdrop-blur-md p-6">
-                    <div class="text-4xl sm:text-5xl font-bold tabular-nums text-white" x-text="pad(minutes)">00</div>
+                    <div id="zs-cd-minutes" class="text-4xl sm:text-5xl font-bold tabular-nums text-white">--</div>
                     <div class="mt-2 text-xs font-semibold uppercase tracking-widest text-white/60">Minutes</div>
                 </div>
                 <div class="rounded-2xl border border-accent/40 bg-accent/10 backdrop-blur-md p-6">
-                    <div class="text-4xl sm:text-5xl font-bold tabular-nums text-accent" x-text="pad(seconds)">00</div>
+                    <div id="zs-cd-seconds" class="text-4xl sm:text-5xl font-bold tabular-nums text-accent">--</div>
                     <div class="mt-2 text-xs font-semibold uppercase tracking-widest text-accent/80">Seconds</div>
                 </div>
             </div>
 
-            <div x-show="launched" x-cloak class="mt-12 inline-block rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-8 py-5 text-2xl font-bold text-emerald-200">
+            <div id="zs-cd-live" class="hidden mt-12 inline-block rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-8 py-5 text-2xl font-bold text-emerald-200">
                 ZamSmart Payroll is Live!
             </div>
 
             <div class="mt-12 flex flex-wrap items-center justify-center gap-4">
-                <button type="button" @click="modalOpen = true"
-                        class="inline-flex items-center gap-2 rounded-xl bg-accent hover:bg-sky-400 text-navy-950 font-bold text-sm px-7 py-3.5 shadow-lg shadow-accent/25 transition">
+                <button type="button" data-open-build-modal
+                        class="inline-flex items-center gap-2 rounded-xl bg-accent hover:bg-sky-400 text-navy-950 font-bold text-sm px-7 py-3.5 shadow-lg shadow-accent/25 transition cursor-pointer">
                     + Add to the Build
                 </button>
                 <a href="{{ route('contributors.index') }}"
@@ -108,12 +78,12 @@
                     </div>
                     @if($contributors->count() > 1)
                         <div class="flex items-center gap-2 shrink-0">
-                            <button type="button" @click="prev()" aria-label="Previous contributor"
-                                    class="h-9 w-9 rounded-full border border-slate-300 bg-white text-slate-700 hover:border-navy-950 hover:text-navy-950 transition flex items-center justify-center">
+                            <button type="button" id="zs-prev-slide" aria-label="Previous contributor"
+                                    class="h-9 w-9 rounded-full border border-slate-300 bg-white text-slate-700 hover:border-navy-950 hover:text-navy-950 transition flex items-center justify-center cursor-pointer">
                                 &larr;
                             </button>
-                            <button type="button" @click="next()" aria-label="Next contributor"
-                                    class="h-9 w-9 rounded-full border border-slate-300 bg-white text-slate-700 hover:border-navy-950 hover:text-navy-950 transition flex items-center justify-center">
+                            <button type="button" id="zs-next-slide" aria-label="Next contributor"
+                                    class="h-9 w-9 rounded-full border border-slate-300 bg-white text-slate-700 hover:border-navy-950 hover:text-navy-950 transition flex items-center justify-center cursor-pointer">
                                 &rarr;
                             </button>
                         </div>
@@ -122,11 +92,8 @@
 
                 <div class="relative min-h-[168px]">
                     @foreach($contributors as $idx => $c)
-                        <div x-show="slide === {{ $idx }}"
-                             x-transition:enter="transition ease-out duration-300"
-                             x-transition:enter-start="opacity-0 translate-y-2"
-                             x-transition:enter-end="opacity-100 translate-y-0"
-                             class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+                        <div data-zs-slide="{{ $idx }}"
+                             class="{{ $idx === 0 ? '' : 'hidden' }} rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm transition-opacity duration-300">
                             <div class="flex flex-col sm:flex-row sm:items-start gap-5">
                                 @if($avatar = $c->avatarUrl())
                                     <img src="{{ $avatar }}" alt="{{ $c->name }}" class="h-16 w-16 rounded-full object-cover ring-2 ring-accent/40 shrink-0">
@@ -157,16 +124,15 @@
                 @if($contributors->count() > 1)
                     <div class="mt-5 flex items-center justify-center gap-2">
                         @foreach($contributors as $idx => $c)
-                            <button type="button" @click="slide = {{ $idx }}" aria-label="Go to {{ $c->name }}"
-                                    :class="slide === {{ $idx }} ? 'w-6 bg-navy-950' : 'w-2 bg-slate-300 hover:bg-slate-400'"
-                                    class="h-2 rounded-full transition-all duration-300"></button>
+                            <button type="button" data-zs-dot="{{ $idx }}" aria-label="Go to {{ $c->name }}"
+                                    class="h-2 rounded-full transition-all duration-300 cursor-pointer {{ $idx === 0 ? 'w-6 bg-navy-950' : 'w-2 bg-slate-300 hover:bg-slate-400' }}"></button>
                         @endforeach
                     </div>
                 @endif
 
                 <div class="mt-10 text-center">
-                    <button type="button" @click="modalOpen = true"
-                            class="inline-flex items-center gap-2 rounded-xl bg-navy-950 hover:bg-navy-900 text-white font-semibold text-sm px-6 py-3 transition">
+                    <button type="button" data-open-build-modal
+                            class="inline-flex items-center gap-2 rounded-xl bg-navy-950 hover:bg-navy-900 text-white font-semibold text-sm px-6 py-3 transition cursor-pointer">
                         Are you in HR, Finance, Tax or Tech? Add to the Build &rarr;
                     </button>
                 </div>
@@ -175,13 +141,12 @@
     @endif
 
     {{-- Popup Modal: Add to the Build --}}
-    <div x-show="modalOpen" x-cloak
-         x-transition.opacity
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-sm">
-        <div @click.away="modalOpen = false"
+    <div id="zs-build-modal"
+         class="{{ $errors->any() ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center p-4 bg-navy-950/75 backdrop-blur-sm">
+        <div id="zs-build-modal-panel"
              class="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-200 p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
-            <button type="button" @click="modalOpen = false" aria-label="Close"
-                    class="absolute right-4 top-4 h-8 w-8 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center text-lg">
+            <button type="button" data-close-build-modal aria-label="Close"
+                    class="absolute right-4 top-4 h-8 w-8 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center text-xl leading-none cursor-pointer">
                 &times;
             </button>
 
@@ -226,7 +191,7 @@
                     <textarea name="message" rows="4" required placeholder="Tell us what workflow, rule, report, or feature would make ZamSmart even better for Zambia…"
                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-accent focus:outline-none">{{ old('message') }}</textarea>
                 </div>
-                <button type="submit" class="w-full rounded-lg bg-navy-950 hover:bg-navy-900 text-white font-bold text-sm py-3 transition">
+                <button type="submit" class="w-full rounded-lg bg-navy-950 hover:bg-navy-900 text-white font-bold text-sm py-3 transition cursor-pointer">
                     Submit Contribution &rarr;
                 </button>
             </form>
@@ -234,3 +199,83 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    // 1. Live Countdown to 4 March 2027 00:00 CAT (UTC+2)
+    const target = new Date('2027-03-04T00:00:00+02:00').getTime();
+    const elD = document.getElementById('zs-cd-days');
+    const elH = document.getElementById('zs-cd-hours');
+    const elM = document.getElementById('zs-cd-minutes');
+    const elS = document.getElementById('zs-cd-seconds');
+    const elGrid = document.getElementById('zs-cd-grid');
+    const elLive = document.getElementById('zs-cd-live');
+    const pad = (n) => String(n).padStart(2, '0');
+
+    function tick() {
+        const diff = target - Date.now();
+        if (diff <= 0) {
+            if (elGrid) elGrid.classList.add('hidden');
+            if (elLive) elLive.classList.remove('hidden');
+            return;
+        }
+        if (elD) elD.textContent = String(Math.floor(diff / 86400000));
+        if (elH) elH.textContent = pad(Math.floor((diff % 86400000) / 3600000));
+        if (elM) elM.textContent = pad(Math.floor((diff % 3600000) / 60000));
+        if (elS) elS.textContent = pad(Math.floor((diff % 60000) / 1000));
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    // 2. Minimal Contributor Slider
+    const slides = Array.from(document.querySelectorAll('[data-zs-slide]'));
+    const dots = Array.from(document.querySelectorAll('[data-zs-dot]'));
+    let current = 0;
+
+    function showSlide(idx) {
+        if (!slides.length) return;
+        current = (idx + slides.length) % slides.length;
+        slides.forEach((el, i) => el.classList.toggle('hidden', i !== current));
+        dots.forEach((dot, i) => {
+            dot.classList.toggle('w-6', i === current);
+            dot.classList.toggle('bg-navy-950', i === current);
+            dot.classList.toggle('w-2', i !== current);
+            dot.classList.toggle('bg-slate-300', i !== current);
+        });
+    }
+
+    document.getElementById('zs-prev-slide')?.addEventListener('click', () => showSlide(current - 1));
+    document.getElementById('zs-next-slide')?.addEventListener('click', () => showSlide(current + 1));
+    dots.forEach((dot, i) => dot.addEventListener('click', () => showSlide(i)));
+    if (slides.length > 1) {
+        setInterval(() => showSlide(current + 1), 5000);
+    }
+
+    // 3. Popup Modal: Add to the Build
+    const modal = document.getElementById('zs-build-modal');
+    const panel = document.getElementById('zs-build-modal-panel');
+    const openModal = () => {
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+    };
+    const closeModal = () => {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.style.overflow = '';
+    };
+
+    document.querySelectorAll('[data-open-build-modal]').forEach((btn) => btn.addEventListener('click', openModal));
+    document.querySelectorAll('[data-close-build-modal]').forEach((btn) => btn.addEventListener('click', closeModal));
+    modal?.addEventListener('click', (e) => {
+        if (panel && !panel.contains(e.target)) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+    });
+})();
+</script>
+@endpush
