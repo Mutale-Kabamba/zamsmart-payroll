@@ -31,35 +31,39 @@
         <div>
             <p class="text-sm font-semibold uppercase tracking-widest text-white">Product</p>
             <ul class="mt-4 space-y-2">
-                <li><a href="{{ route('features') }}" class="hover:text-accent transition">Features</a></li>
-                <li><a href="{{ route('how-it-works') }}" class="hover:text-accent transition">How it Works</a></li>
-                <li><a href="{{ route('compliance') }}" class="hover:text-accent transition">Compliance</a></li>
-                <li><a href="{{ route('publications.index') }}" class="hover:text-accent transition">Publications</a></li>
-                <li><a href="{{ route('contact.show') }}" class="hover:text-accent transition">Contact Us</a></li>
+                @unless(request()->routeIs('features'))<li><a href="{{ route('features') }}" class="hover:text-accent transition">Features</a></li>@endunless
+                @unless(request()->routeIs('how-it-works'))<li><a href="{{ route('how-it-works') }}" class="hover:text-accent transition">How it Works</a></li>@endunless
+                @unless(request()->routeIs('compliance'))<li><a href="{{ route('compliance') }}" class="hover:text-accent transition">Compliance</a></li>@endunless
+                @unless(request()->routeIs('publications.*'))<li><a href="{{ route('publications.index') }}" class="hover:text-accent transition">Publications</a></li>@endunless
+                @unless(request()->routeIs('contact.*'))<li><a href="{{ route('contact.show') }}" class="hover:text-accent transition">Contact Us</a></li>@endunless
             </ul>
         </div>
         <div>
             <p class="text-sm font-semibold uppercase tracking-widest text-white">Legal</p>
             <ul class="mt-4 space-y-2">
-                <li><a href="{{ route('legal.terms') }}" class="hover:text-accent transition">Terms & Conditions</a></li>
-                <li><a href="{{ route('legal.privacy') }}" class="hover:text-accent transition">Privacy Policy</a></li>
-                <li><a href="{{ route('legal.data-policy') }}" class="hover:text-accent transition">Data & Security Policy</a></li>
-                <li><a href="{{ route('legal.cookies') }}" class="hover:text-accent transition">Cookie Policy</a></li>
-                <li><a href="{{ route('legal.dpa') }}" class="hover:text-accent transition">Data Processing Agreement</a></li>
+                @unless(request()->routeIs('legal.terms'))<li><a href="{{ route('legal.terms') }}" class="hover:text-accent transition">Terms & Conditions</a></li>@endunless
+                @unless(request()->routeIs('legal.privacy'))<li><a href="{{ route('legal.privacy') }}" class="hover:text-accent transition">Privacy Policy</a></li>@endunless
+                @unless(request()->routeIs('legal.data-policy'))<li><a href="{{ route('legal.data-policy') }}" class="hover:text-accent transition">Data & Security Policy</a></li>@endunless
+                @unless(request()->routeIs('legal.cookies'))<li><a href="{{ route('legal.cookies') }}" class="hover:text-accent transition">Cookie Policy</a></li>@endunless
+                @unless(request()->routeIs('legal.dpa'))<li><a href="{{ route('legal.dpa') }}" class="hover:text-accent transition">Data Processing Agreement</a></li>@endunless
             </ul>
-            <div class="mt-4">
-                <a href="{{ route('contributors.index') }}" class="inline-block border border-white/25 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white/90 hover:border-accent hover:text-accent transition">
-                    Contributors
-                </a>
-            </div>
+            @unless(request()->routeIs('contributors.*'))
+                <div class="mt-4">
+                    <a href="{{ route('contributors.index') }}" class="inline-block border border-white/25 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white/90 hover:border-accent hover:text-accent transition">
+                        Contributors
+                    </a>
+                </div>
+            @endunless
         </div>
         <div>
             <p class="text-sm font-semibold uppercase tracking-widest text-white">Account</p>
-            <div class="mt-4">
-                <a href="{{ route('login') }}" class="inline-block border border-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-accent transition">
-                    Portal Login
-                </a>
-            </div>
+            @unless(request()->routeIs('login'))
+                <div class="mt-4">
+                    <a href="{{ route('login') }}" class="inline-block border border-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-accent transition">
+                        Portal Login
+                    </a>
+                </div>
+            @endunless
         </div>
     </div>
     <div class="relative border-t border-white/10">
