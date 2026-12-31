@@ -12,15 +12,32 @@
         *, *::before, *::after { box-sizing: border-box; }
         html, body {
             margin: 0; padding: 0;
+            width: 100%;
+            overflow-x: hidden;
+            overscroll-behavior-x: none;
             font-family: 'Titillium Web', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: #031533;
             color: #ffffff;
             -webkit-font-smoothing: antialiased;
         }
+        html.zs-modal-open,
+        body.zs-modal-open {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+        body.zs-modal-open {
+            position: fixed !important;
+            left: 0;
+            right: 0;
+            width: 100%;
+        }
         .zs-shell {
             position: relative;
-            overflow: hidden;
+            overflow-x: hidden;
+            width: 100%;
+            max-width: 100vw;
             min-height: 100dvh;
+            min-height: 100svh;
             background: linear-gradient(135deg, #031533 0%, #05214f 55%, #0d3b7d 100%);
             display: flex;
             flex-direction: column;
@@ -221,15 +238,35 @@
         /* Progressive Modal */
         .zs-modal {
             display: none; position: fixed; inset: 0; z-index: 999;
-            align-items: center; justify-content: center; padding: 16px;
-            background: rgba(3,21,51,0.8); backdrop-filter: blur(5px);
+            align-items: center; justify-content: center; padding: 14px;
+            background: rgba(3,21,51,0.82); backdrop-filter: blur(5px);
+            overscroll-behavior: contain;
+            touch-action: none;
         }
         .zs-modal.open { display: flex; }
         .zs-modal-panel {
             position: relative; width: 100%; max-width: 580px;
             background: #ffffff; color: #0f172a; border-radius: 16px; padding: 24px 26px;
             box-shadow: 0 24px 60px rgba(0,0,0,0.4);
-            max-height: 92vh; overflow-y: auto; text-align: left;
+            max-height: calc(100dvh - 28px);
+            max-height: calc(100svh - 28px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            text-align: left;
+        }
+        @media (max-width: 600px) {
+            .zs-modal { padding: 10px; }
+            .zs-modal-panel {
+                padding: 18px 16px;
+                border-radius: 14px;
+                max-height: calc(100dvh - 20px);
+                max-height: calc(100svh - 20px);
+            }
+            .zs-field input, .zs-field select, .zs-field textarea {
+                font-size: 16px !important;
+            }
         }
         .zs-close {
             position: absolute; top: 12px; right: 14px;
@@ -702,25 +739,47 @@
         }
     });
 
-    // 5. Modal Open / Close
+    // 5. Bulletproof Mobile Scroll Lock (prevents background jump/shift on iOS & Android)
+    let lockedScrollY = 0;
+    function lockPageScroll() {
+        if (document.body.classList.contains('zs-modal-open')) return;
+        lockedScrollY = window.scrollY || window.pageYOffset || 0;
+        document.documentElement.classList.add('zs-modal-open');
+        document.body.classList.add('zs-modal-open');
+        document.body.style.top = `-${lockedScrollY}px`;
+    }
+    function unlockPageScroll() {
+        if (!document.body.classList.contains('zs-modal-open')) return;
+        document.documentElement.classList.remove('zs-modal-open');
+        document.body.classList.remove('zs-modal-open');
+        document.body.style.top = '';
+        window.scrollTo(0, lockedScrollY);
+    }
+
+    // 6. Modal Open / Close
     const modal = document.getElementById('zs-build-modal');
     const panel = document.getElementById('zs-build-modal-panel');
-    const openModal = () => { goStep(1); modal?.classList.add('open'); document.body.style.overflow = 'hidden'; };
-    const closeModal = () => { modal?.classList.remove('open'); document.body.style.overflow = ''; };
+    const openModal = () => { goStep(1); modal?.classList.add('open'); lockPageScroll(); };
+    const closeModal = () => { modal?.classList.remove('open'); if (!earlyModal?.classList.contains('open')) unlockPageScroll(); };
 
     document.querySelectorAll('[data-open-build-modal]').forEach((b) => b.addEventListener('click', openModal));
     document.querySelectorAll('[data-close-build-modal]').forEach((b) => b.addEventListener('click', closeModal));
     modal?.addEventListener('click', (e) => { if (panel && !panel.contains(e.target)) closeModal(); });
 
-    // 6. Early Access Modal Open / Close
+    // 7. Early Access Modal Open / Close
     const earlyModal = document.getElementById('zs-early-modal');
     const earlyPanel = document.getElementById('zs-early-modal-panel');
-    const openEarly = () => { earlyModal?.classList.add('open'); document.body.style.overflow = 'hidden'; };
-    const closeEarly = () => { earlyModal?.classList.remove('open'); document.body.style.overflow = ''; };
+    const openEarly = () => { earlyModal?.classList.add('open'); lockPageScroll(); };
+    const closeEarly = () => { earlyModal?.classList.remove('open'); if (!modal?.classList.contains('open')) unlockPageScroll(); };
 
     document.querySelectorAll('[data-open-early-modal]').forEach((b) => b.addEventListener('click', openEarly));
     document.querySelectorAll('[data-close-early-modal]').forEach((b) => b.addEventListener('click', closeEarly));
     earlyModal?.addEventListener('click', (e) => { if (earlyPanel && !earlyPanel.contains(e.target)) closeEarly(); });
+
+    // Lock background immediately if a modal opened server-side due to validation errors
+    if (modal?.classList.contains('open') || earlyModal?.classList.contains('open')) {
+        lockPageScroll();
+    }
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { closeModal(); closeEarly(); }

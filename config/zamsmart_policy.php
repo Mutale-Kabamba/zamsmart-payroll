@@ -21,4 +21,9 @@ return [
 
     // 4. Data Protection Act 2021 (Zambia): planned pre-launch compliance gate.
     'dpa_2021_status' => 'pre_launch_planned',
+
+    // 5. Pre-launch Countdown Lock: when true, ONLY the countdown page and its
+    //    contribution / early-access forms are accessible. Set COUNTDOWN_LOCK=false
+    //    in .env / Laravel Cloud to lift the lock and open the full site.
+    'countdown_lock' => (bool) env('COUNTDOWN_LOCK', true),
 ];

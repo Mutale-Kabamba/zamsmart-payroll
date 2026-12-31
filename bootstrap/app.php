@@ -15,7 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->validateCsrfTokens(except: ['webhooks/lenco']);
 
-        $middleware->web(append: [\App\Http\Middleware\PreventEdgeCaching::class, \App\Http\Middleware\EnsureTwoFactorEnabled::class]);
+        $middleware->web(
+            prepend: [\App\Http\Middleware\EnforceCountdownMode::class],
+            append: [\App\Http\Middleware\PreventEdgeCaching::class, \App\Http\Middleware\EnsureTwoFactorEnabled::class],
+        );
 
         // Behind Laravel Cloud / Cloudflare: trust the load balancer so HTTPS, client IPs (rate limits) and HSTS are right.
         // TRUSTED_PROXIES='*' on Laravel Cloud, or a comma-separated list of proxy IPs/CIDRs.

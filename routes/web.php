@@ -51,7 +51,7 @@ use App\Http\Controllers\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    if (auth()->check()) {
+    if (! config('zamsmart_policy.countdown_lock', true) && auth()->check()) {
         return redirect(auth()->user()->homeRoute());
     }
 
