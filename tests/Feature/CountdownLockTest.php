@@ -16,8 +16,8 @@ class CountdownLockTest extends TestCase
     {
         config(['zamsmart_policy.countdown_lock' => true]);
 
-        $this->get('/')->assertOk()->assertSee('Launching 4 March 2027');
-        $this->get('/countdown')->assertOk()->assertSee('Launching 4 March 2027');
+        $this->get('/')->assertOk()->assertSee('Launching 1 April 2027');
+        $this->get('/countdown')->assertOk()->assertSee('Launching 1 April 2027');
 
         foreach ([
             '/features',
@@ -52,7 +52,7 @@ class CountdownLockTest extends TestCase
 
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get('/')->assertOk()->assertSee('Launching 4 March 2027');
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('Launching 1 April 2027');
         $this->actingAs($user)->get('/dashboard')->assertRedirect(route('home'));
     }
 

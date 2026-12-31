@@ -61,7 +61,7 @@ class ContributorsTest extends TestCase
     {
         $this->get(route('countdown'))
             ->assertOk()
-            ->assertSee('4 March 2027')
+            ->assertSee('1 April 2027')
             ->assertSee('Add to the Build')
             ->assertSee('Waza Kamanga');
 

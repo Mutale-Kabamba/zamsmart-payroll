@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Launching 4 March 2027 — ZamSmart Payroll</title>
-    <meta name="description" content="Counting down to the full public launch of ZamSmart Payroll on 4 March 2027. Meet our contributors and share your HR, finance, or payroll expertise.">
+    <title>Launching 1 April 2027 — ZamSmart Payroll</title>
+    <meta name="description" content="Counting down to the full public launch of ZamSmart Payroll on 1 April 2027. Meet our contributors and share your HR, finance, or payroll expertise.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -330,7 +330,7 @@
             <span>ZamSmart <span class="accent">Payroll</span></span>
         </div>
 
-        <span class="zs-pill"><span class="zs-dot"></span> Launching 4 March 2027</span>
+        <span class="zs-pill"><span class="zs-dot"></span> Launching 1 April 2027</span>
         <p class="zs-early-note">Open to Early Testers &bull; 1 Feb 2027</p>
 
         <h1 class="zs-title">
@@ -338,7 +338,7 @@
             <span class="accent">Payroll &amp; HR Platform.</span>
         </h1>
         <p class="zs-subtitle">
-            Crafted with real Zambian HR leaders, chartered accountants, and payroll practitioners. We go fully live on <strong style="color:#fff;">4 March 2027</strong>.
+            Crafted with real Zambian HR leaders, chartered accountants, and payroll practitioners. We go fully live on <strong style="color:#fff;">1 April 2027</strong>.
         </p>
 
         @if(session('success'))
@@ -492,7 +492,7 @@
         <button type="button" data-close-early-modal class="zs-close" aria-label="Close">&times;</button>
         <p class="zs-step-label">Early Testing &bull; Opens 1 Feb 2027</p>
         <h2 class="zs-modal-title">Register Early Access</h2>
-        <p style="margin:4px 0 14px; font-size:13px; color:#64748b;">Reserve a spot for your company to test ZamSmart Payroll free ahead of our 4 March 2027 public launch.</p>
+        <p style="margin:4px 0 14px; font-size:13px; color:#64748b;">Reserve a spot for your company to test ZamSmart Payroll free ahead of our 1 April 2027 public launch.</p>
 
         @if($earlyHasErrors)
             <div class="zs-err">{{ $errors->first() }}</div>
@@ -557,7 +557,7 @@
 <script>
 (function () {
     // 1. Live Countdown
-    const target = new Date('2027-03-04T00:00:00+02:00').getTime();
+    const target = new Date('2027-04-01T00:00:00+02:00').getTime();
     const elD = document.getElementById('zs-cd-days');
     const elH = document.getElementById('zs-cd-hours');
     const elM = document.getElementById('zs-cd-minutes');

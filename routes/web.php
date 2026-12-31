@@ -92,7 +92,7 @@ Route::get('/contributors', function () {
 
     return view('marketing.contributors', compact('contributors', 'presentCategories'));
 })->name('contributors.index');
-// Launch Countdown page (4 March 2027) with minimal contributor slider + contribution modal
+// Launch Countdown page (1 April 2027) with minimal contributor slider + contribution modal
 Route::get('/countdown', function () {
     $contributors = \App\Models\Contributor::active()->orderByDesc('is_featured')->orderBy('sort_order')->orderBy('name')->get();
 
