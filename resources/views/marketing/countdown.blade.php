@@ -144,9 +144,29 @@
             display: inline-flex; align-items: center; justify-content: center;
         }
         .zs-arrow:hover { border-color: #7cc4ff; color: #7cc4ff; }
-        .zs-slide { display: none; gap: 18px; align-items: center; }
-        .zs-slide.active { display: flex; }
-        @media (max-width: 560px) { .zs-slide.active { flex-direction: column; align-items: flex-start; gap: 10px; } }
+        .zs-slides-stage {
+            display: grid;
+            grid-template-columns: 1fr;
+            align-items: center;
+        }
+        .zs-slide {
+            grid-area: 1 / 1;
+            display: flex;
+            gap: 18px;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(6px);
+            transition: opacity 0.38s ease, transform 0.38s ease, visibility 0.38s ease;
+            pointer-events: none;
+        }
+        .zs-slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        @media (max-width: 560px) { .zs-slide { flex-direction: column; align-items: flex-start; gap: 10px; } }
         .zs-avatar {
             width: 58px; height: 58px; border-radius: 50%; flex-shrink: 0;
             background: #4aa8ff; color: #031533; font-weight: 700; font-size: 18px;
@@ -280,6 +300,7 @@
                         </div>
                     @endif
                 </div>
+                <div class="zs-slides-stage">
                 @foreach($contributors as $idx => $c)
                     <div data-zs-slide="{{ $idx }}" class="zs-slide {{ $idx === 0 ? 'active' : '' }}">
                         @if($avatar = $c->avatarUrl())
@@ -299,6 +320,7 @@
                         </div>
                     </div>
                 @endforeach
+                </div>
                 @if($contributors->count() > 1)
                     <div class="zs-dots">
                         @foreach($contributors as $idx => $c)
