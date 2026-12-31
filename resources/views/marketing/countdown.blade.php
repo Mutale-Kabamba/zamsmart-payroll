@@ -371,20 +371,26 @@
     </div>
 </main>
 
+@php
+    $buildHasErrors = $errors->any() && old('form_type') !== 'early_access';
+    $earlyHasErrors = $errors->any() && old('form_type') === 'early_access';
+@endphp
+
 {{-- Progressive 3-Step Modal Form (questions from Excel professional survey) --}}
-<div id="zs-build-modal" class="zs-modal {{ $errors->any() ? 'open' : '' }}">
+<div id="zs-build-modal" class="zs-modal {{ $buildHasErrors ? 'open' : '' }}">
     <div id="zs-build-modal-panel" class="zs-modal-panel">
         <button type="button" data-close-build-modal class="zs-close" aria-label="Close">&times;</button>
         <p id="zs-step-indicator" class="zs-step-label">Step 1 of 3 &bull; Your Role &amp; Details</p>
         <h2 class="zs-modal-title">Add to the Build</h2>
         <div class="zs-progress-track"><div id="zs-progress-bar" class="zs-progress-fill"></div></div>
 
-        @if($errors->any())
+        @if($buildHasErrors)
             <div class="zs-err">{{ $errors->first() }}</div>
         @endif
 
-        <form id="zs-build-form" method="POST" action="{{ route('countdown.contribute') }}">
+        <form id="zs-build-form" method="POST" action="{{ route('countdown.contribute', [], false) }}">
             @csrf
+            <input type="hidden" name="form_type" value="contribute">
             <input type="hidden" name="message" id="zs-compiled-message" value="{{ old('message') }}">
 
             {{-- STEP 1: Role & Profile --}}
@@ -444,64 +450,69 @@
 </div>
 
 {{-- Modal 2: Register Early Access (Essential Company Information) --}}
-<div id="zs-early-modal" class="zs-modal">
+<div id="zs-early-modal" class="zs-modal {{ $earlyHasErrors ? 'open' : '' }}">
     <div id="zs-early-modal-panel" class="zs-modal-panel">
         <button type="button" data-close-early-modal class="zs-close" aria-label="Close">&times;</button>
         <p class="zs-step-label">Early Testing &bull; Opens 1 Feb 2027</p>
         <h2 class="zs-modal-title">Register Early Access</h2>
         <p style="margin:4px 0 14px; font-size:13px; color:#64748b;">Reserve a spot for your company to test ZamSmart Payroll free ahead of our 4 March 2027 public launch.</p>
 
-        <form method="POST" action="{{ route('countdown.early-access') }}">
+        @if($earlyHasErrors)
+            <div class="zs-err">{{ $errors->first() }}</div>
+        @endif
+
+        <form id="zs-early-form" method="POST" action="{{ route('countdown.early-access', [], false) }}">
             @csrf
+            <input type="hidden" name="form_type" value="early_access">
             <div class="zs-field">
                 <label>Company / Organization Name *</label>
-                <input name="company_name" required placeholder="e.g. Lusaka Logistics Ltd">
+                <input name="company_name" value="{{ old('company_name') }}" required placeholder="e.g. Lusaka Logistics Ltd">
             </div>
             <div class="zs-form-row">
                 <div class="zs-field">
                     <label>Contact Full Name *</label>
-                    <input name="name" required placeholder="e.g. Chanda Mulenga">
+                    <input name="name" value="{{ old('name') }}" required placeholder="e.g. Chanda Mulenga">
                 </div>
                 <div class="zs-field">
                     <label>Work Email *</label>
-                    <input name="email" type="email" required placeholder="hr@company.co.zm">
+                    <input name="email" type="email" value="{{ old('email') }}" required placeholder="hr@company.co.zm">
                 </div>
             </div>
             <div class="zs-form-row">
                 <div class="zs-field">
                     <label>Phone / WhatsApp *</label>
-                    <input name="phone" required placeholder="+260 977 000 000">
+                    <input name="phone" value="{{ old('phone') }}" required placeholder="+260 977 000 000">
                 </div>
                 <div class="zs-field">
                     <label>Approx. Staff Size *</label>
                     <select name="staff_size" required>
-                        <option value="1-10">1 – 10 employees</option>
-                        <option value="11-50" selected>11 – 50 employees</option>
-                        <option value="51-150">51 – 150 employees</option>
-                        <option value="150+">150+ employees</option>
+                        <option value="1-10" @selected(old('staff_size') === '1-10')>1 – 10 employees</option>
+                        <option value="11-50" @selected(old('staff_size', '11-50') === '11-50')>11 – 50 employees</option>
+                        <option value="51-150" @selected(old('staff_size') === '51-150')>51 – 150 employees</option>
+                        <option value="150+" @selected(old('staff_size') === '150+')>150+ employees</option>
                     </select>
                 </div>
             </div>
             <div class="zs-form-row">
                 <div class="zs-field">
                     <label>Industry / Sector</label>
-                    <input name="industry" placeholder="e.g. Construction, NGO, Retail">
+                    <input name="industry" value="{{ old('industry') }}" placeholder="e.g. Construction, NGO, Retail">
                 </div>
                 <div class="zs-field">
                     <label>Current Payroll Method</label>
                     <select name="current_method">
-                        <option value="Excel / Spreadsheets">Excel / Spreadsheets</option>
-                        <option value="Manual / Paper">Manual / Paper</option>
-                        <option value="Sage / QuickBooks">Sage / QuickBooks</option>
-                        <option value="Other Payroll Software">Other Payroll Software</option>
+                        <option value="Excel / Spreadsheets" @selected(old('current_method') === 'Excel / Spreadsheets')>Excel / Spreadsheets</option>
+                        <option value="Manual / Paper" @selected(old('current_method') === 'Manual / Paper')>Manual / Paper</option>
+                        <option value="Sage / QuickBooks" @selected(old('current_method') === 'Sage / QuickBooks')>Sage / QuickBooks</option>
+                        <option value="Other Payroll Software" @selected(old('current_method') === 'Other Payroll Software')>Other Payroll Software</option>
                     </select>
                 </div>
             </div>
             <div class="zs-field">
                 <label>Notes / Needs (optional)</label>
-                <textarea name="notes" rows="2" placeholder="Any specific workflows, branches, or payroll dates we should know about…"></textarea>
+                <textarea name="notes" rows="2" placeholder="Any specific workflows, branches, or payroll dates we should know about…">{{ old('notes') }}</textarea>
             </div>
-            <button type="submit" class="zs-btn-navy" style="width:100%; padding:11px;">Request Early Access &rarr;</button>
+            <button type="submit" id="zs-early-submit" class="zs-btn-navy" style="width:100%; padding:11px;">Request Early Access &rarr;</button>
         </form>
     </div>
 </div>
@@ -637,8 +648,11 @@
         if (step === 1) {
             const name = document.getElementById('zs-name');
             const email = document.getElementById('zs-email');
-            if (!name.value.trim() || !email.value.trim()) {
+            if (!name.checkValidity()) {
                 name.reportValidity();
+                return;
+            }
+            if (!email.checkValidity()) {
                 email.reportValidity();
                 return;
             }
@@ -646,17 +660,46 @@
         goStep(step + 1);
     });
 
-    // Compile structured answers into message before submit
-    document.getElementById('zs-build-form')?.addEventListener('submit', () => {
+    function compileBuildMessage() {
         const lines = [];
-        lines.push(`Role: ${roleSelect.options[roleSelect.selectedIndex].text}`);
+        if (roleSelect && roleSelect.options[roleSelect.selectedIndex]) {
+            lines.push(`Role: ${roleSelect.options[roleSelect.selectedIndex].text}`);
+        }
         document.querySelectorAll('[data-q]').forEach((el) => {
             if (el.value.trim()) lines.push(`${el.dataset.q}: ${el.value.trim()}`);
         });
         document.querySelectorAll('[data-dyn-q]').forEach((el) => {
             if (el.value.trim()) lines.push(`\n${el.dataset.dynQ}\n→ ${el.value.trim()}`);
         });
-        document.getElementById('zs-compiled-message').value = lines.join('\n').trim() || 'Interested in contributing to ZamSmart Payroll.';
+        const compiled = document.getElementById('zs-compiled-message');
+        if (compiled) compiled.value = lines.join('\n').trim() || 'Interested in contributing to ZamSmart Payroll.';
+    }
+
+    // Compile structured answers into message before submit
+    btnSubmit?.addEventListener('click', () => {
+        const name = document.getElementById('zs-name');
+        const email = document.getElementById('zs-email');
+        if (!name.checkValidity() || !email.checkValidity()) {
+            goStep(1);
+            if (!name.checkValidity()) name.reportValidity();
+            else email.reportValidity();
+            return;
+        }
+        compileBuildMessage();
+    });
+    document.getElementById('zs-build-form')?.addEventListener('submit', () => {
+        compileBuildMessage();
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Sending…';
+        }
+    });
+    document.getElementById('zs-early-form')?.addEventListener('submit', () => {
+        const earlyBtn = document.getElementById('zs-early-submit');
+        if (earlyBtn) {
+            earlyBtn.disabled = true;
+            earlyBtn.textContent = 'Sending…';
+        }
     });
 
     // 5. Modal Open / Close

@@ -105,20 +105,34 @@ Route::post('/countdown/contribute', function (\Illuminate\Http\Request $request
         'email' => ['required', 'email', 'max:150'],
         'phone' => ['nullable', 'string', 'max:40'],
         'company' => ['nullable', 'string', 'max:150'],
-        'message' => ['required', 'string', 'max:3000'],
+        'message' => ['nullable', 'string', 'max:3000'],
     ]);
 
-    \App\Models\Inquiry::create([
+    $message = trim((string) ($data['message'] ?? '')) ?: 'Interested in contributing to ZamSmart Payroll.';
+
+    $inquiryData = [
         'name' => $data['name'],
         'email' => $data['email'],
         'phone' => $data['phone'] ?? null,
         'company' => $data['company'] ?? null,
         'topic' => 'Contribution',
-        'message' => $data['message'],
+        'message' => $message,
+    ];
+
+    \App\Models\Inquiry::create($inquiryData + [
         'status' => \App\Models\Inquiry::STATUS_NEW,
         'ip_address' => $request->ip(),
         'user_agent' => substr((string) $request->userAgent(), 0, 255),
     ]);
+
+    try {
+        \Illuminate\Support\Facades\Mail::to(cms('site.inquiry_email'))->send(new \App\Mail\ContactInquiryMail($inquiryData));
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::warning('Countdown contribution alert email failed (saved)', [
+            'sender' => $inquiryData['email'],
+            'error' => $e->getMessage(),
+        ]);
+    }
 
     return back()->with('success', 'Thank you! Your contribution has been sent to the ZamSmart team.');
 })->middleware('throttle:8,1')->name('countdown.contribute');
@@ -143,17 +157,29 @@ Route::post('/countdown/early-access', function (\Illuminate\Http\Request $reque
         ! empty($data['notes']) ? "\nNotes:\n{$data['notes']}" : null,
     ]));
 
-    \App\Models\Inquiry::create([
+    $inquiryData = [
         'name' => $data['name'],
         'email' => $data['email'],
         'phone' => $data['phone'],
         'company' => $data['company_name'],
         'topic' => 'Employer Onboarding',
         'message' => $summary,
+    ];
+
+    \App\Models\Inquiry::create($inquiryData + [
         'status' => \App\Models\Inquiry::STATUS_NEW,
         'ip_address' => $request->ip(),
         'user_agent' => substr((string) $request->userAgent(), 0, 255),
     ]);
+
+    try {
+        \Illuminate\Support\Facades\Mail::to(cms('site.inquiry_email'))->send(new \App\Mail\ContactInquiryMail($inquiryData));
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::warning('Countdown early access alert email failed (saved)', [
+            'sender' => $inquiryData['email'],
+            'error' => $e->getMessage(),
+        ]);
+    }
 
     return back()->with('success', "You're registered for Early Access! We'll reach out ahead of 1 Feb 2027.");
 })->middleware('throttle:8,1')->name('countdown.early-access');
