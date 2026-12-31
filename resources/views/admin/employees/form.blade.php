@@ -424,7 +424,40 @@
                         <span>Exempt (Degree/Diploma/Mgmt)</span>
                     </label>
                 </div>
-                <div class="md:col-span-4 flex flex-wrap gap-5 pt-1 text-[11px] text-slate-700">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 pt-3 border-t border-slate-200/70 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Date of Birth <span class="font-normal text-slate-400">(NAPSA/NHIMA CSV)</span></label>
+                    <input type="date" name="date_of_birth" value="{{ old('date_of_birth', $employee->date_of_birth?->toDateString()) }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Branch / Cost Centre / Project</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <input name="branch" value="{{ old('branch', $employee->branch) }}" placeholder="Branch" class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
+                        <input name="cost_centre" value="{{ old('cost_centre', $employee->cost_centre) }}" placeholder="Cost Ctr" class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
+                        <input name="project" value="{{ old('project', $employee->project) }}" placeholder="Project" class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Probation End &amp; Notice Days</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <input type="date" name="probation_end_date" value="{{ old('probation_end_date', $employee->probation_end_date?->toDateString()) }}" title="Probation end date" class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
+                        <input type="number" name="notice_period_days" min="0" max="180" value="{{ old('notice_period_days', $employee->notice_period_days ?? 30) }}" placeholder="Notice days" class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
+                    </div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Piece-Rate Unit Label <span class="font-normal text-slate-400">(if Piece Rate)</span></label>
+                    <input name="piece_unit_label" value="{{ old('piece_unit_label', $contract->piece_unit_label) }}" placeholder="e.g. crate, bag, brick, km" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Default Rate per Unit (ZMW) <span class="font-normal text-slate-400">(if Piece Rate)</span></label>
+                    <input type="number" step="0.01" min="0" name="piece_default_rate" value="{{ old('piece_default_rate', $contract->piece_default_rate) }}" placeholder="e.g. 25.00" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                <div class="md:col-span-4 flex flex-wrap gap-5 pt-2 text-[11px] text-slate-700">
                     <label class="inline-flex items-center gap-1.5">
                         <input type="checkbox" name="is_security_guard" value="1" @checked(old('is_security_guard', $employee->is_security_guard ?? false)) class="rounded border-slate-300">
                         <span>Security Guard (Cat II · +15% night shift 18:00–06:00)</span>
