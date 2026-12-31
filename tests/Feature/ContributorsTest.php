@@ -22,7 +22,7 @@ class ContributorsTest extends TestCase
 
     public function test_footer_contains_contributors_button_below_legal(): void
     {
-        $this->get(route('home'))
+        $this->get(route('features'))
             ->assertOk()
             ->assertSee('Data Processing Agreement')
             ->assertSee(route('contributors.index'));
