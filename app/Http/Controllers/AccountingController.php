@@ -105,6 +105,41 @@ class AccountingController extends Controller
         ]);
     }
 
+    public function reconciliation(PayrollRun $payrollRun): View
+    {
+        $payrollRun->loadMissing('items');
+        $filings = \App\Models\StatutoryFiling::where('period', $payrollRun->period)->get()->keyBy('agency');
+
+        $agencies = [
+            'PAYE' => round((float) $payrollRun->items->sum('paye'), 2),
+            'NAPSA' => round((float) $payrollRun->items->sum(fn ($i) => $i->napsa_employee + $i->napsa_employer), 2),
+            'NHIMA' => round((float) $payrollRun->items->sum(fn ($i) => $i->nhima_employee + $i->nhima_employer), 2),
+            'SDL' => round((float) $payrollRun->items->sum('sdl_employer'), 2),
+        ];
+
+        $rows = [];
+        foreach ($agencies as $agency => $calculated) {
+            $filing = $filings->get($agency);
+            $paid = $filing && in_array($filing->status, ['filed', 'paid'], true)
+                ? round((float) ($filing->amount_due ?? $calculated), 2)
+                : 0.0;
+            $variance = round($calculated - $paid, 2);
+
+            $rows[] = [
+                'agency' => $agency,
+                'calculated' => $calculated,
+                'paid' => $paid,
+                'variance' => $variance,
+                'status' => abs($variance) < 0.01 ? 'Reconciled' : ($filing?->status === 'filed' ? 'Variance' : 'Pending'),
+            ];
+        }
+
+        return view('admin.accounting.reconciliation', [
+            'run' => $payrollRun,
+            'rows' => $rows,
+        ]);
+    }
+
     public function liabilitiesCsv(PayrollRun $payrollRun, LiabilityScheduleService $liabilities): StreamedResponse
     {
         $schedule = $liabilities->forRun($payrollRun);

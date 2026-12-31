@@ -238,6 +238,29 @@ class LeaveService
         return null;
     }
 
+    /**
+     * Find colleagues in the same department with overlapping approved or pending leave
+     * so HR/supervisors can avoid understaffing before approving.
+     *
+     * @return \Illuminate\Support\Collection<int, LeaveRequest>
+     */
+    public function overlappingDepartmentLeave(LeaveRequest $request)
+    {
+        $employee = $request->employee;
+        if (! $employee || blank($employee->department)) {
+            return collect();
+        }
+
+        return LeaveRequest::with('employee')
+            ->where('id', '!=', $request->id)
+            ->whereIn('status', ['approved', 'pending'])
+            ->whereDate('start_date', '<=', $request->end_date)
+            ->whereDate('end_date', '>=', $request->start_date)
+            ->whereHas('employee', fn ($q) => $q->where('department', $employee->department)->where('status', 'active'))
+            ->orderBy('start_date')
+            ->get();
+    }
+
     private function takenInYear(Employee $employee, string $code, int $year): float
     {
         return (float) LeaveRequest::where('employee_id', $employee->id)

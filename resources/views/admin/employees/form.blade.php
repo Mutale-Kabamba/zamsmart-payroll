@@ -456,6 +456,20 @@
                     <input type="number" step="0.01" min="0" name="piece_default_rate" value="{{ old('piece_default_rate', $contract->piece_default_rate) }}" placeholder="e.g. 25.00" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
                 </div>
             </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Next of Kin Name</label>
+                    <input name="next_of_kin_name" value="{{ old('next_of_kin_name', $employee->next_of_kin_name) }}" placeholder="Full name" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Next of Kin Phone</label>
+                    <input name="next_of_kin_phone" value="{{ old('next_of_kin_phone', $employee->next_of_kin_phone) }}" placeholder="e.g. 097XXXXXXX" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Relationship</label>
+                    <input name="next_of_kin_relationship" value="{{ old('next_of_kin_relationship', $employee->next_of_kin_relationship) }}" placeholder="Spouse, Parent, Sibling…" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                </div>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
                 <div class="md:col-span-4 flex flex-wrap gap-5 pt-2 text-[11px] text-slate-700">
                     <label class="inline-flex items-center gap-1.5">

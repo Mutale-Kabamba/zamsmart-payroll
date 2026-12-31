@@ -530,8 +530,15 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::get('/{payrollRun}/approval-pack', [\App\Http\Controllers\AccountingController::class, 'approvalPack'])->name('approval-pack');
             Route::get('/{payrollRun}/liabilities', [\App\Http\Controllers\AccountingController::class, 'liabilities'])->name('liabilities');
             Route::get('/{payrollRun}/liabilities/csv', [\App\Http\Controllers\AccountingController::class, 'liabilitiesCsv'])->name('liabilities.csv');
+            Route::get('/{payrollRun}/reconciliation', [\App\Http\Controllers\AccountingController::class, 'reconciliation'])->name('reconciliation');
             Route::get('/{payrollRun}/remittance', [\App\Http\Controllers\AccountingController::class, 'remittanceSchedule'])->name('remittance');
             Route::get('/{payrollRun}/payslips-zip', [\App\Http\Controllers\AccountingController::class, 'payslipsZip'])->name('payslips-zip');
+        });
+        Route::middleware(['can:manage-people'])->prefix('disciplinary')->name('disciplinary.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\DisciplinaryController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\DisciplinaryController::class, 'store'])->name('store');
+            Route::post('/{disciplinaryRecord}/status', [\App\Http\Controllers\DisciplinaryController::class, 'updateStatus'])->name('status');
+            Route::delete('/{disciplinaryRecord}', [\App\Http\Controllers\DisciplinaryController::class, 'destroy'])->name('destroy');
         });
         Route::middleware(['can:export-payroll'])->prefix('reports/builder')->name('reports.builder')->group(function () {
             Route::get('/', [\App\Http\Controllers\AccountingController::class, 'reportBuilder']);

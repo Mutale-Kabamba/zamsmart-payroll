@@ -67,6 +67,11 @@
                                         {{ ['pending' => 'Waiting', 'approved' => 'Approved', 'rejected' => 'Declined', 'cancelled' => 'Cancelled'][$req->status] ?? ucfirst($req->status) }}
                                     </span>
                                     @if($req->review_note)<div class="text-[11px] text-slate-500 mt-1">{{ $req->review_note }}</div>@endif
+                                    @if($req->status === 'pending' && ($overlaps = app(\App\Services\LeaveService::class)->overlappingDepartmentLeave($req))->isNotEmpty())
+                                        <div class="mt-1 inline-flex items-center gap-1 rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-800" title="{{ $overlaps->map(fn ($o) => $o->employee?->full_name)->filter()->implode(', ') }}">
+                                            {{ $overlaps->count() }} colleague{{ $overlaps->count() > 1 ? 's' : '' }} in {{ $req->employee?->department }} overlap
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap">
                                     @php $chain = $req->status === 'pending' ? app(\App\Services\ApprovalService::class)->pendingFor($req) : null; @endphp

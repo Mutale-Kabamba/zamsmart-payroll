@@ -252,12 +252,14 @@
                 <a href="{{ route('accounting.journal.export', [$run, 'bank']) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ Bank Journal CSV</a>
                 <a href="{{ route('accounting.approval-pack', $run) }}" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200">↓ Approval Pack PDF</a>
                 <a href="{{ route('accounting.liabilities', $run) }}" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200">Liability Schedules</a>
+                <a href="{{ route('accounting.reconciliation', $run) }}" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">Reconciliation</a>
                 <a href="{{ route('accounting.remittance', $run) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ Remittance CSV</a>
                 <a href="{{ route('accounting.payslips-zip', $run) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">↓ All Payslips ZIP</a>
                 <a href="{{ route('accounting.portal-return', [$run, 'napsa-portal', 'headers' => 0]) }}" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200">↓ NAPSA Portal CSV</a>
                 <a href="{{ route('accounting.portal-return', [$run, 'nhima-portal', 'headers' => 0]) }}" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200">↓ NHIMA Portal CSV</a>
                 <a href="{{ route('accounting.portal-return', [$run, 'zra-paye-portal', 'headers' => 1]) }}" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200">↓ ZRA PAYE Portal CSV</a>
             </div>
+            <p class="mt-2 text-[11px] text-slate-500 text-center md:text-left">Upload CSV returns directly to ZRA / NAPSA / NHIMA — <strong>do not open &amp; re-save in Excel</strong>, which strips leading zeros.</p>
         </div>
     </div>
 
