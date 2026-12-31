@@ -392,10 +392,12 @@
                 'key' => 'payroll',
                 'label' => 'Pay & Compliance',
                 'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
-                'patterns' => ['payroll.*', 'loans.*', 'contractors.*', 'piece-work.*', 'compliance.*'],
+                'patterns' => ['payroll.*', 'loans.*', 'contractors.*', 'piece-work.*', 'compliance.*', 'accounting.*', 'reports.builder*'],
                 'items' => [
                     ['route' => 'payroll.index', 'pattern' => ['payroll.index', 'payroll.show', 'payroll.wage-bill*'], 'label' => 'Payroll Runs'],
                     ['route' => 'piece-work.index', 'pattern' => 'piece-work.*', 'label' => 'Piece Work Logs'],
+                    ['route' => 'accounting.index', 'pattern' => 'accounting.*', 'label' => 'Accounting & Journals'],
+                    ['route' => 'reports.builder', 'pattern' => 'reports.builder*', 'label' => 'Custom Report Builder'],
                     ['route' => 'compliance.index', 'pattern' => 'compliance.*', 'label' => 'Statutory Returns'],
                     ['route' => 'payroll.adjustments.index', 'pattern' => 'payroll.adjustments.*', 'label' => 'Pay Adjustments'],
                     ['route' => 'loans.index', 'pattern' => 'loans.*', 'label' => 'Loans & Advances', 'badge' => $loanPendingCount],

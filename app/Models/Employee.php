@@ -34,6 +34,9 @@ class Employee extends Model
         return [
             'hire_date' => 'date',
             'termination_date' => 'date',
+            'date_of_birth' => 'date',
+            'probation_end_date' => 'date',
+            'probation_extended' => 'boolean',
             'annual_leave_balance' => 'float',
             'schedule_offset' => 'integer',
             'bypass_geofence' => 'boolean',

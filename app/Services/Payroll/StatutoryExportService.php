@@ -443,4 +443,108 @@ class StatutoryExportService
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
+
+    /**
+     * Authority-exact portal upload CSV layouts (GemarPay handover §10):
+     * - napsa-portal: no header by default, split Surname/First/Other, DOB DD/MM/YYYY
+     * - nhima-portal: no header by default, split Surname/First/Other, DOB DD/MM/YYYY
+     * - zra-paye-portal: camelCase header by default, PERMANENT / TEMPORAL, excludes gratuity
+     */
+    public function exportPortalCsv(PayrollRun $run, string $type, ?bool $includeHeader = null): StreamedResponse
+    {
+        abort_unless(in_array($type, ['napsa-portal', 'nhima-portal', 'zra-paye-portal'], true), 404);
+        $items = $this->monthItems($run);
+        $run->loadMissing('company');
+        [$year, $month] = explode('-', $run->period);
+        $defaultHeader = $type === 'zra-paye-portal';
+        $withHeader = $includeHeader ?? $defaultHeader;
+
+        $splitName = function (string $first, string $last): array {
+            $parts = preg_split('/\s+/', trim($first)) ?: [''];
+
+            return [
+                'surname' => trim($last),
+                'first' => $parts[0] ?? '',
+                'other' => implode(' ', array_slice($parts, 1)),
+            ];
+        };
+
+        [$filename, $headers, $rows] = match ($type) {
+            'napsa-portal' => [
+                "NAPSA_Portal_{$run->period}.csv",
+                ['Employer Number', 'Year', 'Month', 'SSN', 'NRC', 'Surname', 'First Name', 'Other Name', 'DOB', 'Gross Salary', 'Employers', 'Employees'],
+                $items->reject(fn (PayrollItem $i) => (bool) $i->employee?->napsa_exempt)->map(function (PayrollItem $i) use ($run, $year, $month, $splitName) {
+                    $e = $i->employee;
+                    $n = $splitName((string) $e->first_name, (string) $e->last_name);
+
+                    return [
+                        $run->company?->napsa_employer_no ?? '',
+                        $year,
+                        (int) $month,
+                        $e->napsa_ssn ?? '',
+                        $e->nrc_number ?? '',
+                        $n['surname'],
+                        $n['first'],
+                        $n['other'],
+                        $e->date_of_birth?->format('d/m/Y') ?? '',
+                        number_format((float) $i->gross_pay, 2, '.', ''),
+                        number_format((float) $i->napsa_employer, 2, '.', ''),
+                        number_format((float) $i->napsa_employee, 2, '.', ''),
+                    ];
+                })->values()->all(),
+            ],
+            'nhima-portal' => [
+                "NHIMA_Portal_{$run->period}.csv",
+                ['Employer Account Number', 'Year', 'Month', 'NHIMA Membership No', 'NRC', 'Surname', 'First Name', 'Other Name', 'DOB', 'Basic Pay', 'Employer Share', 'Employee Share'],
+                $items->map(function (PayrollItem $i) use ($run, $year, $month, $splitName) {
+                    $e = $i->employee;
+                    $n = $splitName((string) $e->first_name, (string) $e->last_name);
+
+                    return [
+                        $run->company?->nhima_employer_no ?? '',
+                        $year,
+                        (int) $month,
+                        $e->nhima_number ?? '',
+                        $e->nrc_number ?? '',
+                        $n['surname'],
+                        $n['first'],
+                        $n['other'],
+                        $e->date_of_birth?->format('d/m/Y') ?? '',
+                        number_format((float) $i->basic_salary, 2, '.', ''),
+                        number_format((float) $i->nhima_employer, 2, '.', ''),
+                        number_format((float) $i->nhima_employee, 2, '.', ''),
+                    ];
+                })->values()->all(),
+            ],
+            'zra-paye-portal' => [
+                "ZRA_PAYE_Portal_{$run->period}.csv",
+                ['tpin', 'employmentNature', 'grossEmoluments', 'chargeableEmoluments', 'totalTaxCredit', 'taxDeducted', 'taxAdjusted'],
+                $items->map(function (PayrollItem $i) {
+                    $e = $i->employee;
+                    $nature = $e->activeContract?->contract_type === 'permanent' ? 'PERMANENT' : 'TEMPORAL';
+
+                    return [
+                        $e->tpin ?? '',
+                        $nature,
+                        number_format((float) $i->gross_pay, 2, '.', ''),
+                        number_format((float) $i->taxable_pay, 2, '.', ''),
+                        '0.00',
+                        number_format((float) $i->paye, 2, '.', ''),
+                        '0.00',
+                    ];
+                })->values()->all(),
+            ],
+        };
+
+        return response()->streamDownload(function () use ($withHeader, $headers, $rows) {
+            $out = fopen('php://output', 'w');
+            if ($withHeader) {
+                fputcsv($out, $headers);
+            }
+            foreach ($rows as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
 }

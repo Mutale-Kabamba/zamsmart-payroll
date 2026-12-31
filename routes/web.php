@@ -505,6 +505,20 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::post('/{pieceWorkLog}/decide', [\App\Http\Controllers\PieceWorkController::class, 'decide'])->name('decide');
             Route::delete('/{pieceWorkLog}', [\App\Http\Controllers\PieceWorkController::class, 'destroy'])->name('destroy');
         });
+        Route::middleware(['can:export-payroll'])->prefix('accounting')->name('accounting.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\AccountingController::class, 'index'])->name('index');
+            Route::post('/accounts', [\App\Http\Controllers\AccountingController::class, 'updateAccounts'])->name('accounts.update');
+            Route::get('/{payrollRun}/journal/{type}', [\App\Http\Controllers\AccountingController::class, 'exportJournal'])->name('journal.export');
+            Route::get('/{payrollRun}/portal-return/{type}', [\App\Http\Controllers\AccountingController::class, 'exportPortalReturn'])->name('portal-return');
+            Route::get('/{payrollRun}/approval-pack', [\App\Http\Controllers\AccountingController::class, 'approvalPack'])->name('approval-pack');
+            Route::get('/{payrollRun}/liabilities', [\App\Http\Controllers\AccountingController::class, 'liabilities'])->name('liabilities');
+            Route::get('/{payrollRun}/remittance', [\App\Http\Controllers\AccountingController::class, 'remittanceSchedule'])->name('remittance');
+            Route::get('/{payrollRun}/payslips-zip', [\App\Http\Controllers\AccountingController::class, 'payslipsZip'])->name('payslips-zip');
+        });
+        Route::middleware(['can:export-payroll'])->prefix('reports/builder')->name('reports.builder')->group(function () {
+            Route::get('/', [\App\Http\Controllers\AccountingController::class, 'reportBuilder']);
+            Route::post('/export', [\App\Http\Controllers\AccountingController::class, 'exportCustomReport'])->name('.export');
+        });
         Route::middleware(['can:manage-people', 'plan.feature:maker_checker'])->prefix('bank-changes')->name('bank-changes.')->group(function () {
             Route::get('/', [BankChangeController::class, 'index'])->name('index');
             Route::post('/{change}/approve', [BankChangeController::class, 'approve'])->name('approve');
