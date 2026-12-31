@@ -32,18 +32,34 @@
         @media (min-width: 900px) and (min-height: 760px) {
             .zs-shell { height: 100dvh; padding: 20px 28px; }
         }
+        .zs-mobile-hero {
+            display: contents;
+        }
         @media (max-width: 600px) {
-            .zs-shell { padding: 28px 16px 24px; justify-content: flex-start; }
-            .zs-inner { gap: 16px; }
+            .zs-shell { padding: 0 16px 28px; justify-content: flex-start; min-height: auto; }
+            .zs-inner { gap: 18px; }
+            .zs-mobile-hero {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 13px;
+                min-height: 100dvh;
+                width: 100%;
+                padding: 18px 0;
+            }
             .zs-brand { font-size: 18px; }
             .zs-brand-mark { width: 20px; height: 20px; }
-            .zs-title { font-size: 30px; }
-            .zs-subtitle { font-size: 14.5px; }
-            .zs-grid { gap: 10px; }
-            .zs-card { padding: 16px 10px; border-radius: 14px; }
-            .zs-num { font-size: 32px; }
-            .zs-btn-primary, .zs-btn-secondary { width: 100%; max-width: 300px; padding: 13px 20px; font-size: 15px; }
-            .zs-contrib-box { padding: 16px; border-radius: 14px; }
+            .zs-early-note { margin: -6px 0 0; font-size: 11.5px; }
+            .zs-title { font-size: 29px; line-height: 1.08; }
+            .zs-subtitle { font-size: 14px; line-height: 1.45; }
+            .zs-grid { gap: 9px; }
+            .zs-card { padding: 13px 10px; border-radius: 13px; }
+            .zs-num { font-size: 30px; }
+            .zs-lbl { font-size: 9.5px; margin-top: 4px; }
+            .zs-actions-row { gap: 9px; margin-top: 2px; }
+            .zs-btn-primary, .zs-btn-secondary { width: 100%; max-width: 310px; padding: 12px 20px; font-size: 14.5px; }
+            .zs-contrib-box { padding: 16px; border-radius: 14px; margin-top: 4px; }
             .zs-avatar { width: 46px; height: 46px; font-size: 15px; }
             .zs-c-name { font-size: 15.5px; }
             .zs-c-bio { font-size: 13px; -webkit-line-clamp: 4; }
@@ -271,6 +287,7 @@
     <div class="zs-glow-2"></div>
 
     <div class="zs-inner">
+        <div class="zs-mobile-hero">
         <div class="zs-brand">
             <span class="zs-brand-mark"></span>
             <span>ZamSmart <span class="accent">Payroll</span></span>
@@ -305,6 +322,7 @@
         <div class="zs-actions-row">
             <button type="button" data-open-build-modal class="zs-btn-primary">+ Add to the Build</button>
             <button type="button" data-open-early-modal class="zs-btn-secondary">Register Early Access</button>
+        </div>
         </div>
 
         @if($contributors->isNotEmpty())
