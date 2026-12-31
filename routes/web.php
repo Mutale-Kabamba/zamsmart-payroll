@@ -55,8 +55,13 @@ Route::get('/', function () {
         return redirect(auth()->user()->homeRoute());
     }
 
-    return view('landing');
+    $contributors = \App\Models\Contributor::active()->orderByDesc('is_featured')->orderBy('sort_order')->orderBy('name')->get();
+
+    return view('marketing.countdown', compact('contributors'));
 })->name('home');
+
+// Original full marketing homepage kept safely accessible for launch day.
+Route::get('/preview-home', fn () => view('landing'))->name('home.preview');
 
 Route::get('/features', [MarketingController::class, 'features'])->name('features');
 Route::get('/pricing', [MarketingController::class, 'pricing'])->name('pricing');
