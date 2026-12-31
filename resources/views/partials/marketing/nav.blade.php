@@ -9,7 +9,7 @@
         ['route' => 'contact.show', 'label' => 'Contact'],
     ];
 @endphp
-<header data-marketing-nav class="fixed top-0 inset-x-0 z-40 transition-transform duration-300 ease-out will-change-transform bg-navy-950/85 backdrop-blur-md">
+<header data-marketing-nav class="fixed top-0 inset-x-0 z-40 transition-all duration-300 ease-out will-change-transform bg-navy-950">
     <div class="max-w-7xl mx-auto px-6 lg:px-12 h-24 flex items-center justify-between gap-4">
         <a href="{{ route('home') }}" class="flex items-center gap-3 text-xl font-bold tracking-tight shrink-0 text-white">
             <span class="h-7 w-7 bg-accent shrink-0"></span>
@@ -36,6 +36,7 @@
         </details>
     </div>
 </header>
+<div class="h-24 bg-navy-950" aria-hidden="true"></div>
 <div id="content" tabindex="-1" class="outline-none"></div>
 @once
 @push('scripts')
@@ -67,10 +68,12 @@
 
             if (mobileOpen || y <= 80) {
                 nav.style.transform = 'translateY(0)';
+                nav.classList.remove('shadow-lg');
                 clearTimeout(scrollTimer);
                 return;
             }
 
+            nav.classList.add('shadow-lg');
             nav.style.transform = 'translateY(-100%)';
             clearTimeout(scrollTimer);
             scrollTimer = setTimeout(function () {

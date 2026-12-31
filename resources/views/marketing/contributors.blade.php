@@ -5,7 +5,7 @@
 @section('content')
 @include('partials.marketing.nav')
 
-<section class="relative overflow-hidden bg-navy-950 text-white pt-28 pb-16 lg:pt-32 lg:pb-20">
+<section class="relative overflow-hidden bg-navy-950 text-white pt-12 pb-16 lg:pt-14 lg:pb-20">
     <div class="pointer-events-none absolute right-0 top-0 h-full w-1/3 bg-gradient-to-b from-accent/15 to-transparent clip-shard-b"></div>
     <div class="relative max-w-7xl mx-auto px-6 lg:px-12">
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Community &amp; Credits</p>
