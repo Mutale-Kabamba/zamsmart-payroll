@@ -105,6 +105,32 @@ class AccountingController extends Controller
         ]);
     }
 
+    public function liabilitiesCsv(PayrollRun $payrollRun, LiabilityScheduleService $liabilities): StreamedResponse
+    {
+        $schedule = $liabilities->forRun($payrollRun);
+
+        return response()->streamDownload(function () use ($schedule) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Staff No', 'Employee', 'Gratuity Opening', 'Gratuity Accrued', 'Gratuity Closing', 'Leave Open (Days)', 'Leave Accrued (Days)', 'Leave Taken (Days)', 'Leave Closing (Days)', 'Daily Rate (ZMW)', 'Leave Provision (ZMW)']);
+            foreach ($schedule['rows'] as $row) {
+                fputcsv($out, [
+                    $row['staff_no'],
+                    $row['employee_name'],
+                    number_format($row['gratuity_opening'], 2, '.', ''),
+                    number_format($row['gratuity_accrued'], 2, '.', ''),
+                    number_format($row['gratuity_closing'], 2, '.', ''),
+                    number_format($row['leave_opening_days'], 2, '.', ''),
+                    number_format($row['leave_accrued_days'], 2, '.', ''),
+                    number_format($row['leave_taken_days'], 2, '.', ''),
+                    number_format($row['leave_closing_days'], 2, '.', ''),
+                    number_format($row['daily_rate'], 2, '.', ''),
+                    number_format($row['leave_closing_zmw'], 2, '.', ''),
+                ]);
+            }
+            fclose($out);
+        }, "Liability_Schedule_{$payrollRun->period}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function remittanceSchedule(PayrollRun $payrollRun): StreamedResponse
     {
         $payrollRun->loadMissing(['items.employee', 'items.lines']);

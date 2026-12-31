@@ -12,6 +12,7 @@
             </p>
         </div>
         <div class="flex gap-2">
+            <a href="{{ route('accounting.liabilities.csv', $run) }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">↓ Export CSV</a>
             <a href="{{ route('accounting.approval-pack', $run) }}" class="rounded-lg bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 text-xs font-semibold">Approval Pack PDF</a>
             <a href="{{ route('accounting.index') }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Back to Accounting</a>
         </div>

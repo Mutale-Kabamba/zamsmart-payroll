@@ -516,6 +516,7 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'company.approv
             Route::get('/{payrollRun}/portal-return/{type}', [\App\Http\Controllers\AccountingController::class, 'exportPortalReturn'])->name('portal-return');
             Route::get('/{payrollRun}/approval-pack', [\App\Http\Controllers\AccountingController::class, 'approvalPack'])->name('approval-pack');
             Route::get('/{payrollRun}/liabilities', [\App\Http\Controllers\AccountingController::class, 'liabilities'])->name('liabilities');
+            Route::get('/{payrollRun}/liabilities/csv', [\App\Http\Controllers\AccountingController::class, 'liabilitiesCsv'])->name('liabilities.csv');
             Route::get('/{payrollRun}/remittance', [\App\Http\Controllers\AccountingController::class, 'remittanceSchedule'])->name('remittance');
             Route::get('/{payrollRun}/payslips-zip', [\App\Http\Controllers\AccountingController::class, 'payslipsZip'])->name('payslips-zip');
         });

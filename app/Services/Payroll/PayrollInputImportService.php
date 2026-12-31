@@ -131,6 +131,19 @@ class PayrollInputImportService
             }
         });
 
+        // Record batch history for maker-checker audit trail (non-blocking if auth context is absent).
+        if (class_exists(\App\Models\PayrollInputBatch::class)) {
+            \App\Models\PayrollInputBatch::create([
+                'company_profile_id' => $run->company_profile_id,
+                'payroll_run_id' => $run->id,
+                'filename' => method_exists($file, 'getClientOriginalName') ? $file->getClientOriginalName() : basename((string) $file),
+                'line_count' => (int) ($report['updated'] ?? 0),
+                'flagged_count' => count($report['errors'] ?? []) + count($report['unknown_staff'] ?? []),
+                'status' => 'pending',
+                'imported_by' => \Illuminate\Support\Facades\Auth::id(),
+            ]);
+        }
+
         return $report;
     }
 

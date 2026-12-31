@@ -79,10 +79,34 @@
                             <span class="font-semibold text-slate-900">{{ $rep->name }}</span>
                             <span class="text-xs text-slate-500 ml-2">{{ count($rep->fields ?? []) }} columns</span>
                         </div>
-                        <form method="POST" action="{{ route('reports.builder.delete', $rep) }}" class="inline">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">Delete</button>
-                        </form>
+                        <div class="flex items-center gap-2">
+                            @if ($runs->isNotEmpty())
+                                <form method="POST" action="{{ route('reports.builder.export') }}" class="inline flex items-center gap-1.5">
+                                    @csrf
+                                    <select name="payroll_run_id" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs">
+                                        @foreach ($runs as $r)
+                                            <option value="{{ $r->id }}">{{ $r->period }}</option>
+                                        @endforeach
+                                    </select>
+                                    @foreach (($rep->fields ?? []) as $f)
+                                        <input type="hidden" name="fields[]" value="{{ $f }}">
+                                    @endforeach
+                                    @foreach (($rep->filters ?? []) as $fk => $fv)
+                                        @if (filled($fv))
+                                            <input type="hidden" name="{{ $fk }}" value="{{ $fv }}">
+                                        @endif
+                                    @endforeach
+                                    @if ($rep->include_header)
+                                        <input type="hidden" name="include_header" value="1">
+                                    @endif
+                                    <button type="submit" class="rounded border border-teal-300 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800 hover:bg-teal-100">↓ Export CSV</button>
+                                </form>
+                            @endif
+                            <form method="POST" action="{{ route('reports.builder.delete', $rep) }}" class="inline">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">Delete</button>
+                            </form>
+                        </div>
                     </div>
                 @endforeach
             </div>
