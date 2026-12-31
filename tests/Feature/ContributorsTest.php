@@ -56,4 +56,26 @@ class ContributorsTest extends TestCase
         $this->actingAs($owner)->delete(route('platform.contributors.destroy', $c))->assertRedirect();
         $this->assertDatabaseMissing('contributors', ['id' => $c->id]);
     }
+
+    public function test_countdown_page_renders_and_accepts_contribution_submission(): void
+    {
+        $this->get(route('countdown'))
+            ->assertOk()
+            ->assertSee('4 March 2027')
+            ->assertSee('Add to the Build')
+            ->assertSee('Waza Kamanga');
+
+        $this->post(route('countdown.contribute'), [
+            'name' => 'Mwansa Phiri',
+            'email' => 'mwansa@example.zm',
+            'phone' => '0971234567',
+            'company' => 'HR Manager | Test Co',
+            'message' => 'Add shift allowance templates for mining companies.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('inquiries', [
+            'email' => 'mwansa@example.zm',
+            'topic' => 'Contribution',
+        ]);
+    }
 }

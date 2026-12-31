@@ -87,6 +87,36 @@ Route::get('/contributors', function () {
 
     return view('marketing.contributors', compact('contributors', 'presentCategories'));
 })->name('contributors.index');
+// Launch Countdown page (4 March 2027) with minimal contributor slider + contribution modal
+Route::get('/countdown', function () {
+    $contributors = \App\Models\Contributor::active()->orderByDesc('is_featured')->orderBy('sort_order')->orderBy('name')->get();
+
+    return view('marketing.countdown', compact('contributors'));
+})->name('countdown');
+Route::redirect('/launch', '/countdown', 302);
+Route::post('/countdown/contribute', function (\Illuminate\Http\Request $request) {
+    $data = $request->validate([
+        'name' => ['required', 'string', 'max:150'],
+        'email' => ['required', 'email', 'max:150'],
+        'phone' => ['nullable', 'string', 'max:40'],
+        'company' => ['nullable', 'string', 'max:150'],
+        'message' => ['required', 'string', 'max:3000'],
+    ]);
+
+    \App\Models\Inquiry::create([
+        'name' => $data['name'],
+        'email' => $data['email'],
+        'phone' => $data['phone'] ?? null,
+        'company' => $data['company'] ?? null,
+        'topic' => 'Contribution',
+        'message' => $data['message'],
+        'status' => \App\Models\Inquiry::STATUS_NEW,
+        'ip_address' => $request->ip(),
+        'user_agent' => substr((string) $request->userAgent(), 0, 255),
+    ]);
+
+    return back()->with('success', 'Thank you! Your contribution has been sent to the ZamSmart team.');
+})->middleware('throttle:8,1')->name('countdown.contribute');
 // Signed 14-day public WHT Certificate PDF link (shared with consultants via WhatsApp)
 Route::get('/wht-certificate/{payment}/download', [ContractorController::class, 'signedWhtCertificate'])->middleware('signed')->name('wht-certificate.signed');
 
