@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Contributor;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ContributorsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_public_contributors_page_shows_waza_kamanga_and_cta(): void
+    {
+        $this->get(route('contributors.index'))
+            ->assertOk()
+            ->assertSee('Waza Kamanga')
+            ->assertSee('Gemarcade / GemarPay')
+            ->assertSee('Want to contribute?');
+    }
+
+    public function test_footer_contains_contributors_button_below_legal(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Data Processing Agreement')
+            ->assertSee(route('contributors.index'));
+    }
+
+    public function test_super_admin_can_manage_contributors(): void
+    {
+        $owner = User::create([
+            'name' => 'Super Admin',
+            'email' => 'owner@zamsmart.zm',
+            'password' => bcrypt('password'),
+            'role' => User::ROLE_SUPER_ADMIN,
+        ]);
+        $owner->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($owner)->get(route('platform.contributors.index'))->assertOk()->assertSee('Waza Kamanga');
+
+        $this->actingAs($owner)->post(route('platform.contributors.store'), [
+            'name' => 'Test Adviser',
+            'role_title' => 'Tax Consultant',
+            'organization' => 'Lusaka Tax Co',
+            'category' => 'tax_legal',
+            'is_active' => '1',
+            'is_featured' => '0',
+        ])->assertRedirect(route('platform.contributors.index'));
+
+        $c = Contributor::where('name', 'Test Adviser')->firstOrFail();
+        $this->actingAs($owner)->post(route('platform.contributors.toggle', $c), ['field' => 'is_featured'])->assertRedirect();
+        $this->assertTrue($c->fresh()->is_featured);
+
+        $this->actingAs($owner)->delete(route('platform.contributors.destroy', $c))->assertRedirect();
+        $this->assertDatabaseMissing('contributors', ['id' => $c->id]);
+    }
+}

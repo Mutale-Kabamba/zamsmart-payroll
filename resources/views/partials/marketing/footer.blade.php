@@ -47,6 +47,11 @@
                 <li><a href="{{ route('legal.cookies') }}" class="hover:text-accent transition">Cookie Policy</a></li>
                 <li><a href="{{ route('legal.dpa') }}" class="hover:text-accent transition">Data Processing Agreement</a></li>
             </ul>
+            <div class="mt-4">
+                <a href="{{ route('contributors.index') }}" class="inline-block border border-white/25 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white/90 hover:border-accent hover:text-accent transition">
+                    Contributors
+                </a>
+            </div>
         </div>
         <div>
             <p class="text-sm font-semibold uppercase tracking-widest text-white">Account</p>

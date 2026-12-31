@@ -118,11 +118,12 @@
                         'key' => 'content',
                         'label' => 'Website & Content',
                         'icon' => 'pages',
-                        'patterns' => ['platform.pages.*', 'platform.publications.*', 'platform.faqs.*', 'platform.legal.*', 'platform.settings.*'],
+                        'patterns' => ['platform.pages.*', 'platform.publications.*', 'platform.faqs.*', 'platform.contributors.*', 'platform.legal.*', 'platform.settings.*'],
                         'items' => [
                             ['Public Pages', 'platform.pages.index', 'platform.pages.*', 0],
                             ['Publications', 'platform.publications.index', 'platform.publications.*', 0],
                             ['FAQs', 'platform.faqs.index', 'platform.faqs.*', 0],
+                            ['Contributors', 'platform.contributors.index', 'platform.contributors.*', 0],
                             ['Legal Docs', 'platform.legal.index', 'platform.legal.*', 0],
                             ['Site Settings', 'platform.settings.edit', 'platform.settings.*', 0],
                         ],

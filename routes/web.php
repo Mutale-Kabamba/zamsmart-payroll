@@ -80,6 +80,13 @@ Route::middleware('throttle:30,1')->group(function () {
 // Public employee self-onboarding form (private token link, no login needed)
 Route::get('/onboard/{token}', [\App\Http\Controllers\EmployeeOnboardingController::class, 'showPublic'])->name('onboard.show');
 Route::post('/onboard/{token}', [\App\Http\Controllers\EmployeeOnboardingController::class, 'submitPublic'])->middleware('throttle:12,1')->name('onboard.submit');
+// Public Contributors & Partners page (managed by Super Admin)
+Route::get('/contributors', function () {
+    $contributors = \App\Models\Contributor::active()->orderByDesc('is_featured')->orderBy('sort_order')->orderBy('name')->get();
+    $presentCategories = collect(\App\Models\Contributor::CATEGORIES)->filter(fn ($label, $key) => $contributors->contains('category', $key));
+
+    return view('marketing.contributors', compact('contributors', 'presentCategories'));
+})->name('contributors.index');
 // Signed 14-day public WHT Certificate PDF link (shared with consultants via WhatsApp)
 Route::get('/wht-certificate/{payment}/download', [ContractorController::class, 'signedWhtCertificate'])->middleware('signed')->name('wht-certificate.signed');
 
@@ -192,6 +199,12 @@ Route::middleware(['auth', 'password.changed', 'email.verified', 'super_admin'])
     Route::put('/faqs/{faq}', [PlatformFaqController::class, 'update'])->name('faqs.update');
     Route::delete('/faqs/{faq}', [PlatformFaqController::class, 'destroy'])->name('faqs.destroy');
     Route::post('/faqs/{faq}/move', [PlatformFaqController::class, 'move'])->name('faqs.move');
+
+    Route::get('/contributors', [\App\Http\Controllers\Platform\ContributorController::class, 'index'])->name('contributors.index');
+    Route::post('/contributors', [\App\Http\Controllers\Platform\ContributorController::class, 'store'])->name('contributors.store');
+    Route::put('/contributors/{contributor}', [\App\Http\Controllers\Platform\ContributorController::class, 'update'])->name('contributors.update');
+    Route::post('/contributors/{contributor}/toggle', [\App\Http\Controllers\Platform\ContributorController::class, 'toggle'])->name('contributors.toggle');
+    Route::delete('/contributors/{contributor}', [\App\Http\Controllers\Platform\ContributorController::class, 'destroy'])->name('contributors.destroy');
 
     Route::get('/inquiries', [PlatformInquiryController::class, 'index'])->name('inquiries.index');
     Route::get('/inquiries/{inquiry}', [PlatformInquiryController::class, 'show'])->name('inquiries.show');
