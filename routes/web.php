@@ -51,13 +51,17 @@ use App\Http\Controllers\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    if (! config('zamsmart_policy.countdown_lock', true) && auth()->check()) {
+    if (config('zamsmart_policy.countdown_lock', true)) {
+        $contributors = \App\Models\Contributor::active()->orderByDesc('is_featured')->orderBy('sort_order')->orderBy('name')->get();
+
+        return view('marketing.countdown', compact('contributors'));
+    }
+
+    if (auth()->check()) {
         return redirect(auth()->user()->homeRoute());
     }
 
-    $contributors = \App\Models\Contributor::active()->orderByDesc('is_featured')->orderBy('sort_order')->orderBy('name')->get();
-
-    return view('marketing.countdown', compact('contributors'));
+    return view('landing');
 })->name('home');
 
 // Original full marketing homepage kept safely accessible for launch day.
